@@ -184,11 +184,36 @@ def defined_symbols(data: bytes) -> set[str]:
 def loaded_dylibs(data: bytes) -> list[str]:
     names = []
     for cmd, offset, size in load_commands(data):
-        if cmd not in (0xC, 0x8000001C):
+        if cmd not in (0xC, 0x80000018):
             continue
         nameoff = struct.unpack_from("<I", data, offset + 8)[0]
         names.append(data[offset + nameoff:offset + size].split(b"\0")[0].decode("utf-8", "replace"))
     return names
+
+
+def symbol_value(data: bytes, wanted: str) -> int | None:
+    for cmd, offset, _ in load_commands(data):
+        if cmd != 0x2:
+            continue
+        symoff, nsyms, stroff, _ = struct.unpack_from("<IIII", data, offset + 8)
+        for index in range(nsyms):
+            strx, _, _, _, value = struct.unpack_from("<IBBHQ", data, symoff + index * 16)
+            end = data.index(b"\0", stroff + strx)
+            if data[stroff + strx:end].decode("utf-8", "replace") == wanted:
+                return value
+    return None
+
+
+def segment_range(data: bytes, wanted: str) -> tuple[int, int] | None:
+    for cmd, offset, _ in load_commands(data):
+        if cmd != 0x19:
+            continue
+        name = data[offset + 8:offset + 24].split(b"\0")[0].decode("utf-8", "replace")
+        if name != wanted:
+            continue
+        vmaddr, vmsize = struct.unpack_from("<QQ", data, offset + 24)
+        return vmaddr, vmaddr + vmsize
+    return None
 
 
 def has_constructor(data: bytes) -> bool:
@@ -228,6 +253,14 @@ def check_binaries(gate: Gate, files: dict[str, bytes], app: str) -> None:
         "_KernalAppUpdateAccessBlocked",
     ):
         gate.check(symbol in menu_exports, f"menu exports {symbol}")
+
+    license_slot = symbol_value(menu, "_KCEnteredLicense")
+    gate.check(license_slot == 0x90220, "license slot symbol", hex(license_slot or 0))
+    data_segment = segment_range(menu, "__DATA")
+    gate.check(
+        data_segment is not None and data_segment[0] <= (license_slot or -1) < data_segment[1],
+        "license slot inside __DATA",
+    )
 
     compat = files[f"{app}/Frameworks/KernalCompat.framework/KernalCompat"]
     compat_exports = defined_symbols(compat)
