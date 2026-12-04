@@ -22,7 +22,7 @@ jobs:
             -miphoneos-version-min=16.0 \
             -dynamiclib -fobjc-arc -O2 \
             -Wall -Wextra -Wno-unused-parameter \
-            -framework UIKit -framework Foundation -framework AVFoundation \
+            -framework UIKit -framework Foundation -framework AVFoundation -framework Security \
             -install_name @executable_path/Frameworks/libKernalCompatUI.dylib \
             -o libKernalCompatUI.dylib \
             compat-ui/KernalCompatUI.m

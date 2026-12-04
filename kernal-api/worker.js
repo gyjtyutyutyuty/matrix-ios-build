@@ -24,6 +24,13 @@ const BUNDLE_ID = "com.apple.mobile.MobileHouseArrest";
 const CREDENTIAL = "bgEYLMYFFjmeXLgLj0ecAVDbIXVn4_3rCZwG47HiDy4";
 const KID = "905caa64fd69481e0bcc62736ab8bd102ea935c7580f2d9a6c595ffed97a835b";
 const MODEL_SHA256 = "d9d79d17843e7054f682a5c192a4a7b5b2400661df236b6bdcba957c5c1bab38";
+// Digest the client checks in every signed envelope. It is a release tag, not
+// a file the app downloads from this route.
+const RELEASE_SHA256 = "1502e9060c53447a8106b67b73f117a62be4a562b9cba1a24a66aa480d7235ac";
+// Two content paths the menu's AssetManager replaces and restores. They must
+// match the bundle layout the client validates (prefix + name charset).
+const WEAPON_PATH = "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D";
+const NECK_PATH = "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D";
 const PRIVATE_JWK = {"kty":"EC","crv":"P-256","x":"UNV__UhHOBPthRfh_3hMxVoRGsKN0egz4SxPKCR5E6g","y":"zHqw1qW_HBTi7YkGtKRHjMr1duvszJ1C7azSw6Tobws","d":"KRu0UTXzo1iyuzgQ8mBXDhOD6hQ5SaIRd-ZBwUKuCps","key_ops":["sign"],"ext":true};
 
 const JSON_HEADERS = {
@@ -187,19 +194,39 @@ async function handle(request, env, url) {
       return json(400, { ok: false, code: "INVALID_INPUT" });
     }
     const nonce = typeof body.nonce === "string" ? body.nonce : "";
+    const now = Math.floor(Date.now() / 1000);
     const payload = {
-      schema: 3,
+      // KUDecodeEnvelope expects the envelope schema (1), not the plist
+      // config schema (3).
+      schema: 1,
       kind: "policy",
       client: CLIENT,
       bundle_id: BUNDLE_ID,
       current_revision: REVISION,
       request_nonce: nonce,
-      policy_seq: 1,
+      policy_seq: Date.now(),
       release_id: "kernal-r89-live",
       min_revision: REVISION,
       latest_revision: REVISION,
-      issued_at: Math.floor(Date.now() / 1000),
+      issued_at: now,
       mandatory: false,
+      sha256: RELEASE_SHA256,
+      // KWFAcceptTrustedPolicy: schema 1, generation 1..1e9, lease exactly
+      // 300 s. The app refreshes the policy every 60 s, so the lease holds.
+      feature_controls: {
+        schema: 1,
+        generation: 1000000000,
+        weapons_enabled: true,
+        lease_seconds: 300,
+      },
+      // KGRConfig: exactly four keys, version 1, both routes validated by
+      // KGRPath. KGRInstall is already armed; this pins the two destinations.
+      global_routes: {
+        version: 1,
+        updated_at: now,
+        weapon_path: WEAPON_PATH,
+        neck_path: NECK_PATH,
+      },
       remote_assets: [],
     };
     return json(200, await signEnvelope(payload));
@@ -213,12 +240,24 @@ async function handle(request, env, url) {
     } catch {
       return json(400, { ok: false, code: "INVALID_INPUT" });
     }
+    const nonce = typeof body.nonce === "string" ? body.nonce : "";
+    const now = Math.floor(Date.now() / 1000);
     const payload = {
+      schema: 1,
       kind: "ticket",
+      client: CLIENT,
+      bundle_id: BUNDLE_ID,
+      current_revision: REVISION,
+      request_nonce: nonce,
+      policy_seq: Date.now(),
       release_id: typeof body.expected_release === "string" ? body.expected_release : "kernal-r89-live",
+      min_revision: REVISION,
       latest_revision: REVISION,
+      issued_at: now,
+      sha256: RELEASE_SHA256,
+      // KUManifestURL refuses anything more than 120 s ahead.
       manifest_url: `${ORIGIN}/m/${randomToken(32)}`,
-      expires_at: Math.floor(Date.now() / 1000) + 300,
+      expires_at: now + 90,
     };
     return json(200, await signEnvelope(payload));
   }

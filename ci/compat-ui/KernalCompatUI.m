@@ -34,6 +34,9 @@
 #import <AVFoundation/AVFoundation.h>
 #import <objc/runtime.h>
 #import <sys/sysctl.h>
+#import <string.h>
+#import <mach-o/dyld.h>
+#import <Security/Security.h>
 
 static NSString * const KCActionID = @"kernal.compat.versions";
 static NSString * const KCTelegramID = @"kernal.telegram.channel";
@@ -43,6 +46,67 @@ static NSString * const KCAutoOpenDisabledKey = @"kernal.telegram.autolaunch.dis
 static NSString * const KCKeepAliveDisabledKey = @"kernal.background.audio.disabled";
 static const NSInteger KCMenuButtonTag = 0x46535052;   // FSPR, confirmed in the shipped menu
 static const NSInteger KCTickLimit = 180;   // 3 minutes at 1 Hz
+
+#pragma mark - vendor license seed
+
+// The keygen screen used to write these two values. This build neutralises the
+// keygen, so the character view aborts with "No se capturó la licencia de
+// KERNAL" (empty key) or "Sin identificador de licencia del iPhone" (missing
+// fingerprint). Seed both from inside the app:
+//
+//   1. the 36-char device fingerprint in the keychain item the menu reads;
+//   2. the menu's _KCEnteredLicense global. It is a local __bss symbol, so it
+//      is addressed through the loaded KernalMenu image, not dlsym.
+static NSString * const KCLicenseKey = @"ffc_mwwu1r2u_lar6c71ybmkf040kukcb";
+static NSString * const KCLicenseService = @"com.kernal.ios.license";
+static NSString * const KCLicenseAccount = @"KERNAL_DEVICE_ID";
+static const uintptr_t KCMenuLicenseOffset = 0x90220;   // _KCEnteredLicense
+
+static NSDictionary *KCLicenseQuery(void) {
+    return @{(__bridge id)kSecClass:(__bridge id)kSecClassGenericPassword,
+             (__bridge id)kSecAttrService:KCLicenseService,
+             (__bridge id)kSecAttrAccount:KCLicenseAccount};
+}
+
+static void KCSeedFingerprint(void) {
+    NSMutableDictionary *query = [KCLicenseQuery() mutableCopy];
+    query[(__bridge id)kSecReturnData] = @YES;
+    query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
+    CFTypeRef raw = NULL;
+    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &raw);
+    if (status == errSecSuccess && raw) {
+        NSData *data = CFBridgingRelease(raw);
+        NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        if ([[NSUUID alloc] initWithUUIDString:text]) return;
+    } else if (raw) {
+        CFRelease(raw);
+    }
+    // Replace a malformed/foreign item with a UUID the menu accepts.
+    SecItemDelete((__bridge CFDictionaryRef)KCLicenseQuery());
+    NSString *fingerprint = NSUUID.UUID.UUIDString;
+    NSMutableDictionary *add = [KCLicenseQuery() mutableCopy];
+    add[(__bridge id)kSecValueData] = [fingerprint dataUsingEncoding:NSUTF8StringEncoding];
+    add[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+    OSStatus added = SecItemAdd((__bridge CFDictionaryRef)add, NULL);
+    if (added != errSecSuccess)
+        NSLog(@"[KernalCompatUI] fingerprint seed failed: %d", (int)added);
+}
+
+static void KCSeedVendorLicense(void) {
+    KCSeedFingerprint();
+    for (uint32_t i = 0; i < _dyld_image_count(); i++) {
+        const char *name = _dyld_get_image_name(i);
+        if (!name || !strstr(name, "KernalMenu")) continue;
+        intptr_t slide = _dyld_get_image_vmaddr_slide(i);
+        void *slot = (void *)((uintptr_t)(const void *)_dyld_get_image_header(i) +
+                              (uintptr_t)slide + KCMenuLicenseOffset);
+        NSString *current = *(NSString *__strong *)slot;
+        if (![current isKindOfClass:NSString.class] || current.length == 0) {
+            *(NSString *__strong *)slot = KCLicenseKey;
+        }
+        return;
+    }
+}
 
 #pragma mark - device facts
 
@@ -532,6 +596,7 @@ static BOOL KCInstallIfNeeded(void) {
 __attribute__((constructor)) static void KCStart(void) {
     if ([NSUserDefaults.standardUserDefaults boolForKey:KCDisabledKey]) return;
 
+    KCSeedVendorLicense();
     KCInstallMenuHook();
     KCInstallDiagnosticsGuard();
     KCArmAutoOpen();
@@ -542,6 +607,7 @@ __attribute__((constructor)) static void KCStart(void) {
                                                     object:nil
                                                      queue:NSOperationQueue.mainQueue
                                                 usingBlock:^(NSNotification *note) {
+        KCSeedVendorLicense();
         [NSUserDefaults.standardUserDefaults removeObjectForKey:KCPendingReturnKey];
         [NSFileManager.defaultManager removeItemAtPath:KCStatePath(KCReturnFileName) error:NULL];
     }];
@@ -576,6 +642,7 @@ __attribute__((constructor)) static void KCStart(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         KCInstallDiagnosticsGuard();
+        KCSeedVendorLicense();
         if (UIApplication.sharedApplication.applicationState == UIApplicationStateBackground)
             KCStartKeepAlive();
     });

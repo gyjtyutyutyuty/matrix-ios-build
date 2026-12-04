@@ -100,16 +100,32 @@ def main(argv: list[str]) -> int:
         check("revision", payload["current_revision"] == 89)
         check("nonce echoed", payload["request_nonce"] == nonce)
         check("not mandatory", payload["mandatory"] is False)
+        check("envelope schema 1", payload["schema"] == 1)
+        check("release sha256", len(payload.get("sha256", "")) == 64 and all(c in "0123456789abcdef" for c in payload["sha256"]))
+        controls = payload.get("feature_controls", {})
+        check("feature schema", controls.get("schema") == 1)
+        check("feature generation", isinstance(controls.get("generation"), int) and 1 <= controls["generation"] <= 1000000000)
+        check("weapons enabled", controls.get("weapons_enabled") is True)
+        check("lease 300", controls.get("lease_seconds") == 300)
+        routes = payload.get("global_routes", {})
+        check("routes keys", set(routes) == {"version", "updated_at", "weapon_path", "neck_path"})
+        check("weapon route", routes.get("weapon_path", "").startswith("Documents/contentcache/Optional/ios/gameassetbundles/shaders."))
+        check("neck route", routes.get("neck_path", "").startswith("Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer."))
 
     print("ticket")
+    ticket_nonce = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
     status, headers, body = request(
-        "POST", "/v1/ticket", {"expected_release": "kernal-r89-live"},
+        "POST", "/v1/ticket", {"expected_release": "kernal-r89-live", "nonce": ticket_nonce},
         {"Authorization": f"Bearer {CREDENTIAL}"},
     )
     check("POST /v1/ticket", status == 200, (status, body[:120]))
     if status == 200:
         payload = verify_envelope(json.loads(body))
         check("ticket kind", payload.get("kind") == "ticket")
+        check("ticket schema 1", payload.get("schema") == 1)
+        check("ticket nonce", payload.get("request_nonce") == ticket_nonce)
+        check("ticket sha256", len(payload.get("sha256", "")) == 64)
+        check("ticket expires <= 120s", 0 < payload.get("expires_at", 0) - int(__import__("time").time()) <= 120)
         check("manifest path", payload["manifest_url"].startswith("https://kernal-api.burgoajustin.workers.dev/m/"))
 
     print("security")

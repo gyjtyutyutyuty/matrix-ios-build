@@ -31,6 +31,37 @@ bancheck|image`) are not proxied: the key patched into `libFFAssets.dylib`
 vendor worker because that page is a live payment flow, not an API this build
 implements.
 
+## Policy payload
+
+`/v1/policy` and `/v1/ticket` use the envelope schema `KUDecodeEnvelope`
+checks: `schema: 1` (the plist `schema` is 3 and is a different document),
+`sha256` (64 hex), `request_nonce`, `policy_seq`, `issued_at`, `release_id`,
+`min_revision` and `latest_revision`. The policy additionally carries:
+
+```json
+{
+  "feature_controls": {
+    "schema": 1,
+    "generation": 1000000000,
+    "weapons_enabled": true,
+    "lease_seconds": 300
+  },
+  "global_routes": {
+    "version": 1,
+    "updated_at": 1796420211,
+    "weapon_path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+    "neck_path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D"
+  }
+}
+```
+
+`KWFAcceptTrustedPolicy` requires `lease_seconds == 300`; `KGRConfig` requires
+exactly the four route keys. Without them the menu shows "Armas deshabilitadas"
+and the AssetManager replace/restore hooks stay disarmed. The app polls every
+60 s and each response carries a fresh `issued_at`, so the 300 s lease holds.
+The ticket's `expires_at` is +90 s because `KUManifestURL` rejects anything
+more than 120 s ahead.
+
 ## Signing identity
 
 `gen_keys.py` creates the P-256 key. The client checks the envelope against

@@ -26,9 +26,14 @@ client, so 17.x and 18.x are reported unsupported instead of advertised.
 
 ```
 kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa
-sha256  ede7c451ec62cb32afc4620840841a2324354f9468651567b5910fda229c8c93
-bytes   48,140,610
+sha256  1502e9060c53447a8106b67b73f117a62be4a562b9cba1a24a66aa480d7235ac
+bytes   48,141,937
 ```
+
+This build seeds the menu's `_KCEnteredLicense` and the `KERNAL_DEVICE_ID`
+keychain item at launch, and the policy now carries `feature_controls` plus
+`global_routes`, so the character view and the weapon replace/restore path work
+without the keygen screen.
 
 2,991 zip entries, 73 arm64 Mach-O binaries, ad-hoc signatures on `KernalMenu`
 and `libKernalCompatUI.dylib`. The app itself is left unsigned for TrollStore or
