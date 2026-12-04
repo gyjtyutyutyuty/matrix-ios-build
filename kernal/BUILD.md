@@ -439,8 +439,8 @@ are reported unsupported instead of being advertised.
 
 Source: `kernal/src/compat-ui/KernalCompatUI.m`, built into an arm64 dylib by
 `.github/workflows/kernal-compat.yml` in the private builds repo
-(`kernal/artifacts/libKernalCompatUI.dylib`, 97,376 B, sha256
-`451f7f376f79c1aed043183f2bcfa1cf45bd8029336a43376a61468a40e4ffec`).
+(`kernal/artifacts/libKernalCompatUI.dylib`, 97,336 B, sha256
+`8f629a9ec23377cf9fb8080946c221d56e05daa270ce389e5fb2a4e7fa17a005`).
 
 Chain: the API host rewrite runs first, the Bile OS gate is opened next, then
 the dylib injection.
@@ -474,10 +474,10 @@ identifier (`org.kernal.ui.AccountMenu`) and the dylib with
 segment or rewrote `__TEXT`.
 
 Menu 878,576 B → 870,368 B (ad-hoc signature is smaller than the vendor one),
-code bytes identical. In-IPA dylib 103,520 B, sha256
-`9991ce4ebff2d0001fc9cf3a847fff0a737274f447e4aa45903e37e419125f78`.
-Output sha256 `61f4d83c469d75d396e6c7f78a61abe717b330b26567480dbf75381a98457c19`,
-48,138,977 B, 2,991 entries, 73 Mach-O arm64, gate 17/17 on `verify_ipa.py`.
+code bytes identical. In-IPA dylib 103,488 B, sha256
+`1bb1e69e072ccc0c516685fbb2dddb34d42a5ce12cecf233cf183d032da42108`.
+Output sha256 `fcbc9e9bf9278cfbfbd303b64e2fcbf5439a45d4966cccd928ccf703dd05b297`,
+48,139,113 B, 2,991 entries, 73 Mach-O arm64, gate 17/17 on `verify_ipa.py`.
 
 The file replace/restore path goes through
 `KernalCompat.framework/KernalCompat`: `KCPrepare` asks `_KBBAllowed` before it
@@ -498,7 +498,10 @@ into the loaded `KernalMenu` image at `_KCEnteredLicense` (offset `0x90220`)
 when that global is empty. Without this the character view stops at "No se
 capturó la licencia de KERNAL" or "Sin identificador de licencia del iPhone".
 The offset is a local `__bss` symbol, so it is addressed through the dyld image,
-not `dlsym`.
+not `dlsym`. `_dyld_get_image_header` already returns the runtime (slid) header;
+the seed adds only `0x90220` and verifies the slot against the `__DATA,__bss`
+range reported by `getsectiondata`, so a layout change refuses the write instead
+of corrupting another image.
 
 The dylib never rebuilds the menu: the `setMenu:` hook injects the two rows
 into the account menu (and any nested menu that carries a destructive row),

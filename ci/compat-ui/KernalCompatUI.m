@@ -36,6 +36,7 @@
 #import <sys/sysctl.h>
 #import <string.h>
 #import <mach-o/dyld.h>
+#import <mach-o/loader.h>
 #import <Security/Security.h>
 
 static NSString * const KCActionID = @"kernal.compat.versions";
@@ -97,9 +98,30 @@ static void KCSeedVendorLicense(void) {
     for (uint32_t i = 0; i < _dyld_image_count(); i++) {
         const char *name = _dyld_get_image_name(i);
         if (!name || !strstr(name, "KernalMenu")) continue;
-        intptr_t slide = _dyld_get_image_vmaddr_slide(i);
-        void *slot = (void *)((uintptr_t)(const void *)_dyld_get_image_header(i) +
-                              (uintptr_t)slide + KCMenuLicenseOffset);
+        const struct mach_header_64 *header =
+            (const struct mach_header_64 *)_dyld_get_image_header(i);
+        if (!header || header->magic != MH_MAGIC_64) continue;
+        // _dyld_get_image_header already returns the runtime (slid) header;
+        // adding _dyld_get_image_vmaddr_slide again writes outside the image.
+        uintptr_t slotAddress = 0;
+        const uint8_t *cursor = (const uint8_t *)(header + 1);
+        for (uint32_t c = 0; c < header->ncmds; c++) {
+            const struct load_command *command = (const struct load_command *)cursor;
+            if (command->cmdsize < sizeof(struct load_command)) break;
+            if (command->cmd == LC_SEGMENT_64) {
+                const struct segment_command_64 *segment = (const struct segment_command_64 *)command;
+                if (strcmp(segment->segname, "__DATA") == 0) {
+                    uintptr_t start = (uintptr_t)(const void *)header + segment->vmaddr;
+                    uintptr_t slot = (uintptr_t)(const void *)header + KCMenuLicenseOffset;
+                    if (slot >= start && slot + sizeof(void *) <= start + segment->vmsize)
+                        slotAddress = slot;
+                    break;
+                }
+            }
+            cursor += command->cmdsize;
+        }
+        if (!slotAddress) continue;
+        void *slot = (void *)slotAddress;
         NSString *current = *(NSString *__strong *)slot;
         if (![current isKindOfClass:NSString.class] || current.length == 0) {
             *(NSString *__strong *)slot = KCLicenseKey;

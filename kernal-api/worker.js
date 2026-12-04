@@ -26,7 +26,7 @@ const KID = "905caa64fd69481e0bcc62736ab8bd102ea935c7580f2d9a6c595ffed97a835b";
 const MODEL_SHA256 = "d9d79d17843e7054f682a5c192a4a7b5b2400661df236b6bdcba957c5c1bab38";
 // Digest the client checks in every signed envelope. It is a release tag, not
 // a file the app downloads from this route.
-const RELEASE_SHA256 = "61f4d83c469d75d396e6c7f78a61abe717b330b26567480dbf75381a98457c19";
+const RELEASE_SHA256 = "fcbc9e9bf9278cfbfbd303b64e2fcbf5439a45d4966cccd928ccf703dd05b297";
 // Two content paths the menu's AssetManager replaces and restores. They must
 // match the bundle layout the client validates (prefix + name charset).
 const WEAPON_PATH = "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D";

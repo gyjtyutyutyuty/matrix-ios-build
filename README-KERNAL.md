@@ -26,8 +26,8 @@ client, so 17.x and 18.x are reported unsupported instead of advertised.
 
 ```
 kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa
-sha256  61f4d83c469d75d396e6c7f78a61abe717b330b26567480dbf75381a98457c19
-bytes   48,138,977
+sha256  fcbc9e9bf9278cfbfbd303b64e2fcbf5439a45d4966cccd928ccf703dd05b297
+bytes   48,139,113
 ```
 
 This build seeds the menu's `_KCEnteredLicense` and the `KERNAL_DEVICE_ID`

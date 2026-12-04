@@ -1,0 +1,13 @@
+{
+  "ipa": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa",
+  "ipa_sha256": "d4bfca58096adcd5eb03181fcbba9ed3611ddb1ecb861beff5c1f24b477f90ef",
+  "out": "kernal\\\\out\\\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa",
+  "out_sha256": "fcbc9e9bf9278cfbfbd303b64e2fcbf5439a45d4966cccd928ccf703dd05b297",
+  "bytes": 48139113,
+  "entries": 2991,
+  "dylib": "Payload/Documentos.app/Frameworks/libKernalCompatUI.dylib",
+  "dylib_sha256_before": "57e22f05998be2f7c63e893abb3beedd85cc4d05dcc811f5b9ad7694adad1507",
+  "dylib_sha256_after": "1bb1e69e072ccc0c516685fbb2dddb34d42a5ce12cecf233cf183d032da42108",
+  "dylib_bytes": 103488,
+  "signed_ad_hoc": true
+}
