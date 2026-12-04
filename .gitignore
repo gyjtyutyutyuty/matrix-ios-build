@@ -1,0 +1,13 @@
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+# KERNAL repo hygiene
+out/sigfinal/
+out/compat-new/
+**/__pycache__/
+*.pyc
+.DS_Store

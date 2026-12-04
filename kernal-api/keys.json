@@ -1,0 +1,16 @@
+{
+  "public_key_b64url": "BFDVf_1IRzgT7YUX4f94TMVaERrCjdHoM-EsTygkeROozHqw1qW_HBTi7YkGtKRHjMr1duvszJ1C7azSw6Tobws",
+  "signing_key_id": "905caa64fd69481e0bcc62736ab8bd102ea935c7580f2d9a6c595ffed97a835b",
+  "credential": "bgEYLMYFFjmeXLgLj0ecAVDbIXVn4_3rCZwG47HiDy4",
+  "private_jwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "UNV__UhHOBPthRfh_3hMxVoRGsKN0egz4SxPKCR5E6g",
+    "y": "zHqw1qW_HBTi7YkGtKRHjMr1duvszJ1C7azSw6Tobws",
+    "d": "KRu0UTXzo1iyuzgQ8mBXDhOD6hQ5SaIRd-ZBwUKuCps",
+    "key_ops": [
+      "sign"
+    ],
+    "ext": true
+  }
+}

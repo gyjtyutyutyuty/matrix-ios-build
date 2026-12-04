@@ -1,0 +1,210 @@
+[
+  {
+    "package": "DRAG.3105",
+    "bytes": 46992,
+    "packageID": "772C895E-BA3E-4A49-8CB5-85A22162A28C",
+    "name": "DRAG",
+    "createdAt": "2026-11-07 19:21:56.945167",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "file": "assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "bytes": 46096,
+        "sha256": "8cb94c4a755cd47a2f547e13ea44aca1fd703a69b279af6f4dd1059d7b858a4b"
+      }
+    ]
+  },
+  {
+    "package": "FFTH CUELLO OB55 -ALEXITO.3105",
+    "bytes": 47015,
+    "packageID": "2C40A817-05EA-4082-8C95-009DA0887468",
+    "name": "FFTH CUELLO OB55 @ALEXITO",
+    "createdAt": "2026-09-16 09:00:48.916643",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "file": "assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "bytes": 46096,
+        "sha256": "f49e0abb256ab571f554003e2a4e84cd2739f33a2921884074dbd7b5a3fad1d2"
+      }
+    ]
+  },
+  {
+    "package": "FFTH PECHO ACTUALIZADO.3105",
+    "bytes": 42229,
+    "packageID": "00F2A0EF-6403-40AF-937C-48D3D3D74147",
+    "name": "FFTH PECHO ACTUALIZADO",
+    "createdAt": "2026-09-27 15:50:29.835617",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "file": "assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "bytes": 40685,
+        "sha256": "1b87db81e5bbcb44375cf616ad2b99179fa522248726bb8904f8134e109996be"
+      }
+    ]
+  },
+  {
+    "package": "HOLO AZUL ARMA.3105",
+    "bytes": 1487203,
+    "packageID": "8742E495-2F13-427A-9C3F-28C1FDE4E9D6",
+    "name": "HOLO AZUL",
+    "createdAt": "2026-11-07 19:26:12.010075",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "f6ca2da5b363872ab7f71b1c5c11bac48b0e61a8a292e0ed63c94a349466d0b6"
+      }
+    ]
+  },
+  {
+    "package": "HOLO BLANCO Y CELESTE.3105",
+    "bytes": 1487217,
+    "packageID": "EAFC5D1B-C885-4977-90D5-CFEFAD40A6BC",
+    "name": "HOLO BLANCO Y CELESTE",
+    "createdAt": "2026-11-07 19:23:21.587294",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "a2fb6c7f9cbb284381893d37972aa5fa7cb2996ace99330d60e1025de1e10c4e"
+      }
+    ]
+  },
+  {
+    "package": "HOLO PERSONAJE AMARILLO.3105",
+    "bytes": 382139,
+    "packageID": "AA45FB32-DAC6-46F6-960C-BEDA5F09569A",
+    "name": "HOLO PERSONAJE AMARILLO",
+    "createdAt": "2026-11-17 22:16:44.164334",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "file": "optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "bytes": 381140,
+        "sha256": "efc8ae8b3c94ced406c8329a86c3d25128cc4160c28e5537dbdf61f9744d00ed"
+      }
+    ]
+  },
+  {
+    "package": "HOLO PERSONAJES.3105",
+    "bytes": 382801,
+    "packageID": "06FBFBFD-D6AD-42B6-93C4-1B5692B1F0DD",
+    "name": "HOLO PERSONAJES",
+    "createdAt": "2026-09-28 23:06:51.527302",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "file": "optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "bytes": 381140,
+        "sha256": "71cdc24d159dec937ec14bb373dc8d2fa59cab38f79274981e62a75b68e2337c"
+      }
+    ]
+  },
+  {
+    "package": "HOLO RAIMBOW 2.3105",
+    "bytes": 1487196,
+    "packageID": "08C4588A-328F-4E55-AB38-68F40C15EB95",
+    "name": "HOLO RAIMBOW 2",
+    "createdAt": "2026-11-17 22:07:01.528167",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "89455bc5a914d42e96c47ed355080809577eb5a637bdea850e4b75de6318abf5"
+      }
+    ]
+  },
+  {
+    "package": "HOLOGRAMA V2.3105",
+    "bytes": 1487213,
+    "packageID": "B3A5D3D3-FFBD-4F2C-9632-93614F273ED7",
+    "name": "HOLOGRAMA RAIMBOW",
+    "createdAt": "2026-10-06 22:37:55.565893",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "026f6ad3300caf70e097a53630c03816469f9888d8e194942ba8d861332e025c"
+      }
+    ]
+  },
+  {
+    "package": "HOLOGRAMA VERDE.3105",
+    "bytes": 1487739,
+    "packageID": "79D24045-106A-4AF8-84D2-D7B9827CEAE5",
+    "name": "HOLOGRAMA VERDE",
+    "createdAt": "2026-10-04 20:52:40.817399",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "c0a17d8f41c2009f50f0fa03ee8bce4209c6bf0cfeb7a7205fb3389e24fb13c6"
+      }
+    ]
+  },
+  {
+    "package": "PECHO SIN CABEZA.3105",
+    "bytes": 41598,
+    "packageID": "4CFF4C81-9647-482A-94F0-FDEB81F09DA2",
+    "name": "PECHO SIN CABEZA 🍎",
+    "createdAt": "2026-10-15 21:47:42.932001",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "file": "assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D",
+        "bytes": 40677,
+        "sha256": "394e1ee3b90d1b1af3fa1e48d2f50312ffe590fd90e2146bb66c88151b41cbfe"
+      }
+    ]
+  },
+  {
+    "package": "TXT 1.3105",
+    "bytes": 2555330,
+    "packageID": "990DA34E-EE4A-4F4F-97D8-82FC83E56ADE",
+    "name": "TXT 1",
+    "createdAt": "2026-11-14 21:24:40.699356",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "file": "optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "bytes": 2554373,
+        "sha256": "615d9707eb47a1a8d062be38da04484f1cacbf263c31813f717aec8a22f87ec0"
+      }
+    ]
+  },
+  {
+    "package": "TXT 2.3105",
+    "bytes": 2555330,
+    "packageID": "3ECA5F95-D4AB-4A74-846D-4CD6235B5C71",
+    "name": "TXT 2",
+    "createdAt": "2026-11-14 21:27:27.795623",
+    "files": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "file": "optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "bytes": 2554373,
+        "sha256": "ab47e1d02a6350a8562a7e110eee310f7130f11189db24282cfc8437cc766efd"
+      }
+    ]
+  }
+]

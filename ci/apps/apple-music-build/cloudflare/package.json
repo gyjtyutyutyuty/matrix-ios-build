@@ -1,0 +1,16 @@
+{
+  "name": "apple-music-license-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild license-worker.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/license-worker.js",
+    "deploy": "wrangler deploy license-worker.js"
+  },
+  "dependencies": {
+    "@bradford-tech/supabase-integrity-attest": "0.9.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.0.0"
+  }
+}

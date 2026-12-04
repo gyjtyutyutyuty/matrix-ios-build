@@ -1,0 +1,32 @@
+{
+  "status": "PLAYER_API_KEY_CURRENT",
+  "input": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_UNSIGNED.ipa",
+  "input_sha256": "7387034071eef495a65ff360f37be1f06826967a5810749805106a21d7ee8090",
+  "output": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_UNSIGNED.ipa",
+  "output_sha256": "4af56010c26fb652f09b6a94e2d11d65080d810ba3915b7b6d26f8b707865327",
+  "key_suffix": "040kukcb",
+  "sites": [
+    {
+      "offset": "0x47134",
+      "label": "libFFAssets __FFLAB __const",
+      "old_key_sha256": "dde5e42a0954bd714321d65adbfe92362bd6349ecc5de32f57113a39aab8e2d3",
+      "new_key_sha256": "c3b76a7d34fec0c907d139c150cbc0329c74024e8a6d81fba1d2b9e815f3b56d",
+      "blob_before": "c1c1c4f8cad797cc97d092c4f8cac0decfd5d4c1df90c1df9797c3d3d4c497c5c9",
+      "blob_after": "c1c1c4f8cad0d0d296d595d2f8cbc6d591c49096dec5caccc1979397ccd2ccc4c5",
+      "entry": "Payload/Documentos.app/Frameworks/libFFAssets.dylib",
+      "sha256_before": "3f3e0fc03ac572b39fe759b26cc20976654ba1deb26bef7c67a147228bcb440f",
+      "sha256_after": "145f1117d10562b92274a34303d3df7d97580209767a38f69fc9ca4812a02004"
+    },
+    {
+      "offset": "0xe58180",
+      "label": "KernalCompatLegacy __const",
+      "old_key_sha256": "dde5e42a0954bd714321d65adbfe92362bd6349ecc5de32f57113a39aab8e2d3",
+      "new_key_sha256": "c3b76a7d34fec0c907d139c150cbc0329c74024e8a6d81fba1d2b9e815f3b56d",
+      "blob_before": "c1c1c4f8cad797cc97d092c4f8cac0decfd5d4c1df90c1df9797c3d3d4c497c5c9",
+      "blob_after": "c1c1c4f8cad0d0d296d595d2f8cbc6d591c49096dec5caccc1979397ccd2ccc4c5",
+      "entry": "Payload/Documentos.app/Frameworks/KernalCompatLegacy.framework/KernalCompatLegacy",
+      "sha256_before": "a1dc5b8e9a26fff7c82d5a2f1cd71c3fab9aeaecdf5862568e659dedc5a90a46",
+      "sha256_after": "b3b77f99a43e1f7f9b1da03abf44f4a34f5255732548f71f9af67226b72137c2"
+    }
+  ]
+}

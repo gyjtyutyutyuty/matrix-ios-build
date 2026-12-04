@@ -1,0 +1,28 @@
+[3105] app: 3105 2.2 Beta 1 (15) launching — iOS 27.2.0 (24B119) iPhone16,2
+[3105] repository: default catalog unavailable
+[3105] browser: MCM class-2 identifiers=1 detail=none
+2026-11-10 13:29:32.701 3105[795:73233] [3105] ls: loaded /System/Library/Frameworks/CoreServices.framework/CoreServices
+2026-11-10 13:29:32.702 3105[795:73233] [3105] ls: allApplications returned 0
+2026-11-10 13:29:32.702 3105[795:73233] [3105] ls: allInstalledApplications returned 0
+2026-11-10 13:29:32.702 3105[795:73233] [3105] ls: workspace enumeration empty
+2026-11-10 13:29:32.732 3105[795:73233] [3105] ls: workspace empty; MobileInstallation=0
+[3105] browser: LS/API apps=0 raw=0 missingContainer=0
+[3105] worse_query: issue target=/private/var/mobile/Containers/Data/InternalDaemon/AC4FDCEB-5C30-4889-8AB2-74F75CF76980 group=group.079cb3b670710588.1 alt=false handle=5
+[3105] worse_query: issue target=/var/mobile/Containers/Data/System group=group.079cb3b670710588.1 alt=false handle=-4
+[bad_query] worse result had no sandbox token group=group.079cb3b670710588.1
+[3105] browser: root traversal grant failed /var/mobile/Containers/Data/System -> -4
+[3105] enumerate: FileManager+inode unavailable for /var/mobile/Containers/Data/System
+[3105] enumerate: FileManager+inode unavailable for /var/mobile/Containers/Data/System
+[3105] browser: LaunchServices store com.apple.LaunchServices-35651614-v2.csstore bytes=13172736 candidates=25489
+[3105] worse_query: issue target=/private/var/db/lsd group=group.079cb3b670710588.1 alt=false handle=-4
+[bad_query] worse result had no sandbox token group=group.079cb3b670710588.1
+[3105] browser: LaunchServices traversal grant failed /private/var/db/lsd -> -4
+[3105] worse_query: issue target=/private/var/mobile/Library/Caches group=group.079cb3b670710588.1 alt=false handle=-4
+[bad_query] worse result had no sandbox token group=group.079cb3b670710588.1
+[3105] browser: LaunchServices traversal grant failed /private/var/mobile/Library/Caches -> -4
+[3105] browser: LaunchServices store total candidates=25489
+[3105] browser: MHA-C2 resolved com.apple.mobile.MobileHouseArrest -> /private/var/mobile/Containers/Data/Application/8FCBD708-871B-4D46-9FBE-D2C369DCEDEC
+[3105] browser: MHA-C2 resolved com.apple.mobilesafari -> /private/var/mobile/Containers/Data/Application/E6BF479D-3091-452C-A5A1-CC94A87F1A81
+[3105] browser: MHA-C2 resolved com.apple.mobilenotes -> /private/var/mobile/Containers/Data/Application/E55CF1DC-0D94-42CC-888C-8DB90087B6D7
+[3105] browser: MHA-C2 resolved com.apple.Maps -> /private/var/mobile/Containers/Data/Application/1D2795BA-B685-454C-BE11-E604A9B84D02
+[3105] browser: MHA-C2 resolved com.apple.facetime -> /private/var/mobile/Containers/Data/Application/261572CF-E004-4963-8B60-0ACA14F8B28F

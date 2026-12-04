@@ -1,0 +1,54 @@
+{
+  "status": "MENU_GATE_DISABLED_UNSIGNED",
+  "input": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_UNSIGNED.ipa",
+  "input_sha256": "1ad9c3393a765241a93d88f64fc66299a1e3631d3e63f1257b5ab12d60461ac6",
+  "output": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_UNSIGNED.ipa",
+  "output_sha256": "7387034071eef495a65ff360f37be1f06826967a5810749805106a21d7ee8090",
+  "menu_entry": "Payload/Documentos.app/Frameworks/KernalMenu.framework/KernalMenu",
+  "menu_sha256_before": "c41dceeb58dbcd2e5a432fa419232ab24c1a5fad4f098ed090e72deeff7dc9fa",
+  "menu_sha256_after": "78aee67c79a06d5d421ea3c88bcaf47a933c472b63f06cec899fcacf95d76bdd",
+  "sites": [
+    {
+      "va": "0x2fa70",
+      "label": "setIntegrityValid: argument",
+      "before_hex": "62a24039",
+      "after_hex": "22008052"
+    },
+    {
+      "va": "0x2fa88",
+      "label": "integrity.result event level",
+      "before_hex": "68a24039",
+      "after_hex": "28008052"
+    },
+    {
+      "va": "0x2fafc",
+      "label": "cancel/status branch",
+      "before_hex": "68a24039",
+      "after_hex": "28008052"
+    },
+    {
+      "va": "0x2fb44",
+      "label": "securityReporter resolved branch",
+      "before_hex": "68a24039",
+      "after_hex": "28008052"
+    },
+    {
+      "va": "0x2fb64",
+      "label": "policy accept + check branch",
+      "before_hex": "68a24039",
+      "after_hex": "28008052"
+    },
+    {
+      "va": "0x2fc20",
+      "label": "report path re-check",
+      "before_hex": "68a24039",
+      "after_hex": "28008052"
+    },
+    {
+      "va": "0x319d8",
+      "label": "KUPolicyStore blocked ignored in render",
+      "before_hex": "1a9d0094",
+      "after_hex": "00008052"
+    }
+  ]
+}

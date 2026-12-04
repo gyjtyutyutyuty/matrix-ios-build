@@ -1,0 +1,17 @@
+{
+  "base": "Dxniel7-External-v2.ipa",
+  "base_sha256": "66f004dbfdc5009a07b1412306821344593c4c3c49884800338f6ddb0b696bba",
+  "out": "C:\\Users\\hesju\\Downloads\\Jvztxn\\out\\EXTERNAL-27.3-com.jvztxn.ext273.ipa",
+  "out_sha256": "784435cca589e22549f81bc966c336d73a46956f3546e1cecf107ef6e9d65e19",
+  "bytes": 23404351,
+  "bundle": "com.jvztxn.ext273",
+  "app_group": "group.com.jvztxn.ext273",
+  "executable": "Payload/3106.app/3106",
+  "signature": "ad-hoc",
+  "team_name": "JVZTXN",
+  "exploit_markers": [
+    "worse_query_grant",
+    "24C5037i"
+  ],
+  "install": "TrollStore, or re-sign with a profile granting the group"
+}

@@ -1,0 +1,28 @@
+{
+  "file": "libFFAssets.dylib",
+  "sha256_before": "a2d465701d3452afd4204a202d1f1ad5ad884b86920f0c5821188365d9b49378",
+  "sha256_after": "3f3e0fc03ac572b39fe759b26cc20976654ba1deb26bef7c67a147228bcb440f",
+  "patches": [
+    {
+      "function": "FFKeygenLoginWithKey",
+      "va": "0x4e96b4",
+      "file_offset": "0x4e96b4",
+      "before_hex": "ff4301d1f85f01a9f65702a9f44f03a9fd7b04a9fd030191f30303aa",
+      "after_hex": "e00303aa21008052e2031faae3031faa080840f900013fd6c0035fd6"
+    },
+    {
+      "function": "FFKeygenRestoreSession",
+      "va": "0x4e99a8",
+      "file_offset": "0x4e99a8",
+      "before_hex": "fd7bbfa9fd030091",
+      "after_hex": "20008052c0035fd6"
+    },
+    {
+      "function": "FFKeygenShowError",
+      "va": "0x4e99c8",
+      "file_offset": "0x4e99c8",
+      "before_hex": "f657bda9",
+      "after_hex": "c0035fd6"
+    }
+  ]
+}

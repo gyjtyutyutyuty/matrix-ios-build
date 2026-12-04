@@ -1,0 +1,10 @@
+name = "kernal-api"
+main = "worker.js"
+compatibility_date = "2026-11-23"
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "ASSETS"
+id = "3706e88905a4417db9776ae1ff7c7fd5"

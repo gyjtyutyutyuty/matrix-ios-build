@@ -1,0 +1,35 @@
+workflows:
+  apple_music_unsigned_ipa:
+    name: Apple Music unsigned IPA
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    environment:
+      xcode: latest
+    scripts:
+      - name: Validate Xcode environment
+        script: |
+          set -euxo pipefail
+          sw_vers
+          xcode-select -p
+          xcodebuild -version
+          test "$(find ThreeOneOSFive/Assets.xcassets -type f -name '*.bin' | wc -l | tr -d ' ')" -eq 5
+          xcodebuild -project ThreeOneOSFive.xcodeproj -list
+          xcodebuild -project ThreeOneOSFive.xcodeproj -scheme 3105 -showBuildSettings >/dev/null
+      - name: Build unsigned iOS archive and IPA
+        script: |
+          set -euxo pipefail
+          chmod +x ./build_unsigned.sh ./build_esign_ready_ipa.sh
+          mkdir -p /tmp/xcodebuild_logs
+          ./build_unsigned.sh 2>&1 | tee /tmp/xcodebuild_logs/apple-music-build.log
+          ./build_esign_ready_ipa.sh build/apple-music-unsigned.ipa 2>&1 | tee /tmp/xcodebuild_logs/apple-music-validation.log
+    artifacts:
+      - build/apple-music-unsigned.ipa
+      - build/apple-music.xcarchive
+      - /tmp/xcodebuild_logs/*.log

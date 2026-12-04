@@ -1,0 +1,68 @@
+{
+  "ipa": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_UNSIGNED.ipa",
+  "ipa_sha256": "4af56010c26fb652f09b6a94e2d11d65080d810ba3915b7b6d26f8b707865327",
+  "out": "out\\_KERNAL_APIS.ipa",
+  "out_sha256": "18ba31b71d2cb2d8fc3ad5b2b13dbf723dcf4ad21ba58b236defddfea3a297b1",
+  "bytes": 48124448,
+  "app": "Documentos.app",
+  "origin": "https://kernal-api.burgoajustin.workers.dev",
+  "menu_sha256_before": "78aee67c79a06d5d421ea3c88bcaf47a933c472b63f06cec899fcacf95d76bdd",
+  "menu_sha256_after": "84de422e3c33d4ddcc2cb7c2fe6e0da78ce3c8127b1b7ff58c4bbb0817f5284f",
+  "menu_literals": [
+    {
+      "offset": 418652,
+      "before": "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/assets/download",
+      "after": "https://kernal-api.burgoajustin.workers.dev/v1/assets/download",
+      "original_length": 74,
+      "new_length": 62
+    },
+    {
+      "offset": 419287,
+      "before": "https://kernal-app-updates.breiner14ramirez.workers.dev",
+      "after": "https://kernal-api.burgoajustin.workers.dev",
+      "original_length": 55,
+      "new_length": 43
+    },
+    {
+      "offset": 419363,
+      "before": "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/security/report",
+      "after": "https://kernal-api.burgoajustin.workers.dev/v1/security/report",
+      "original_length": 74,
+      "new_length": 62
+    },
+    {
+      "offset": 433409,
+      "before": "kernal-app-updates.breiner14ramirez.workers.dev",
+      "after": "kernal-api.burgoajustin.workers.dev",
+      "original_length": 47,
+      "new_length": 35
+    },
+    {
+      "offset": 412706,
+      "before": "https://kernal-diagnostics.breiner14ramirez.workers.dev/v1/batches",
+      "after": "https://kernal-api.burgoajustin.workers.dev/v1/batches",
+      "original_length": 66,
+      "new_length": 54
+    },
+    {
+      "offset": 433315,
+      "before": "https://kernal-diagnostics.breiner14ramirez.workers.dev",
+      "after": "https://kernal-api.burgoajustin.workers.dev",
+      "original_length": 55,
+      "new_length": 43
+    }
+  ],
+  "plist_before": {
+    "origin": "https://kernal-app-updates.breiner14ramirez.workers.dev",
+    "credential": "dj6FsaqsD2zcAIvlDafHtqsDvNPfelFxD1w68Z0Du_E",
+    "signingKeyID": "b5440ea19fce1b31444517f40b4d7874c841107f113f398f70bae6ccce8bf80c",
+    "signingPublicKey": "BLNU0Mz69VzxjOu8lavyzgESALZFUY9H3LYLe7t_NApHJnHEV86rkerG3GQ9Tgx0J-T19laO-gvsoNvKgkId-XM"
+  },
+  "plist_after": {
+    "origin": "https://kernal-api.burgoajustin.workers.dev",
+    "credential": "bgEYLMYFFjmeXLgLj0ecAVDbIXVn4_3rCZwG47HiDy4",
+    "signingKeyID": "905caa64fd69481e0bcc62736ab8bd102ea935c7580f2d9a6c595ffed97a835b",
+    "signingPublicKey": "BFDVf_1IRzgT7YUX4f94TMVaERrCjdHoM-EsTygkeROozHqw1qW_HBTi7YkGtKRHjMr1duvszJ1C7azSw6Tobws"
+  },
+  "entries": 2990
+}

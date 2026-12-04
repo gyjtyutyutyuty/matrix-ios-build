@@ -1,0 +1,3822 @@
+{
+  "ipa": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_UNSIGNED.ipa",
+  "unique_urls": 279,
+  "hosts": {
+    "%@:%d": [
+      "http://%@:%d"
+    ],
+    "127.0.0.1": [
+      "http://127.0.0.1"
+    ],
+    "InvalidMethod": [
+      "https://InvalidMethod?invalid"
+    ],
+    "NeWOSXBook.com": [
+      "http://NeWOSXBook.com/"
+    ],
+    "NewOSXBook.com": [
+      "http://NewOSXBook.com/"
+    ],
+    "NewOSXbook.com": [
+      "http://NewOSXbook.com"
+    ],
+    "abeautifulsite.net": [
+      "http://abeautifulsite.net/",
+      "http://abeautifulsite.net/2008/09/jquery-context-menu-plugin/",
+      "http://abeautifulsite.net/notebook.php?article=58"
+    ],
+    "accounts.google.com": [
+      "https://accounts.google.com",
+      "https://accounts.google.com/o/oauth2",
+      "https://accounts.google.com/o/oauth2/revoke",
+      "https://accounts.google.com/o/oauth2/v2/auth"
+    ],
+    "api.box.com": [
+      "https://api.box.com",
+      "https://api.box.com/2.0",
+      "https://api.box.com/oauth2",
+      "https://api.box.com/oauth2/authorize?%@"
+    ],
+    "api.dropboxapi.com": [
+      "https://api.dropboxapi.com"
+    ],
+    "api.keygen.sh": [
+      "https://api.keygen.sh/v1/accounts/3196800a-c3ad-4fc3-9258-3930ce1deaf5/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/3196800a-c3ad-4fc3-9258-3930ce1deaf5/machines",
+      "https://api.keygen.sh/v1/accounts/5834ce0e-d980-4940-8a60-c0f193d17ddd/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/5834ce0e-d980-4940-8a60-c0f193d17ddd/machines",
+      "https://api.keygen.sh/v1/accounts/58422650-cd01-4d52-b39c-74681e3bd42f/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/58422650-cd01-4d52-b39c-74681e3bd42f/machines",
+      "https://api.keygen.sh/v1/accounts/9446d917-2e90-4e9f-9640-e8cb548d5d9a/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/9446d917-2e90-4e9f-9640-e8cb548d5d9a/machines",
+      "https://api.keygen.sh/v1/accounts/96a78203-ed75-4b1d-aa3e-34b3103e1700/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/96a78203-ed75-4b1d-aa3e-34b3103e1700/machines",
+      "https://api.keygen.sh/v1/accounts/e33dbd49-6d14-4bdc-be1b-bee82d362507/licenses/actions/validate-key",
+      "https://api.keygen.sh/v1/accounts/e33dbd49-6d14-4bdc-be1b-bee82d362507/machines"
+    ],
+    "api.sugarsync.com": [
+      "https://api.sugarsync.com"
+    ],
+    "atom.io": [
+      "https://atom.io"
+    ],
+    "blacktree-alchemy.googlecode.com": [
+      "http://blacktree-alchemy.googlecode.com/svn/trunk/Crucible/Code/NSString+BLTRRanking.m"
+    ],
+    "blog.naver.com": [
+      "http://blog.naver.com/run2thesun.do"
+    ],
+    "bugs.debian.org": [
+      "http://bugs.debian.org/cgi-bin/bugreport.cgi?bug=547550"
+    ],
+    "bugzilla.gnome.org": [
+      "https://bugzilla.gnome.org/show_bug.cgi?id=720821"
+    ],
+    "ca.trufo.ai": [
+      "https://ca.trufo.ai/c2pa-ca.crt03",
+      "https://ca.trufo.ai/root-ca.crt0"
+    ],
+    "caddyserver.com": [
+      "https://caddyserver.com"
+    ],
+    "caplayground.pages.dev": [
+      "https://caplayground.pages.dev"
+    ],
+    "certs.apple.com": [
+      "http://certs.apple.com/wwdrg3.der01"
+    ],
+    "chromium.googlesource.com": [
+      "https://chromium.googlesource.com/chromiumos/platform2/+/master/vm_tools/garcon/#opening-urls"
+    ],
+    "code.google.com": [
+      "http://code.google.com/p/blacktree-alchemy/",
+      "http://code.google.com/webtoolkit/doc/latest/DevGuideCompileReport.html#Usage"
+    ],
+    "conda.io": [
+      "https://conda.io/docs"
+    ],
+    "content.dropboxapi.com": [
+      "https://content.dropboxapi.com",
+      "https://content.dropboxapi.com/2/files/download",
+      "https://content.dropboxapi.com/2/files/upload_session/append_v2",
+      "https://content.dropboxapi.com/2/files/upload_session/finish",
+      "https://content.dropboxapi.com/2/files/upload_session/start"
+    ],
+    "creativecommons.org": [
+      "http://creativecommons.org/licenses/by/3.0/us/"
+    ],
+    "crl.apple.com": [
+      "http://crl.apple.com/aipca.crl0",
+      "http://crl.apple.com/root.crl0"
+    ],
+    "crt-c2pa.ssl.com": [
+      "http://crt-c2pa.ssl.com/SSL.com-C2PA-I-R1.cer0$",
+      "http://crt-c2pa.ssl.com/SSL.com-C2PA-Root-2025-RSA.cer0"
+    ],
+    "cv.iptc.org": [
+      "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+    ],
+    "dev.croup.de": [
+      "http://dev.croup.de/proj/eix"
+    ],
+    "dev.jquery.com": [
+      "http://dev.jquery.com/ticket/2752"
+    ],
+    "developer.mozilla.org": [
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode"
+    ],
+    "developer.salesforce.com": [
+      "https://developer.salesforce.com/tools/sfdxcli"
+    ],
+    "developers.freefirecommunity.com": [
+      "https://developers.freefirecommunity.com/api/v1/bancheck?lang=es&uid=",
+      "https://developers.freefirecommunity.com/api/v1/image?itemID=",
+      "https://developers.freefirecommunity.com/api/v1/info?uid=",
+      "https://developers.freefirecommunity.com/api/v1/stats",
+      "https://developers.freefirecommunity.com/api/v1/stats?uid="
+    ],
+    "docs.jquery.com": [
+      "http://docs.jquery.com/Tutorials:Introducing_$(document).ready("
+    ],
+    "docs.microsoft.com": [
+      "https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/listed-by-category",
+      "https://docs.microsoft.com/en-us/dotnet/fsharp/language-reference/compiler-options",
+      "https://docs.microsoft.com/en-us/dotnet/fsharp/language-reference/fsharp-interactive-options",
+      "https://docs.microsoft.com/en-us/dotnet/visual-basic/reference/command-line-compiler/compiler-options-listed-by-category"
+    ],
+    "docs.rs": [
+      "https://docs.rs/getrandom#nodejs-es-module-supportErrorinternal_codedescriptionunknown_code",
+      "https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eofUnspecifiedHMAC_Update"
+    ],
+    "ejohn.org": [
+      "http://ejohn.org/blog/jquery-livesearch/"
+    ],
+    "en.wikipedia.org": [
+      "https://en.wikipedia.org/wiki/Darwin_(operating_system",
+      "https://en.wikipedia.org/wiki/Shortcuts_(app"
+    ],
+    "error": [
+      "http://error"
+    ],
+    "example.invalid": [
+      "http://example.invalid"
+    ],
+    "fishshell.com": [
+      "https://fishshell.com",
+      "https://fishshell.com/docs/$version_string/$fish_help_page"
+    ],
+    "flatpak.org": [
+      "http://flatpak.org"
+    ],
+    "fsf.org": [
+      "https://fsf.org/"
+    ],
+    "github.com": [
+      "https://github.com/0rax/fish-bd",
+      "https://github.com/AOMediaCodec/libavif",
+      "https://github.com/Homebrew/brew/blob/master/completions/fish/brew.fish",
+      "https://github.com/SerStars/nugget-wallpapers/blob/a153aedfc1f17275828b99a810269e13a0229969/wallpapers/custom/Cipher.tendies",
+      "https://github.com/adtac/climate",
+      "https://github.com/dosfstools/dosfstools",
+      "https://github.com/falconindy/asp",
+      "https://github.com/fish-shell/fish-shell/blob/master/share/functions/__fish_seen_subcommand_from.fish",
+      "https://github.com/fish-shell/fish-shell/blob/master/share/functions/__fish_use_subcommand.fish",
+      "https://github.com/fish-shell/fish-shell/commit/13e025bdb01cc4dd08463ec497a0a3495873702f",
+      "https://github.com/fish-shell/fish-shell/issues",
+      "https://github.com/fish-shell/fish-shell/issues/180",
+      "https://github.com/fish-shell/fish-shell/issues/3092",
+      "https://github.com/fish-shell/fish-shell/issues/4170",
+      "https://github.com/fish-shell/fish-shell/issues/4897",
+      "https://github.com/fish-shell/fish-shell/issues/8836",
+      "https://github.com/fish-shell/fish-shell/issues/89",
+      "https://github.com/fish-shell/fish-shell/pull/2366",
+      "https://github.com/fish-shell/fish-shell/pull/4448",
+      "https://github.com/fish-shell/fish-shell/pull/5743#pullrequestreview-217432149",
+      "https://github.com/fish-shell/fish-shell/tree/master/share/completions",
+      "https://github.com/git/git/blob/d486ca60a51c9cb1fe068803c3f540724e95e83a/contrib/completion/git-completion.bash#L1130",
+      "https://github.com/gruntjs/grunt/blob/master/LICENSE-MIT",
+      "https://github.com/haikarainen/light",
+      "https://github.com/kubernetes/minikube",
+      "https://github.com/malsup/form",
+      "https://github.com/malsup/form/commit/588306aedba1de01388032d5f42a60159eea9228#commitcomment-2180219",
+      "https://github.com/multiplexd/doas",
+      "https://github.com/nomaed",
+      "https://github.com/npm/npm/issues/9524",
+      "https://github.com/orf/gping",
+      "https://github.com/pypa/pip/pull/4755",
+      "https://github.com/rust-lang/cargo",
+      "https://github.com/simogeo/Filemanager/issues/170",
+      "https://github.com/tigisoftware/Filza-localization",
+      "https://github.com/tovic",
+      "https://github.com/wagoodman/dive",
+      "https://github.com/xat/castnow",
+      "https://github.com/zeit/serve"
+    ],
+    "gitlab.com": [
+      "https://gitlab.com/wg1/jpeg-xl"
+    ],
+    "gnu.org": [
+      "https://gnu.org/licenses/gpl.html"
+    ],
+    "gohugo.io": [
+      "https://gohugo.io"
+    ],
+    "golang.org": [
+      "https://golang.org"
+    ],
+    "gradle.org": [
+      "https://gradle.org"
+    ],
+    "graph.microsoft.com": [
+      "https://graph.microsoft.com/v1.0",
+      "https://graph.microsoft.com/v1.0/me/drive/%@%@",
+      "https://graph.microsoft.com/v1.0/me/drive/items/%@%@"
+    ],
+    "groups.google.com": [
+      "http://groups.google.com/group/jquery-dev/browse_thread/thread/36395b7ab510dd5d"
+    ],
+    "gruntjs.com": [
+      "http://gruntjs.com/"
+    ],
+    "gs.apple.com": [
+      "http://gs.apple.com/TSS/controller?action=2Cache-ControlContent-typetext/xml"
+    ],
+    "haskellstack.org": [
+      "http://haskellstack.org"
+    ],
+    "hisham.hm": [
+      "http://hisham.hm/htop"
+    ],
+    "i3wm.org": [
+      "https://i3wm.org"
+    ],
+    "icomoon.io": [
+      "http://icomoon.io/app/"
+    ],
+    "infozip.sourceforge.net": [
+      "http://infozip.sourceforge.net"
+    ],
+    "itunes.apple.com": [
+      "http://itunes.apple.com/"
+    ],
+    "jbake.org": [
+      "https://jbake.org/"
+    ],
+    "kakoune.org": [
+      "https://kakoune.org/"
+    ],
+    "kernal-app-updates.breiner14ramirez.workers.dev": [
+      "https://kernal-app-updates.breiner14ramirez.workers.dev",
+      "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/assets/download",
+      "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/security/report"
+    ],
+    "kernal-app-updates.breiner14ramirez.workers.dev_": [
+      "https://kernal-app-updates.breiner14ramirez.workers.dev_"
+    ],
+    "kernal-diagnostics.breiner14ramirez.workers.dev": [
+      "https://kernal-diagnostics.breiner14ramirez.workers.dev",
+      "https://kernal-diagnostics.breiner14ramirez.workers.dev/v1/batches"
+    ],
+    "kernal-recargas.breiner14ramirez.workers.dev": [
+      "https://kernal-recargas.breiner14ramirez.workers.dev"
+    ],
+    "kevin.vanzonneveld.net": [
+      "http://kevin.vanzonneveld.net",
+      "http://kevin.vanzonneveld.net/pj_test_supportfile_1.htm"
+    ],
+    "libvirt.org": [
+      "https://libvirt.org/virshcmdref.html"
+    ],
+    "localhost": [
+      "http://localhost"
+    ],
+    "localhost:3000": [
+      "http://localhost:3000"
+    ],
+    "login.microsoftonline.com": [
+      "https://login.microsoftonline.com",
+      "https://login.microsoftonline.com/common/oauth2/v2.0",
+      "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?%@"
+    ],
+    "malsup.com": [
+      "http://malsup.com/jquery/form/"
+    ],
+    "malsup.github.com": [
+      "http://malsup.github.com/gpl-license-v2.txt",
+      "http://malsup.github.com/mit-license.txt"
+    ],
+    "mesonbuild.com": [
+      "http://mesonbuild.com/"
+    ],
+    "methvin.com": [
+      "http://methvin.com/splitter/"
+    ],
+    "newosxbook.com": [
+      "http://newosxbook.com/tools/iOSBinaries.html"
+    ],
+    "npmjs.org": [
+      "https://npmjs.org"
+    ],
+    "ns.adobe.com": [
+      "http://ns.adobe.com/exif/1.0/",
+      "http://ns.adobe.com/photoshop/1.0/",
+      "http://ns.adobe.com/tiff/1.0/",
+      "http://ns.adobe.com/xap/1.0/",
+      "http://ns.adobe.com/xap/1.0/mm/",
+      "http://ns.adobe.com/xap/1.0/sType/ResourceEvent#",
+      "http://ns.adobe.com/xap/1.0/sType/ResourceRef#"
+    ],
+    "nsis.sourceforge.io": [
+      "https://nsis.sourceforge.io"
+    ],
+    "oauth.net": [
+      "http://oauth.net/grant_type/jwt/1.0/bearer"
+    ],
+    "oauth2.googleapis.com": [
+      "https://oauth2.googleapis.com"
+    ],
+    "ocsp-c2pa.ssl.com0": [
+      "http://ocsp-c2pa.ssl.com0"
+    ],
+    "ocsp-c2pa.ssl.com0B": [
+      "http://ocsp-c2pa.ssl.com0B"
+    ],
+    "ocsp.apple.com": [
+      "http://ocsp.apple.com/ocsp03-aipca070/",
+      "http://ocsp.apple.com/ocsp03-applerootca0",
+      "http://ocsp.apple.com/ocsp03-wwdrg3020"
+    ],
+    "ocsp.trufo.ai0+": [
+      "https://ocsp.trufo.ai0+"
+    ],
+    "opensource.apple.com": [
+      "https://opensource.apple.com/source/shell_cmds/shell_cmds-203/path_helper/path_helper.c.auto.html"
+    ],
+    "phobos.apple.com": [
+      "http://phobos.apple.com/"
+    ],
+    "phpjs.org": [
+      "http://phpjs.org/functions/basename:360"
+    ],
+    "pmd.sourceforge.net": [
+      "http://pmd.sourceforge.net/cpd.html"
+    ],
+    "projects.archlinux.org": [
+      "https://projects.archlinux.org/mkinitcpio.git/"
+    ],
+    "purl.org": [
+      "http://purl.org/dc/elements/1.1/"
+    ],
+    "reselleraccsess.com": [
+      "https://reselleraccsess.com",
+      "https://reselleraccsess.com/soporte.php"
+    ],
+    "roy.marples.name": [
+      "https://roy.marples.name/projects/dhcpcd/index"
+    ],
+    "rsync.samba.org": [
+      "https://rsync.samba.org/"
+    ],
+    "scripts.sil.org": [
+      "http://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=IWS-AppendixC"
+    ],
+    "source.chromium.org": [
+      "https://source.chromium.org/search?q=garcon-url-handler"
+    ],
+    "sourceforge.net": [
+      "http://sourceforge.net/projects/eix/"
+    ],
+    "sourceware.org": [
+      "https://sourceware.org/bzip2/"
+    ],
+    "stackoverflow.com": [
+      "https://stackoverflow.com/a/26339924",
+      "https://stackoverflow.com/a/37403152/3150338",
+      "https://stackoverflow.com/questions/16657803/creating-autocomplete-script-with-sub-commands"
+    ],
+    "stedolan.github.io": [
+      "https://stedolan.github.io/jq"
+    ],
+    "support.apple.com": [
+      "https://support.apple.com/es-co"
+    ],
+    "thejh.net": [
+      "http://thejh.net/misc/website-terminal-copy-paste"
+    ],
+    "tigisoftware.com": [
+      "http://tigisoftware.com/SLLib/SLLicense_Filza.php?serial=%@&s=1&udid=%@",
+      "https://tigisoftware.com/",
+      "https://tigisoftware.com/SLLib/SLLicense_Filza.php?serial=%@&s=1&udid=%@",
+      "https://tigisoftware.com/paypal/purchase_filza.php?serial=%@&udid=%@&v=2&kz=%d"
+    ],
+    "trentrichardson.com": [
+      "http://trentrichardson.com",
+      "http://trentrichardson.com/Impromptu/GPL-LICENSE.txt",
+      "http://trentrichardson.com/Impromptu/MIT-LICENSE.txt"
+    ],
+    "trufo.ai": [
+      "https://trufo.ai/cpcps0"
+    ],
+    "tukaani.org": [
+      "https://tukaani.org/xz/"
+    ],
+    "twitter.com": [
+      "https://twitter.com/AppleDry05",
+      "https://twitter.com/jakeashacks",
+      "https://twitter.com/machyavelly",
+      "https://twitter.com/sPEeDMx",
+      "https://twitter.com/tigisoftware"
+    ],
+    "upload.box.com": [
+      "https://upload.box.com/api/2.0/files/content"
+    ],
+    "vk.com": [
+      "http://vk.com/spartv"
+    ],
+    "wiki.gnome.org": [
+      "https://wiki.gnome.org/Projects/gvfs/schemes"
+    ],
+    "www.7-zip.org": [
+      "https://www.7-zip.org"
+    ],
+    "www.NewOSXBook.com": [
+      "http://www.NewOSXBook.com/"
+    ],
+    "www.apache.org": [
+      "http://www.apache.org/licenses/LICENSE-2.0Roboto"
+    ],
+    "www.apple.com": [
+      "http://www.apple.com/CoreAnimation/1.0",
+      "http://www.apple.com/DTDs/PropertyList-1.0.dtd",
+      "https://www.apple.com/appleca/0",
+      "https://www.apple.com/certificateauthority/0"
+    ],
+    "www.catb.org": [
+      "http://www.catb.org/~esr/src/src.html"
+    ],
+    "www.cknotes.com": [
+      "http://www.cknotes.com/?p=282"
+    ],
+    "www.dita-op.org's": [
+      "http://www.dita-op.org's"
+    ],
+    "www.dropbox.com": [
+      "https://www.dropbox.com",
+      "https://www.dropbox.com/oauth2/authorize?response_type=code&code_challenge=%@&code_challenge_method=plain&client_id=%@&token_access_type=offline&redirect_uri=db-%@://2/token&disable_signup=false&state=%@&locale=%@"
+    ],
+    "www.facebook.com": [
+      "https://www.facebook.com/sunshine9521",
+      "https://www.facebook.com/tigisoftware"
+    ],
+    "www.fossil-scm.org": [
+      "http://www.fossil-scm.org/"
+    ],
+    "www.gnu.org": [
+      "http://www.gnu.org/licenses/gpl.html",
+      "https://www.gnu.org/licenses/",
+      "https://www.gnu.org/licenses/gpl.html",
+      "https://www.gnu.org/licenses/why-not-lgpl.html",
+      "https://www.gnu.org/software/binutils",
+      "https://www.gnu.org/software/gzip/"
+    ],
+    "www.googleapis.com": [
+      "https://www.googleapis.com",
+      "https://www.googleapis.com/auth/drive",
+      "https://www.googleapis.com/auth/games",
+      "https://www.googleapis.com/auth/plus",
+      "https://www.googleapis.com/auth/plus.login",
+      "https://www.googleapis.com/auth/plus.me",
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile",
+      "https://www.googleapis.com/drive/v2",
+      "https://www.googleapis.com/oauth2/v3/userinfo",
+      "https://www.googleapis.com/oauth2/v4/token"
+    ],
+    "www.greenwoodsoftware.com": [
+      "http://www.greenwoodsoftware.com/less"
+    ],
+    "www.gstatic.com": [
+      "https://www.gstatic.com/identity/sdk/config/ios/v"
+    ],
+    "www.ibiblio.org": [
+      "https://www.ibiblio.org/pub/linux/games/amusements/fortune/!INDEX.html"
+    ],
+    "www.info-zip.org": [
+      "http://www.info-zip.org/",
+      "http://www.info-zip.org/zip-bug.html"
+    ],
+    "www.ivarch.com": [
+      "http://www.ivarch.com/programs/pv.shtml"
+    ],
+    "www.kernel.org": [
+      "https://www.kernel.org/pub/linux/utils/util-linux"
+    ],
+    "www.nmap.org": [
+      "https://www.nmap.org"
+    ],
+    "www.opensource.org": [
+      "http://www.opensource.org/licenses/mit-license.php"
+    ],
+    "www.perforce.com": [
+      "https://www.perforce.com/perforce/r16.1/manuals/cmdref/"
+    ],
+    "www.rarlab.com": [
+      "https://www.rarlab.com/"
+    ],
+    "www.tigisoftware.com": [
+      "http://www.tigisoftware.com/default/?page_id=177",
+      "http://www.tigisoftware.com/default/?page_id=78",
+      "https://www.tigisoftware.com/default/?page_id=177#a20"
+    ],
+    "www.twitter.com": [
+      "https://www.twitter.com/77Shurik/",
+      "https://www.twitter.com/Eastern911/",
+      "https://www.twitter.com/___Naiki___",
+      "https://www.twitter.com/akira_ishizaki",
+      "https://www.twitter.com/guezomri",
+      "https://www.twitter.com/iFlendra",
+      "https://www.twitter.com/mastermark1983",
+      "https://www.twitter.com/system332"
+    ],
+    "www.typescriptlang.org": [
+      "https://www.typescriptlang.org/docs/handbook/compiler-options.html"
+    ],
+    "www.vagrantup.com": [
+      "https://www.vagrantup.com/docs/cli/"
+    ],
+    "www.w3.org": [
+      "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "http://www.w3.org/1999/xhtml",
+      "http://www.w3.org/2000/svg",
+      "http://www.w3.org/TR/html4/interact/forms.html#successful-controls"
+    ],
+    "www.wesnoth.org": [
+      "http://www.wesnoth.org/"
+    ],
+    "www.winimage.com": [
+      "http://www.winimage.com/zLibDll"
+    ],
+    "www.youtube.com": [
+      "http://www.youtube.com/v/"
+    ],
+    "xuxu.fr": [
+      "http://xuxu.fr/2006/05/20/preg-replace-javascript/"
+    ],
+    "ziglang.org": [
+      "https://ziglang.org/"
+    ]
+  },
+  "urls": [
+    {
+      "url": "http://%@:%d",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://127.0.0.1",
+      "count": 1,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "http://NeWOSXBook.com/",
+      "count": 1,
+      "files": [
+        "hostinfo"
+      ]
+    },
+    {
+      "url": "http://NewOSXBook.com/",
+      "count": 34,
+      "files": [
+        "arch",
+        "binbag",
+        "cat",
+        "chflags",
+        "chown",
+        "cp",
+        "dd",
+        "du",
+        "find",
+        "head",
+        "kill",
+        "killall",
+        "ln",
+        "mv",
+        "nohup",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "stty",
+        "tail",
+        "time",
+        "tset",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd"
+      ]
+    },
+    {
+      "url": "http://NewOSXbook.com",
+      "count": 1,
+      "files": [
+        "lsmp"
+      ]
+    },
+    {
+      "url": "http://abeautifulsite.net/",
+      "count": 2,
+      "files": [
+        "jquery.contextMenu-1.01.js",
+        "jqueryFileTree.js"
+      ]
+    },
+    {
+      "url": "http://abeautifulsite.net/2008/09/jquery-context-menu-plugin/",
+      "count": 1,
+      "files": [
+        "jquery.contextMenu-1.01.js"
+      ]
+    },
+    {
+      "url": "http://abeautifulsite.net/notebook.php?article=58",
+      "count": 1,
+      "files": [
+        "jqueryFileTree.js"
+      ]
+    },
+    {
+      "url": "http://blacktree-alchemy.googlecode.com/svn/trunk/Crucible/Code/NSString+BLTRRanking.m",
+      "count": 1,
+      "files": [
+        "filemanager.liveSearch.js"
+      ]
+    },
+    {
+      "url": "http://blog.naver.com/run2thesun.do",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://bugs.debian.org/cgi-bin/bugreport.cgi?bug=547550",
+      "count": 1,
+      "files": [
+        "__fish_print_apt_packages.fish"
+      ]
+    },
+    {
+      "url": "http://certs.apple.com/wwdrg3.der01",
+      "count": 83,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "http://code.google.com/p/blacktree-alchemy/",
+      "count": 1,
+      "files": [
+        "filemanager.liveSearch.js"
+      ]
+    },
+    {
+      "url": "http://code.google.com/webtoolkit/doc/latest/DevGuideCompileReport.html#Usage",
+      "count": 1,
+      "files": [
+        "mvn.fish"
+      ]
+    },
+    {
+      "url": "http://creativecommons.org/licenses/by/3.0/us/",
+      "count": 1,
+      "files": [
+        "jqueryFileTree.js"
+      ]
+    },
+    {
+      "url": "http://crl.apple.com/aipca.crl0",
+      "count": 4,
+      "files": [
+        "embedded.mobileprovision"
+      ]
+    },
+    {
+      "url": "http://crl.apple.com/root.crl0",
+      "count": 87,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "embedded.mobileprovision",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "http://crt-c2pa.ssl.com/SSL.com-C2PA-I-R1.cer0$",
+      "count": 4,
+      "files": [
+        "character_hd.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://crt-c2pa.ssl.com/SSL.com-C2PA-Root-2025-RSA.cer0",
+      "count": 4,
+      "files": [
+        "character_hd.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+      "count": 8,
+      "files": [
+        "DefaultClothing.png",
+        "character_hd.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "holo-verde.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://dev.croup.de/proj/eix",
+      "count": 4,
+      "files": [
+        "eix-sync.fish",
+        "eix.fish",
+        "update-eix-remote.fish",
+        "update-eix.fish"
+      ]
+    },
+    {
+      "url": "http://dev.jquery.com/ticket/2752",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://docs.jquery.com/Tutorials:Introducing_$(document).ready(",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://ejohn.org/blog/jquery-livesearch/",
+      "count": 1,
+      "files": [
+        "filemanager.liveSearch.js"
+      ]
+    },
+    {
+      "url": "http://error",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://example.invalid",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://flatpak.org",
+      "count": 1,
+      "files": [
+        "flatpak.fish"
+      ]
+    },
+    {
+      "url": "http://groups.google.com/group/jquery-dev/browse_thread/thread/36395b7ab510dd5d",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://gruntjs.com/",
+      "count": 1,
+      "files": [
+        "grunt.fish"
+      ]
+    },
+    {
+      "url": "http://gs.apple.com/TSS/controller?action=2Cache-ControlContent-typetext/xml",
+      "count": 3,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "http://haskellstack.org",
+      "count": 1,
+      "files": [
+        "stack.fish"
+      ]
+    },
+    {
+      "url": "http://hisham.hm/htop",
+      "count": 1,
+      "files": [
+        "htop.fish"
+      ]
+    },
+    {
+      "url": "http://icomoon.io/app/",
+      "count": 1,
+      "files": [
+        "filemanager.css"
+      ]
+    },
+    {
+      "url": "http://infozip.sourceforge.net",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "http://itunes.apple.com/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://kevin.vanzonneveld.net",
+      "count": 2,
+      "files": [
+        "filemanager.js"
+      ]
+    },
+    {
+      "url": "http://kevin.vanzonneveld.net/pj_test_supportfile_1.htm",
+      "count": 1,
+      "files": [
+        "filemanager.js"
+      ]
+    },
+    {
+      "url": "http://localhost",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://localhost:3000",
+      "count": 1,
+      "files": [
+        "mdbook.fish"
+      ]
+    },
+    {
+      "url": "http://malsup.com/jquery/form/",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://malsup.github.com/gpl-license-v2.txt",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://malsup.github.com/mit-license.txt",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://mesonbuild.com/",
+      "count": 1,
+      "files": [
+        "meson.fish"
+      ]
+    },
+    {
+      "url": "http://methvin.com/splitter/",
+      "count": 1,
+      "files": [
+        "jquery.splitter-1.5.1.js"
+      ]
+    },
+    {
+      "url": "http://newosxbook.com/tools/iOSBinaries.html",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/exif/1.0/",
+      "count": 67,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "bhs bg.png",
+        "bhs.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "nowloading.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/photoshop/1.0/",
+      "count": 67,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "bhs bg.png",
+        "bhs.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "nowloading.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/tiff/1.0/",
+      "count": 154,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "LaunchImage.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "apps_shortcut.png",
+        "apps_shortcut@2x.png",
+        "back.png",
+        "bhs bg.png",
+        "bhs.png",
+        "clear_bp.png",
+        "clear_bp@2x.png",
+        "close_white.png",
+        "close_white@2x.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "delete.png",
+        "delete@2x.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "e_expand.png",
+        "e_expand@2x.png",
+        "e_expand@3x.png",
+        "e_return.png",
+        "e_return@2x.png",
+        "e_return@3x.png",
+        "exec.png",
+        "exec@2x.png",
+        "exec_link.png",
+        "exec_link@2x.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_blocked.png",
+        "file_blocked@2x.png",
+        "file_detail.png",
+        "file_detail@2x.png",
+        "file_detail_right.png",
+        "file_detail_right@2x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "folder_detail_black.png",
+        "folder_detail_black@2x.png",
+        "folder_detail_black_right.png",
+        "folder_detail_black_right@2x.png",
+        "folder_detail_white.png",
+        "folder_detail_white@2x.png",
+        "folder_detail_white_right.png",
+        "folder_detail_white_right@2x.png",
+        "hex-editor.png",
+        "hex-editor@2x.png",
+        "install.png",
+        "maxvol.png",
+        "maxvol@2x.png",
+        "maxvol@3x.png",
+        "mount-point-mask.png",
+        "mount-point-mask@2x.png",
+        "musiclib_shortcut.png",
+        "musiclib_shortcut@2x.png",
+        "mute.png",
+        "mute@2x.png",
+        "mute@3x.png",
+        "network.png",
+        "network@2x.png",
+        "next.png",
+        "next@2x.png",
+        "next@3x.png",
+        "norepeat_1.png",
+        "norepeat_1@2x.png",
+        "norepeat_1@3x.png",
+        "nowloading.png",
+        "openin.png",
+        "paste_bp.png",
+        "paste_bp@2x.png",
+        "playing.png",
+        "playing@2x.png",
+        "playing@3x.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "previous.png",
+        "previous@2x.png",
+        "previous@3x.png",
+        "repeat_1@2x.png",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "u@2x.png",
+        "u@3x.png",
+        "unkn@2x.png",
+        "unkn@3x.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png",
+        "window.png",
+        "window@2x.png",
+        "window@3x.png",
+        "zip-viewer copy.png",
+        "zip-viewer@2x copy.png",
+        "zip-viewer@3x copy.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/xap/1.0/",
+      "count": 110,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "back.png",
+        "bhs bg.png",
+        "bhs.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "hex-editor.png",
+        "hex-editor@2x.png",
+        "libFFAssets.dylib",
+        "maxvol.png",
+        "maxvol@2x.png",
+        "maxvol@3x.png",
+        "mute.png",
+        "mute@2x.png",
+        "mute@3x.png",
+        "network.png",
+        "network@2x.png",
+        "network@3x.png",
+        "next.png",
+        "next@2x.png",
+        "next@3x.png",
+        "nowloading.png",
+        "playing.png",
+        "playing@2x.png",
+        "playing@3x.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "previous.png",
+        "previous@2x.png",
+        "previous@3x.png",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png",
+        "window.png",
+        "window@2x.png",
+        "window@3x.png",
+        "zip-viewer copy.png",
+        "zip-viewer@2x copy.png",
+        "zip-viewer@3x copy.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/xap/1.0/mm/",
+      "count": 84,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "bhs bg.png",
+        "bhs.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "libFFAssets.dylib",
+        "network@3x.png",
+        "nowloading.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/xap/1.0/sType/ResourceEvent#",
+      "count": 67,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "bhs bg.png",
+        "bhs.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "nowloading.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png"
+      ]
+    },
+    {
+      "url": "http://ns.adobe.com/xap/1.0/sType/ResourceRef#",
+      "count": 17,
+      "files": [
+        "libFFAssets.dylib",
+        "network@3x.png"
+      ]
+    },
+    {
+      "url": "http://oauth.net/grant_type/jwt/1.0/bearer",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://ocsp-c2pa.ssl.com0",
+      "count": 4,
+      "files": [
+        "character_hd.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://ocsp-c2pa.ssl.com0B",
+      "count": 4,
+      "files": [
+        "character_hd.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://ocsp.apple.com/ocsp03-aipca070/",
+      "count": 4,
+      "files": [
+        "embedded.mobileprovision"
+      ]
+    },
+    {
+      "url": "http://ocsp.apple.com/ocsp03-applerootca0",
+      "count": 87,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "embedded.mobileprovision",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "http://ocsp.apple.com/ocsp03-wwdrg3020",
+      "count": 83,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "http://phobos.apple.com/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://phpjs.org/functions/basename:360",
+      "count": 1,
+      "files": [
+        "filemanager.js"
+      ]
+    },
+    {
+      "url": "http://pmd.sourceforge.net/cpd.html",
+      "count": 1,
+      "files": [
+        "mvn.fish"
+      ]
+    },
+    {
+      "url": "http://purl.org/dc/elements/1.1/",
+      "count": 7,
+      "files": [
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png"
+      ]
+    },
+    {
+      "url": "http://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=IWS-AppendixC",
+      "count": 1,
+      "files": [
+        "ttx.fish"
+      ]
+    },
+    {
+      "url": "http://sourceforge.net/projects/eix/",
+      "count": 4,
+      "files": [
+        "eix-sync.fish",
+        "eix.fish",
+        "update-eix-remote.fish",
+        "update-eix.fish"
+      ]
+    },
+    {
+      "url": "http://thejh.net/misc/website-terminal-copy-paste",
+      "count": 1,
+      "files": [
+        "__fish_shared_key_bindings.fish"
+      ]
+    },
+    {
+      "url": "http://tigisoftware.com/SLLib/SLLicense_Filza.php?serial=%@&s=1&udid=%@",
+      "count": 2,
+      "files": [
+        "FilzaHelper"
+      ]
+    },
+    {
+      "url": "http://trentrichardson.com",
+      "count": 1,
+      "files": [
+        "jquery.impromptu-3.2.min.js"
+      ]
+    },
+    {
+      "url": "http://trentrichardson.com/Impromptu/GPL-LICENSE.txt",
+      "count": 1,
+      "files": [
+        "jquery.impromptu-3.2.min.js"
+      ]
+    },
+    {
+      "url": "http://trentrichardson.com/Impromptu/MIT-LICENSE.txt",
+      "count": 1,
+      "files": [
+        "jquery.impromptu-3.2.min.js"
+      ]
+    },
+    {
+      "url": "http://vk.com/spartv",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://www.NewOSXBook.com/",
+      "count": 14,
+      "files": [
+        "chmod",
+        "cut",
+        "date",
+        "hostname",
+        "id",
+        "ls",
+        "mkdir",
+        "passwd",
+        "rmdir",
+        "sleep",
+        "split",
+        "stat",
+        "tee",
+        "uname"
+      ]
+    },
+    {
+      "url": "http://www.apache.org/licenses/LICENSE-2.0Roboto",
+      "count": 1,
+      "files": [
+        "Roboto-Bold.ttf"
+      ]
+    },
+    {
+      "url": "http://www.apple.com/CoreAnimation/1.0",
+      "count": 6,
+      "files": [
+        "assetManifest.caml",
+        "main.caml"
+      ]
+    },
+    {
+      "url": "http://www.apple.com/DTDs/PropertyList-1.0.dtd",
+      "count": 176,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalBileTarget.plist",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "KernalWeapons.plist",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "embedded.mobileprovision",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "index.xml",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "http://www.catb.org/~esr/src/src.html",
+      "count": 1,
+      "files": [
+        "src.fish"
+      ]
+    },
+    {
+      "url": "http://www.cknotes.com/?p=282",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://www.dita-op.org's",
+      "count": 1,
+      "files": [
+        "mvn.fish"
+      ]
+    },
+    {
+      "url": "http://www.fossil-scm.org/",
+      "count": 1,
+      "files": [
+        "fossil.fish"
+      ]
+    },
+    {
+      "url": "http://www.gnu.org/licenses/gpl.html",
+      "count": 1,
+      "files": [
+        "jquery.splitter-1.5.1.js"
+      ]
+    },
+    {
+      "url": "http://www.greenwoodsoftware.com/less",
+      "count": 1,
+      "files": [
+        "binbag"
+      ]
+    },
+    {
+      "url": "http://www.info-zip.org/",
+      "count": 1,
+      "files": [
+        "zip"
+      ]
+    },
+    {
+      "url": "http://www.info-zip.org/zip-bug.html",
+      "count": 1,
+      "files": [
+        "unzip"
+      ]
+    },
+    {
+      "url": "http://www.ivarch.com/programs/pv.shtml",
+      "count": 1,
+      "files": [
+        "pv.fish"
+      ]
+    },
+    {
+      "url": "http://www.opensource.org/licenses/mit-license.php",
+      "count": 1,
+      "files": [
+        "jquery.splitter-1.5.1.js"
+      ]
+    },
+    {
+      "url": "http://www.tigisoftware.com/default/?page_id=177",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://www.tigisoftware.com/default/?page_id=78",
+      "count": 2,
+      "files": [
+        "FilzaWebDAVServer"
+      ]
+    },
+    {
+      "url": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "count": 173,
+      "files": [
+        "1 1.png",
+        "1.png",
+        "2.png",
+        "3.png",
+        "B 1.png",
+        "B.png",
+        "LaunchImage.png",
+        "P 1.png",
+        "P 2.png",
+        "P.png",
+        "Untitled 2.png",
+        "apps_shortcut.png",
+        "apps_shortcut@2x.png",
+        "back.png",
+        "bhs bg.png",
+        "bhs.png",
+        "clear_bp.png",
+        "clear_bp@2x.png",
+        "close_white.png",
+        "close_white@2x.png",
+        "darkmodeframe1.png",
+        "darkmodeframe2.png",
+        "darkmodeframe3.png",
+        "darkmodeframe4.png",
+        "darkmodeframe5.png",
+        "darkmodeframe6.png",
+        "darkmodeframe7.png",
+        "delete.png",
+        "delete@2x.png",
+        "dot 1.png",
+        "dot 2.png",
+        "dot dot 1.png",
+        "dot dot dot 1.png",
+        "dot dot dot.png",
+        "dot dot.png",
+        "dot.png",
+        "e_expand.png",
+        "e_expand@2x.png",
+        "e_expand@3x.png",
+        "e_return.png",
+        "e_return@2x.png",
+        "e_return@3x.png",
+        "exec.png",
+        "exec@2x.png",
+        "exec_link.png",
+        "exec_link@2x.png",
+        "extensions.png",
+        "file.png",
+        "file@2x.png",
+        "file@3x.png",
+        "file_blocked.png",
+        "file_blocked@2x.png",
+        "file_detail.png",
+        "file_detail@2x.png",
+        "file_detail_right.png",
+        "file_detail_right@2x.png",
+        "file_link.png",
+        "file_link@2x.png",
+        "folder_detail_black.png",
+        "folder_detail_black@2x.png",
+        "folder_detail_black_right.png",
+        "folder_detail_black_right@2x.png",
+        "folder_detail_white.png",
+        "folder_detail_white@2x.png",
+        "folder_detail_white_right.png",
+        "folder_detail_white_right@2x.png",
+        "hex-editor.png",
+        "hex-editor@2x.png",
+        "install.png",
+        "libFFAssets.dylib",
+        "maxvol.png",
+        "maxvol@2x.png",
+        "maxvol@3x.png",
+        "mount-point-mask.png",
+        "mount-point-mask@2x.png",
+        "musiclib_shortcut.png",
+        "musiclib_shortcut@2x.png",
+        "mute.png",
+        "mute@2x.png",
+        "mute@3x.png",
+        "network.png",
+        "network@2x.png",
+        "network@3x.png",
+        "next.png",
+        "next@2x.png",
+        "next@3x.png",
+        "norepeat_1.png",
+        "norepeat_1@2x.png",
+        "norepeat_1@3x.png",
+        "nowloading.png",
+        "openin.png",
+        "paste_bp.png",
+        "paste_bp@2x.png",
+        "playing.png",
+        "playing@2x.png",
+        "playing@3x.png",
+        "png",
+        "png 1",
+        "png 2",
+        "png 3",
+        "png 4",
+        "png 5",
+        "png 6",
+        "png 7",
+        "png 8",
+        "png 9",
+        "previous.png",
+        "previous@2x.png",
+        "previous@3x.png",
+        "repeat_1@2x.png",
+        "root.png",
+        "scripts.png",
+        "scripts@2x.png",
+        "scripts@3x.png",
+        "statstext1 1.png",
+        "statstext1.png",
+        "statstext2.png",
+        "statstext3.png",
+        "statstext4.png",
+        "statstext5.png",
+        "styled arrow.png",
+        "text3.png",
+        "text4.png",
+        "text5.png",
+        "text6.png",
+        "text7.png",
+        "u.png",
+        "u@2x.png",
+        "u@3x.png",
+        "unkn.png",
+        "unkn@2x.png",
+        "unkn@3x.png",
+        "vector1 1.png",
+        "vector1.png",
+        "vector2.png",
+        "vector3.png",
+        "vector4.png",
+        "vector5.png",
+        "window.png",
+        "window@2x.png",
+        "window@3x.png",
+        "zip-viewer copy.png",
+        "zip-viewer@2x copy.png",
+        "zip-viewer@3x copy.png"
+      ]
+    },
+    {
+      "url": "http://www.w3.org/1999/xhtml",
+      "count": 2,
+      "files": [
+        "highlight.min.js"
+      ]
+    },
+    {
+      "url": "http://www.w3.org/2000/svg",
+      "count": 8,
+      "files": [
+        "DefaultClothing.png",
+        "character_hd.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-halloween.png",
+        "holo-sangre.png",
+        "holo-verde.png",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "http://www.w3.org/TR/html4/interact/forms.html#successful-controls",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "http://www.wesnoth.org/",
+      "count": 1,
+      "files": [
+        "wesnoth.fish"
+      ]
+    },
+    {
+      "url": "http://www.winimage.com/zLibDll",
+      "count": 4,
+      "files": [
+        "FilzaWebDAVServer"
+      ]
+    },
+    {
+      "url": "http://www.youtube.com/v/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "http://xuxu.fr/2006/05/20/preg-replace-javascript/",
+      "count": 1,
+      "files": [
+        "filemanager.js"
+      ]
+    },
+    {
+      "url": "https://InvalidMethod?invalid",
+      "count": 1,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "https://accounts.google.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://accounts.google.com/o/oauth2",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://accounts.google.com/o/oauth2/revoke",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://accounts.google.com/o/oauth2/v2/auth",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.box.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.box.com/2.0",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.box.com/oauth2",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.box.com/oauth2/authorize?%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.dropboxapi.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/3196800a-c3ad-4fc3-9258-3930ce1deaf5/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/3196800a-c3ad-4fc3-9258-3930ce1deaf5/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/5834ce0e-d980-4940-8a60-c0f193d17ddd/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/5834ce0e-d980-4940-8a60-c0f193d17ddd/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/58422650-cd01-4d52-b39c-74681e3bd42f/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/58422650-cd01-4d52-b39c-74681e3bd42f/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/9446d917-2e90-4e9f-9640-e8cb548d5d9a/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/9446d917-2e90-4e9f-9640-e8cb548d5d9a/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/96a78203-ed75-4b1d-aa3e-34b3103e1700/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/96a78203-ed75-4b1d-aa3e-34b3103e1700/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/e33dbd49-6d14-4bdc-be1b-bee82d362507/licenses/actions/validate-key",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.keygen.sh/v1/accounts/e33dbd49-6d14-4bdc-be1b-bee82d362507/machines",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://api.sugarsync.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://atom.io",
+      "count": 2,
+      "files": [
+        "apm.fish"
+      ]
+    },
+    {
+      "url": "https://bugzilla.gnome.org/show_bug.cgi?id=720821",
+      "count": 1,
+      "files": [
+        "fish_vi_cursor.fish"
+      ]
+    },
+    {
+      "url": "https://ca.trufo.ai/c2pa-ca.crt03",
+      "count": 4,
+      "files": [
+        "DefaultClothing.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-verde.png"
+      ]
+    },
+    {
+      "url": "https://ca.trufo.ai/root-ca.crt0",
+      "count": 4,
+      "files": [
+        "DefaultClothing.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-verde.png"
+      ]
+    },
+    {
+      "url": "https://caddyserver.com",
+      "count": 1,
+      "files": [
+        "caddy.fish"
+      ]
+    },
+    {
+      "url": "https://caplayground.pages.dev",
+      "count": 1,
+      "files": [
+        "main.caml"
+      ]
+    },
+    {
+      "url": "https://chromium.googlesource.com/chromiumos/platform2/+/master/vm_tools/garcon/#opening-urls",
+      "count": 1,
+      "files": [
+        "help.fish"
+      ]
+    },
+    {
+      "url": "https://conda.io/docs",
+      "count": 1,
+      "files": [
+        "conda.fish"
+      ]
+    },
+    {
+      "url": "https://content.dropboxapi.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://content.dropboxapi.com/2/files/download",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://content.dropboxapi.com/2/files/upload_session/append_v2",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://content.dropboxapi.com/2/files/upload_session/finish",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://content.dropboxapi.com/2/files/upload_session/start",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Strict_mode",
+      "count": 1,
+      "files": [
+        "Root_Layer.js"
+      ]
+    },
+    {
+      "url": "https://developer.salesforce.com/tools/sfdxcli",
+      "count": 1,
+      "files": [
+        "sfdx.fish"
+      ]
+    },
+    {
+      "url": "https://developers.freefirecommunity.com/api/v1/bancheck?lang=es&uid=",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://developers.freefirecommunity.com/api/v1/image?itemID=",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://developers.freefirecommunity.com/api/v1/info?uid=",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://developers.freefirecommunity.com/api/v1/stats",
+      "count": 1,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "https://developers.freefirecommunity.com/api/v1/stats?uid=",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/listed-by-category",
+      "count": 1,
+      "files": [
+        "csc.fish"
+      ]
+    },
+    {
+      "url": "https://docs.microsoft.com/en-us/dotnet/fsharp/language-reference/compiler-options",
+      "count": 1,
+      "files": [
+        "fsharpc.fish"
+      ]
+    },
+    {
+      "url": "https://docs.microsoft.com/en-us/dotnet/fsharp/language-reference/fsharp-interactive-options",
+      "count": 1,
+      "files": [
+        "fsharpi.fish"
+      ]
+    },
+    {
+      "url": "https://docs.microsoft.com/en-us/dotnet/visual-basic/reference/command-line-compiler/compiler-options-listed-by-category",
+      "count": 1,
+      "files": [
+        "vbc.fish"
+      ]
+    },
+    {
+      "url": "https://docs.rs/getrandom#nodejs-es-module-supportErrorinternal_codedescriptionunknown_code",
+      "count": 1,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "https://docs.rs/rustls/latest/rustls/manual/_03_howto/index.html#unexpected-eofUnspecifiedHMAC_Update",
+      "count": 1,
+      "files": [
+        "KernalCompatLegacy"
+      ]
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Darwin_(operating_system",
+      "count": 1,
+      "files": [
+        "__fish_apropos.fish"
+      ]
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Shortcuts_(app",
+      "count": 1,
+      "files": [
+        "shortcuts.fish"
+      ]
+    },
+    {
+      "url": "https://fishshell.com",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "https://fishshell.com/docs/$version_string/$fish_help_page",
+      "count": 1,
+      "files": [
+        "help.fish"
+      ]
+    },
+    {
+      "url": "https://fsf.org/",
+      "count": 1,
+      "files": [
+        "LICENSE-GPL-3.0.txt"
+      ]
+    },
+    {
+      "url": "https://github.com/0rax/fish-bd",
+      "count": 1,
+      "files": [
+        "bd.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/AOMediaCodec/libavif",
+      "count": 2,
+      "files": [
+        "avifdec.fish",
+        "avifenc.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/Homebrew/brew/blob/master/completions/fish/brew.fish",
+      "count": 1,
+      "files": [
+        "brew.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/SerStars/nugget-wallpapers/blob/a153aedfc1f17275828b99a810269e13a0229969/wallpapers/custom/Cipher.tendies",
+      "count": 1,
+      "files": [
+        "SOURCE.txt"
+      ]
+    },
+    {
+      "url": "https://github.com/adtac/climate",
+      "count": 1,
+      "files": [
+        "climate.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/dosfstools/dosfstools",
+      "count": 1,
+      "files": [
+        "mkdosfs.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/falconindy/asp",
+      "count": 1,
+      "files": [
+        "asp.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/blob/master/share/functions/__fish_seen_subcommand_from.fish",
+      "count": 1,
+      "files": [
+        "bzr.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/blob/master/share/functions/__fish_use_subcommand.fish",
+      "count": 1,
+      "files": [
+        "bzr.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/commit/13e025bdb01cc4dd08463ec497a0a3495873702f",
+      "count": 1,
+      "files": [
+        "man.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues",
+      "count": 1,
+      "files": [
+        "fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/180",
+      "count": 1,
+      "files": [
+        "fish_default_key_bindings.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/3092",
+      "count": 1,
+      "files": [
+        "__fish_set_locale.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/4170",
+      "count": 1,
+      "files": [
+        "help.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/4897",
+      "count": 1,
+      "files": [
+        "scp.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/8836",
+      "count": 1,
+      "files": [
+        "vared.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/issues/89",
+      "count": 1,
+      "files": [
+        "__fish_shared_key_bindings.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/pull/2366",
+      "count": 1,
+      "files": [
+        "npm.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/pull/4448",
+      "count": 2,
+      "files": [
+        "pip2.fish",
+        "pip3.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/pull/5743#pullrequestreview-217432149",
+      "count": 1,
+      "files": [
+        "zpool.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/fish-shell/fish-shell/tree/master/share/completions",
+      "count": 1,
+      "files": [
+        "npm.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/git/git/blob/d486ca60a51c9cb1fe068803c3f540724e95e83a/contrib/completion/git-completion.bash#L1130",
+      "count": 1,
+      "files": [
+        "git.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/gruntjs/grunt/blob/master/LICENSE-MIT",
+      "count": 1,
+      "files": [
+        "grunt.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/haikarainen/light",
+      "count": 1,
+      "files": [
+        "light.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/kubernetes/minikube",
+      "count": 1,
+      "files": [
+        "minikube.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/malsup/form",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "https://github.com/malsup/form/commit/588306aedba1de01388032d5f42a60159eea9228#commitcomment-2180219",
+      "count": 1,
+      "files": [
+        "jquery.form-3.24.js"
+      ]
+    },
+    {
+      "url": "https://github.com/multiplexd/doas",
+      "count": 1,
+      "files": [
+        "doas.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/nomaed",
+      "count": 1,
+      "files": [
+        "p4.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/npm/npm/issues/9524",
+      "count": 1,
+      "files": [
+        "npm.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/orf/gping",
+      "count": 1,
+      "files": [
+        "gping.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/pypa/pip/pull/4755",
+      "count": 2,
+      "files": [
+        "pip2.fish",
+        "pip3.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/rust-lang/cargo",
+      "count": 1,
+      "files": [
+        "cargo.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/simogeo/Filemanager/issues/170",
+      "count": 1,
+      "files": [
+        "filemanager.js"
+      ]
+    },
+    {
+      "url": "https://github.com/tigisoftware/Filza-localization",
+      "count": 1,
+      "files": [
+        "WHATNEW"
+      ]
+    },
+    {
+      "url": "https://github.com/tovic",
+      "count": 1,
+      "files": [
+        "agate.min.css"
+      ]
+    },
+    {
+      "url": "https://github.com/wagoodman/dive",
+      "count": 1,
+      "files": [
+        "dive.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/xat/castnow",
+      "count": 1,
+      "files": [
+        "castnow.fish"
+      ]
+    },
+    {
+      "url": "https://github.com/zeit/serve",
+      "count": 1,
+      "files": [
+        "serve.fish"
+      ]
+    },
+    {
+      "url": "https://gitlab.com/wg1/jpeg-xl",
+      "count": 2,
+      "files": [
+        "cjxl.fish",
+        "djxl.fish"
+      ]
+    },
+    {
+      "url": "https://gnu.org/licenses/gpl.html",
+      "count": 1,
+      "files": [
+        "tar"
+      ]
+    },
+    {
+      "url": "https://gohugo.io",
+      "count": 1,
+      "files": [
+        "hugo.fish"
+      ]
+    },
+    {
+      "url": "https://golang.org",
+      "count": 1,
+      "files": [
+        "go.fish"
+      ]
+    },
+    {
+      "url": "https://gradle.org",
+      "count": 1,
+      "files": [
+        "gradle.fish"
+      ]
+    },
+    {
+      "url": "https://graph.microsoft.com/v1.0",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://graph.microsoft.com/v1.0/me/drive/%@%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://graph.microsoft.com/v1.0/me/drive/items/%@%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://i3wm.org",
+      "count": 1,
+      "files": [
+        "i3-msg.fish"
+      ]
+    },
+    {
+      "url": "https://jbake.org/",
+      "count": 1,
+      "files": [
+        "jbake.fish"
+      ]
+    },
+    {
+      "url": "https://kakoune.org/",
+      "count": 1,
+      "files": [
+        "kak.fish"
+      ]
+    },
+    {
+      "url": "https://kernal-app-updates.breiner14ramirez.workers.dev",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/assets/download",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://kernal-app-updates.breiner14ramirez.workers.dev/v1/security/report",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://kernal-app-updates.breiner14ramirez.workers.dev_",
+      "count": 1,
+      "files": [
+        "KernalUpdate.plist"
+      ]
+    },
+    {
+      "url": "https://kernal-diagnostics.breiner14ramirez.workers.dev",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://kernal-diagnostics.breiner14ramirez.workers.dev/v1/batches",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://kernal-recargas.breiner14ramirez.workers.dev",
+      "count": 1,
+      "files": [
+        "KernalMenu"
+      ]
+    },
+    {
+      "url": "https://libvirt.org/virshcmdref.html",
+      "count": 1,
+      "files": [
+        "virsh.fish"
+      ]
+    },
+    {
+      "url": "https://login.microsoftonline.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://login.microsoftonline.com/common/oauth2/v2.0",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://npmjs.org",
+      "count": 1,
+      "files": [
+        "npm.fish"
+      ]
+    },
+    {
+      "url": "https://nsis.sourceforge.io",
+      "count": 1,
+      "files": [
+        "makensis.fish"
+      ]
+    },
+    {
+      "url": "https://oauth2.googleapis.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://ocsp.trufo.ai0+",
+      "count": 8,
+      "files": [
+        "DefaultClothing.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-verde.png"
+      ]
+    },
+    {
+      "url": "https://opensource.apple.com/source/shell_cmds/shell_cmds-203/path_helper/path_helper.c.auto.html",
+      "count": 1,
+      "files": [
+        "config.fish"
+      ]
+    },
+    {
+      "url": "https://projects.archlinux.org/mkinitcpio.git/",
+      "count": 1,
+      "files": [
+        "mkinitcpio.fish"
+      ]
+    },
+    {
+      "url": "https://reselleraccsess.com",
+      "count": 2,
+      "files": [
+        "TVNativeInt",
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://reselleraccsess.com/soporte.php",
+      "count": 1,
+      "files": [
+        "TVNativeInt"
+      ]
+    },
+    {
+      "url": "https://roy.marples.name/projects/dhcpcd/index",
+      "count": 1,
+      "files": [
+        "dhcpcd.fish"
+      ]
+    },
+    {
+      "url": "https://rsync.samba.org/",
+      "count": 1,
+      "files": [
+        "rsync.fish"
+      ]
+    },
+    {
+      "url": "https://source.chromium.org/search?q=garcon-url-handler",
+      "count": 1,
+      "files": [
+        "help.fish"
+      ]
+    },
+    {
+      "url": "https://sourceware.org/bzip2/",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "https://stackoverflow.com/a/26339924",
+      "count": 1,
+      "files": [
+        "make.fish"
+      ]
+    },
+    {
+      "url": "https://stackoverflow.com/a/37403152/3150338",
+      "count": 1,
+      "files": [
+        "git.fish"
+      ]
+    },
+    {
+      "url": "https://stackoverflow.com/questions/16657803/creating-autocomplete-script-with-sub-commands",
+      "count": 1,
+      "files": [
+        "npm.fish"
+      ]
+    },
+    {
+      "url": "https://stedolan.github.io/jq",
+      "count": 1,
+      "files": [
+        "jq.fish"
+      ]
+    },
+    {
+      "url": "https://support.apple.com/es-co",
+      "count": 1,
+      "files": [
+        "libFFAssets.dylib"
+      ]
+    },
+    {
+      "url": "https://tigisoftware.com/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://tigisoftware.com/SLLib/SLLicense_Filza.php?serial=%@&s=1&udid=%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://tigisoftware.com/paypal/purchase_filza.php?serial=%@&udid=%@&v=2&kz=%d",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://trufo.ai/cpcps0",
+      "count": 4,
+      "files": [
+        "DefaultClothing.png",
+        "holo-calavera.png",
+        "holo-fuego.png",
+        "holo-verde.png"
+      ]
+    },
+    {
+      "url": "https://tukaani.org/xz/",
+      "count": 1,
+      "files": [
+        "xz"
+      ]
+    },
+    {
+      "url": "https://twitter.com/AppleDry05",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://twitter.com/jakeashacks",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://twitter.com/machyavelly",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://twitter.com/sPEeDMx",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://twitter.com/tigisoftware",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://upload.box.com/api/2.0/files/content",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://wiki.gnome.org/Projects/gvfs/schemes",
+      "count": 1,
+      "files": [
+        "gio.fish"
+      ]
+    },
+    {
+      "url": "https://www.7-zip.org",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "https://www.apple.com/appleca/0",
+      "count": 87,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "embedded.mobileprovision",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "https://www.apple.com/certificateauthority/0",
+      "count": 83,
+      "files": [
+        "7z",
+        "Filza",
+        "FilzaApplySandboxExt.dylib",
+        "FilzaHelper",
+        "FilzaWebDAVServer",
+        "KernalActivationGuard",
+        "KernalCompat",
+        "KernalCompatLegacy",
+        "KernalMenu",
+        "KernalPairingHost",
+        "KernalPairingIsland",
+        "KernalPairingModel",
+        "KernalTunnel",
+        "Sharing",
+        "SwiftTerm",
+        "TVNativeInt",
+        "arch",
+        "binbag",
+        "bzip2",
+        "cat",
+        "chflags",
+        "chmod",
+        "chown",
+        "clear",
+        "cp",
+        "cut",
+        "date",
+        "dd",
+        "du",
+        "false",
+        "find",
+        "fish",
+        "gzip",
+        "head",
+        "hostinfo",
+        "hostname",
+        "id",
+        "kill",
+        "killall",
+        "libFFAssets.dylib",
+        "libsmb2-ios.dylib",
+        "ln",
+        "ls",
+        "lsmp",
+        "mkdir",
+        "mv",
+        "nohup",
+        "passwd",
+        "printf",
+        "pwd",
+        "renice",
+        "rm",
+        "rmdir",
+        "sc_usage",
+        "script",
+        "sed",
+        "seq",
+        "sleep",
+        "split",
+        "stat",
+        "stty",
+        "sync",
+        "tail",
+        "tar",
+        "tee",
+        "time",
+        "true",
+        "tset",
+        "uname",
+        "unrar",
+        "unzip",
+        "vm_stat",
+        "w",
+        "wc",
+        "what",
+        "which",
+        "xargs",
+        "xxd",
+        "xz",
+        "zip"
+      ]
+    },
+    {
+      "url": "https://www.dropbox.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.dropbox.com/oauth2/authorize?response_type=code&code_challenge=%@&code_challenge_method=plain&client_id=%@&token_access_type=offline&redirect_uri=db-%@://2/token&disable_signup=false&state=%@&locale=%@",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.facebook.com/sunshine9521",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.facebook.com/tigisoftware",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.gnu.org/licenses/",
+      "count": 2,
+      "files": [
+        "LICENSE-GPL-3.0.txt"
+      ]
+    },
+    {
+      "url": "https://www.gnu.org/licenses/gpl.html",
+      "count": 1,
+      "files": [
+        "gzip"
+      ]
+    },
+    {
+      "url": "https://www.gnu.org/licenses/why-not-lgpl.html",
+      "count": 1,
+      "files": [
+        "LICENSE-GPL-3.0.txt"
+      ]
+    },
+    {
+      "url": "https://www.gnu.org/software/binutils",
+      "count": 1,
+      "files": [
+        "as.fish"
+      ]
+    },
+    {
+      "url": "https://www.gnu.org/software/gzip/",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/drive",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/games",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/plus",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/plus.login",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/plus.me",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/userinfo.email",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/auth/userinfo.profile",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/drive/v2",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/oauth2/v3/userinfo",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.googleapis.com/oauth2/v4/token",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.gstatic.com/identity/sdk/config/ios/v",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.ibiblio.org/pub/linux/games/amusements/fortune/!INDEX.html",
+      "count": 1,
+      "files": [
+        "fortune.fish"
+      ]
+    },
+    {
+      "url": "https://www.kernel.org/pub/linux/utils/util-linux",
+      "count": 2,
+      "files": [
+        "losetup.fish",
+        "setsid.fish"
+      ]
+    },
+    {
+      "url": "https://www.nmap.org",
+      "count": 2,
+      "files": [
+        "ncat.fish",
+        "nmap.fish"
+      ]
+    },
+    {
+      "url": "https://www.perforce.com/perforce/r16.1/manuals/cmdref/",
+      "count": 1,
+      "files": [
+        "p4.fish"
+      ]
+    },
+    {
+      "url": "https://www.rarlab.com/",
+      "count": 1,
+      "files": [
+        "README.txt"
+      ]
+    },
+    {
+      "url": "https://www.tigisoftware.com/default/?page_id=177#a20",
+      "count": 1,
+      "files": [
+        "README.url"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/77Shurik/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/Eastern911/",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/___Naiki___",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/akira_ishizaki",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/guezomri",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/iFlendra",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/mastermark1983",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.twitter.com/system332",
+      "count": 1,
+      "files": [
+        "Filza"
+      ]
+    },
+    {
+      "url": "https://www.typescriptlang.org/docs/handbook/compiler-options.html",
+      "count": 1,
+      "files": [
+        "tsc.fish"
+      ]
+    },
+    {
+      "url": "https://www.vagrantup.com/docs/cli/",
+      "count": 1,
+      "files": [
+        "vagrant.fish"
+      ]
+    },
+    {
+      "url": "https://ziglang.org/",
+      "count": 1,
+      "files": [
+        "zig.fish"
+      ]
+    }
+  ]
+}

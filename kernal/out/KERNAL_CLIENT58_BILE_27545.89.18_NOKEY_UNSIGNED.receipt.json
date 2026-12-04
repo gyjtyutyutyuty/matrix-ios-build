@@ -1,0 +1,38 @@
+{
+  "status": "NOKEY_BUILT_UNSIGNED",
+  "base": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_REBUILD_UNSIGNED.ipa",
+  "output": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_UNSIGNED.ipa",
+  "sha256": "1ad9c3393a765241a93d88f64fc66299a1e3631d3e63f1257b5ab12d60461ac6",
+  "bytes": 50052277,
+  "dylib_sha256": "3f3e0fc03ac572b39fe759b26cc20976654ba1deb26bef7c67a147228bcb440f",
+  "patches": [
+    {
+      "function": "FFKeygenLoginWithKey",
+      "va": "0x4e96b4",
+      "file_offset": "0x4e96b4",
+      "before_sha256": "d1cb104d747a7a54",
+      "after_sha256": "a55fb37d74cba71d",
+      "bytes": 28
+    },
+    {
+      "function": "FFKeygenRestoreSession",
+      "va": "0x4e99a8",
+      "file_offset": "0x4e99a8",
+      "before_sha256": "45a7f7a8ac53d55f",
+      "after_sha256": "5103ba3de080c52a",
+      "bytes": 8
+    },
+    {
+      "function": "FFKeygenShowError",
+      "va": "0x4e99c8",
+      "file_offset": "0x4e99c8",
+      "before_sha256": "e76fca0767fc7a8c",
+      "after_sha256": "110f46b5b35c0691",
+      "bytes": 4
+    }
+  ],
+  "hook_check": {
+    "0x5530": "0x4e96b4",
+    "0x64bc": "0x4e99a8"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "base": "out\\ci3\\src3106.ipa",
+  "base_sha256": "3b65a1b07063b2b58be0ec9eff44f99d5eaa74137d31a5e682b6bb825a68fd9b",
+  "out": "C:\\Users\\hesju\\Downloads\\Jvztxn\\out\\EXTERNAL-27.3-src-com.jvztxn.ext273.ipa",
+  "out_sha256": "597d09743e5778538c61177af5d514319b8e5c8384d4588bb473ac52546ce7cb",
+  "bytes": 5916750,
+  "bundle": "com.jvztxn.ext273",
+  "app_group": "group.com.jvztxn.ext273",
+  "executable": "Payload/3106.app/3106",
+  "signature": "ad-hoc",
+  "team_name": "JVZTXN",
+  "exploit_markers": [
+    "worse_query_grant",
+    "24C5037i"
+  ],
+  "install": "TrollStore, or re-sign with a profile granting the group"
+}

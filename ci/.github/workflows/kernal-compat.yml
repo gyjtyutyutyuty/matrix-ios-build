@@ -1,0 +1,37 @@
+name: kernal-compat
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dylib:
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build dylib
+        run: |
+          set -euo pipefail
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=16.0 \
+            -dynamiclib -fobjc-arc -O2 \
+            -Wall -Wextra -Wno-unused-parameter \
+            -framework UIKit -framework Foundation -framework AVFoundation \
+            -install_name @executable_path/Frameworks/libKernalCompatUI.dylib \
+            -o libKernalCompatUI.dylib \
+            compat-ui/KernalCompatUI.m
+          lipo -info libKernalCompatUI.dylib
+          otool -L libKernalCompatUI.dylib
+          nm -gU libKernalCompatUI.dylib | grep -c KCStart || true
+          shasum -a 256 libKernalCompatUI.dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernal-compat-ui
+          path: libKernalCompatUI.dylib

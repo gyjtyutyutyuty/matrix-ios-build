@@ -1,0 +1,14 @@
+{
+  "status": "BUILT_UNSIGNED",
+  "config": "client58-r89.18-rebuild",
+  "output": "kernal\\out\\KERNAL_CLIENT58_BILE_27545.89.18_REBUILD_UNSIGNED.ipa",
+  "bytes": 50052665,
+  "sha256": "4c01eea72106889f5d99e6ab92c2f8fed463055d36cabded75c2341f22303f13",
+  "entries": 2991,
+  "app": "Payload/Documentos.app",
+  "revision": 89,
+  "client": 5501743,
+  "variant": "ios27",
+  "version": "27545.89",
+  "signatures_stripped": true
+}

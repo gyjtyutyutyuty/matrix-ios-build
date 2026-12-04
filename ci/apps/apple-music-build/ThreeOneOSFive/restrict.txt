@@ -1,0 +1,3 @@
+__RESTRICT,__restrict: 3105 release guard. dyld ignores DYLD_INSERT_LIBRARIES
+when this segment is present, which blocks the usual jailbreak injection path.
+The bytes are irrelevant; the segment and section names are the whole point.

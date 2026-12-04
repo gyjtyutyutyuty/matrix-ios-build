@@ -1,0 +1,9 @@
+{
+  "status": "PASS_BILE_ACCESS_OBJECT_COMPILED_NOT_INTEGRATED",
+  "exit_code": 0,
+  "installed": false,
+  "game_writes": 0,
+  "engine_integration_complete": false,
+  "log_tail": "",
+  "object_sha256": "cf8a3154c6f53fb13a97e852a6402f35a5bfbeb68b22b3ff5318906180b2df41"
+}

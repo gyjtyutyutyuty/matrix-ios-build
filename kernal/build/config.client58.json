@@ -1,0 +1,23 @@
+{
+  "name": "client58-r89.18-rebuild",
+  "base_ipa": "dl/KERNAL_3105_CLIENT58_20261110/KERNAL_CLIENT58_BILE_27545.89.18_SIGNED.ipa",
+  "output": "kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_REBUILD_UNSIGNED.ipa",
+  "private_key": null,
+  "revision": 89,
+  "app_variant": "ios27",
+  "build_number": "27545",
+  "client": 5501743,
+  "credential": "bgEYLMYFFjmeXLgLj0ecAVDbIXVn4_3rCZwG47HiDy4",
+  "origin": "https://kernal-api.burgoajustin.workers.dev",
+  "recipient_binding": "16efd421d33786ad100a79ca78bb9f8d2868d7bad20172c019aeafb4205bd04b",
+  "menu_info_version": "89.18",
+  "replace": {},
+  "signing_key_id": "905caa64fd69481e0bcc62736ab8bd102ea935c7580f2d9a6c595ffed97a835b",
+  "signing_public_key": "BFDVf_1IRzgT7YUX4f94TMVaERrCjdHoM-EsTygkeROozHqw1qW_HBTi7YkGtKRHjMr1duvszJ1C7azSw6Tobws",
+  "keep_signatures": false,
+  "verify": {
+    "Payload/Documentos.app/Filza": "main executable",
+    "Payload/Documentos.app/Frameworks/KernalMenu.framework/KernalMenu": "menu with lease",
+    "Payload/Documentos.app/Frameworks/libFFAssets.dylib": "keygen auth dylib"
+  }
+}

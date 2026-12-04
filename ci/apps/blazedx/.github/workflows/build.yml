@@ -1,0 +1,72 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Xcode build configuration
+        type: choice
+        options:
+          - Release
+        default: Release
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Verify checked-in device framework
+        run: test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+
+      - name: Set up Rust for iOS
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Rebuild Airlift device library
+        run: |
+          set -euo pipefail
+          cargo build --locked --manifest-path ThreeOneOSFive/airlift-rust-core/Cargo.toml --release --target aarch64-apple-ios
+          LIBRARY=ThreeOneOSFive/airlift-rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a
+          test -s "$LIBRARY"
+          cp "$LIBRARY" ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+
+      - name: Build iOS device app (unsigned)
+        run: >-
+          xcodebuild
+          -project ThreeOneOSFive.xcodeproj
+          -target SupportPatch
+          -sdk iphoneos
+          -configuration "${{ inputs.configuration }}"
+          CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build-device/Build/Products/${{ inputs.configuration }}-iphoneos"
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$GITHUB_WORKSPACE/build-device/Build/Products/${{ inputs.configuration }}-iphoneos/SupportPatch.app"
+          test -d "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/SupportPatch.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/SupportPatch-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/SupportPatch-unsigned.ipa"
+
+      - name: Publish unsigned IPA release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="ipa-95-aim-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" SupportPatch-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SupportPatch 95 aim $TAG" \
+            --notes "Unsigned SupportPatch build with the 95-series aim packages in the aim selection tab."
