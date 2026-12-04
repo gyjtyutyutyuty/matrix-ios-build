@@ -431,7 +431,8 @@ is skipped instead of aborting the app.
 | iOS 26.0–26.6.x | bad_query |
 | iOS 26.7–26.7.3 | worse_query |
 | iOS 27.0–27.2.x | worse_query |
-| iOS 27.3 beta 1 (24C5037i) | worse_query |
+| iOS 27.0.1 (24A445, 24A446) | worse_query |
+| iOS 27.3.x | worse_query |
 
 No kernel rows: client58 carries `KernalCompat` (BileEscape) only, so 17.x/18.x
 are reported unsupported instead of being advertised.
@@ -439,17 +440,23 @@ are reported unsupported instead of being advertised.
 Source: `kernal/src/compat-ui/KernalCompatUI.m`, built into an arm64 dylib by
 `.github/workflows/kernal-compat.yml` in the private builds repo
 (`kernal/artifacts/libKernalCompatUI.dylib`, 97,376 B, sha256
-`0eb0c4235166dbc02f6a360a27fbaaf910e4b2367f84f687e308eef3098a8631`).
+`451f7f376f79c1aed043183f2bcfa1cf45bd8029336a43376a61468a40e4ffec`).
 
-Chain: the API host rewrite runs first, then the dylib injection.
+Chain: the API host rewrite runs first, the Bile OS gate is opened next, then
+the dylib injection.
 
 ```
 python kernal/tools/connect_apis.py \
   --ipa kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_UNSIGNED.ipa \
   --out out/_KERNAL_APIS.ipa
 
-python kernal/tools/inject_compat_ui.py \
+python kernal/tools/patch_bile_gate.py \
   --ipa out/_KERNAL_APIS.ipa \
+  --rcodesign tools/rcodesign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe \
+  --out out/_KERNAL_APIS_BILE27.ipa
+
+python kernal/tools/inject_compat_ui.py \
+  --ipa out/_KERNAL_APIS_BILE27.ipa \
   --dylib kernal/artifacts/libKernalCompatUI.dylib \
   --rcodesign tools/rcodesign/apple-codesign-0.29.0-x86_64-pc-windows-msvc/rcodesign.exe \
   --out kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa
@@ -468,10 +475,21 @@ segment or rewrote `__TEXT`.
 
 Menu 878,576 B → 870,368 B (ad-hoc signature is smaller than the vendor one),
 code bytes identical. In-IPA dylib 103,520 B, sha256
-`2b4bc470598f12ced320ba016a852efdf2baee518dcad99aa7600827e07343dc`.
-Output sha256 `1502e9060c53447a8106b67b73f117a62be4a562b9cba1a24a66aa480d7235ac`,
-48,141,937 B, 2,991 entries, 73 Mach-O arm64, gate 16/16 on `verify_ipa.py`
-(22/22 on the compat gate).
+`9991ce4ebff2d0001fc9cf3a847fff0a737274f447e4aa45903e37e419125f78`.
+Output sha256 `61f4d83c469d75d396e6c7f78a61abe717b330b26567480dbf75381a98457c19`,
+48,138,977 B, 2,991 entries, 73 Mach-O arm64, gate 17/17 on `verify_ipa.py`.
+
+The file replace/restore path goes through
+`KernalCompat.framework/KernalCompat`: `KCPrepare` asks `_KBBAllowed` before it
+resolves the game container and consumes the MCM sandbox token. The shipped
+binary only accepted `iOS 27.2 (24B119)` there, so on 27.0.1 (24A445/24A446)
+`KCPrepare` returned `BILE_OS_BUILD_NOT_MATCHED`, `KBBReady` stayed false and
+`KCReplaceFile` / `KCRestoreAll` refused before touching a file. The gate is at
+file offset `0x4cc4` in the thin arm64 image. `patch_bile_gate.py` replaces
+only the version/build tail with the matrix the app advertises: 26.7.x (patch
+<= 3) and 27.0–27.3.x, keeping the client check, the policy gate, the stack
+canary and every error string. The framework is re-signed ad-hoc afterwards.
+`verify_ipa.py` now fails the build if that stub is missing.
 
 The dylib also seeds the two values the keygen screen used to write. At load,
 on activation and after the 1 s retry it writes the 36-char `KERNAL_DEVICE_ID`

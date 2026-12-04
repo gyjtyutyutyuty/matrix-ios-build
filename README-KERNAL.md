@@ -7,7 +7,7 @@ build `27545.89.18`).
 Repository: <https://github.com/gyjtyutyutyuty/Jvztxn-KERNAL> (private).
 
 
-The shipped app runs on iOS 26.0 through 27.3 beta 1 (`24C5037i`) through the
+The shipped app runs on iOS 26.0 through 27.3.x through the
 `KernalCompat` (BileEscape) sandbox backends. There is no kernel chain in this
 client, so 17.x and 18.x are reported unsupported instead of advertised.
 
@@ -26,14 +26,20 @@ client, so 17.x and 18.x are reported unsupported instead of advertised.
 
 ```
 kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa
-sha256  1502e9060c53447a8106b67b73f117a62be4a562b9cba1a24a66aa480d7235ac
-bytes   48,141,937
+sha256  61f4d83c469d75d396e6c7f78a61abe717b330b26567480dbf75381a98457c19
+bytes   48,138,977
 ```
 
 This build seeds the menu's `_KCEnteredLicense` and the `KERNAL_DEVICE_ID`
 keychain item at launch, and the policy now carries `feature_controls` plus
 `global_routes`, so the character view and the weapon replace/restore path work
 without the keygen screen.
+
+The `KernalCompat` Bile bridge is patched to accept the whole advertised matrix
+(iOS 26.7.x and 27.0–27.3.x) instead of only 27.2/24B119. That is what lets
+27.0.1 (24A445/24A446) resolve the game container, consume the MCM sandbox token
+and run `KCReplaceFile` / `KCRestoreAll`. The patched framework is re-signed
+ad-hoc.
 
 2,991 zip entries, 73 arm64 Mach-O binaries, ad-hoc signatures on `KernalMenu`
 and `libKernalCompatUI.dylib`. The app itself is left unsigned for TrollStore or
@@ -47,7 +53,9 @@ python kernal/tools/patch_nokey.py
 python kernal/tools/patch_menu_gate.py
 python kernal/tools/patch_player_key.py
 python kernal/tools/connect_apis.py --ipa ... --out out/_KERNAL_APIS.ipa
-python kernal/tools/inject_compat_ui.py --ipa out/_KERNAL_APIS.ipa \
+python kernal/tools/patch_bile_gate.py --ipa out/_KERNAL_APIS.ipa \
+  --rcodesign tools/rcodesign/.../rcodesign.exe --out out/_KERNAL_APIS_BILE27.ipa
+python kernal/tools/inject_compat_ui.py --ipa out/_KERNAL_APIS_BILE27.ipa \
   --dylib kernal/artifacts/libKernalCompatUI.dylib \
   --rcodesign tools/rcodesign/.../rcodesign.exe \
   --out kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_UNSIGNED.ipa
@@ -55,9 +63,11 @@ python kernal/tools/inject_compat_ui.py --ipa out/_KERNAL_APIS.ipa \
 
 `connect_apis.py` rewrites the menu origin, assets, security and diagnostics
 strings plus the four `KernalUpdate.plist` fields from
-`kernal/build/config.client58.json`. `inject_compat_ui.py` appends the weak
-`LC_LOAD_DYLIB` inside the `KernalMenu` header slack, re-signs the menu and the
-dylib ad-hoc, and refuses to ship if any segment moves.
+`kernal/build/config.client58.json`. `patch_bile_gate.py` opens the
+`_KBBAllowed` OS gate in `KernalCompat.framework/KernalCompat` and re-signs the
+framework. `inject_compat_ui.py` appends the weak `LC_LOAD_DYLIB` inside the
+`KernalMenu` header slack, re-signs the menu and the dylib ad-hoc, and refuses
+to ship if any segment moves.
 
 ## Live backend
 

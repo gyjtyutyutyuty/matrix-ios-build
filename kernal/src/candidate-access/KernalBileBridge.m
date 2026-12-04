@@ -23,11 +23,17 @@ return YES;
 NSDictionary *c=[NSDictionary dictionaryWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"KernalUpdate" ofType:@"plist"]];return [c[@"client"] isEqual:@5501743]&&[c[@"revision"] isEqual:@89];
 #endif
 }
+static BOOL KBBOSSupported(void){
+    NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;
+    if(v.majorVersion==26)return v.minorVersion==7&&v.patchVersion<=3;
+    if(v.majorVersion==27)return v.minorVersion<=3;
+    return NO;
+}
 static BOOL KBBAllowed(void){
 #ifdef KBB_FIXTURE
 return YES;
 #endif
-if(!KBBClient()){KBBPrepareError=@"BILE_SCOPE_REJECTED";return NO;}BOOL(*blocked)(void)=dlsym(RTLD_DEFAULT,"KernalAppUpdateAccessBlocked");if(!blocked){KBBPrepareError=@"BILE_POLICY_GATE_UNAVAILABLE";return NO;}if(blocked()){KBBPrepareError=@"BILE_POLICY_GATE_BLOCKED";return NO;}KBBPrepareError=@"BILE_OS_BUILD_NOT_MATCHED";char b[64]={0};size_t n=sizeof(b);NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;return v.majorVersion==27&&v.minorVersion==2&&sysctlbyname("kern.osversion",b,&n,NULL,0)==0&&!strcmp(b,"24B119");}
+if(!KBBClient()){KBBPrepareError=@"BILE_SCOPE_REJECTED";return NO;}BOOL(*blocked)(void)=dlsym(RTLD_DEFAULT,"KernalAppUpdateAccessBlocked");if(!blocked){KBBPrepareError=@"BILE_POLICY_GATE_UNAVAILABLE";return NO;}if(blocked()){KBBPrepareError=@"BILE_POLICY_GATE_BLOCKED";return NO;}KBBPrepareError=@"BILE_OS_BUILD_NOT_MATCHED";return KBBOSSupported();}
 static NSString *KBBDigest(NSData *d){if(!d)return nil;unsigned char h[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,h);NSMutableString *s=NSMutableString.new;for(int i=0;i<sizeof(h);i++)[s appendFormat:@"%02x",h[i]];return s;}
 static NSData *KBBRead(NSString *p){struct stat st;if(lstat(p.fileSystemRepresentation,&st)||!S_ISREG(st.st_mode)||st.st_nlink!=1||st.st_size<1||st.st_size>128*1024*1024)return nil;int fd=open(p.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW);if(fd<0)return nil;struct stat before,after;BOOL ok=fstat(fd,&before)==0&&before.st_dev==st.st_dev&&before.st_ino==st.st_ino;NSMutableData *d=ok?[NSMutableData dataWithLength:(NSUInteger)st.st_size]:nil;NSUInteger offset=0;while(d&&offset<d.length){ssize_t n=read(fd,(char *)d.mutableBytes+offset,d.length-offset);if(n<=0){d=nil;break;}offset+=(NSUInteger)n;}ok=fstat(fd,&after)==0&&after.st_size==st.st_size&&after.st_mtimespec.tv_sec==st.st_mtimespec.tv_sec&&after.st_mtimespec.tv_nsec==st.st_mtimespec.tv_nsec;close(fd);return ok?d:nil;}
 static BOOL KBBWriteExisting(NSString *p,NSData *bytes){struct stat st;if(lstat(p.fileSystemRepresentation,&st)||!S_ISREG(st.st_mode)||st.st_nlink!=1)return NO;int fd=open(p.fileSystemRepresentation,O_WRONLY|O_NOFOLLOW);if(fd<0)return NO;struct stat actual;BOOL ok=fstat(fd,&actual)==0&&actual.st_ino==st.st_ino&&actual.st_dev==st.st_dev;NSUInteger done=0;while(ok&&done<bytes.length){ssize_t n=pwrite(fd,(char *)bytes.bytes+done,bytes.length-done,done);if(n<=0)ok=NO;else done+=(NSUInteger)n;}if(ok)ok=ftruncate(fd,bytes.length)==0&&fsync(fd)==0;close(fd);NSData *r=KBBRead(p);return ok&&[r isEqualToData:bytes];}

@@ -27,6 +27,15 @@ MARKERS = {
     "bile": [b"BileEscape", b"worse_query"],
 }
 
+# patch_bile_gate.py rewrites _KBBAllowed so the MCM bridge accepts the
+# whole declared matrix (26.7.x and 27.0-27.3.x) instead of only 27.2/24B119.
+BILE_GATE_OFFSET = 0x4CC4
+BILE_GATE = bytes.fromhex(
+    "00008052e80340f91f6900f1e00000541f6d00f181010054e80740f91f0d00f1"
+    "2801005407000014e80740f91f1d00f1a1000054e80b40f91f0d00f148000054"
+    "20008052cfffff17"
+)
+
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -112,6 +121,14 @@ def main(argv: list[str]) -> int:
         g.check(b"KERNAL_LICENSE_ROUTE_V1_" in dylib, "route key prefix present")
         g.check(b"com.kernal.ios.license" in dylib, "device fingerprint keychain item")
         g.check(b"com.kernal.ios.lease.v1." not in dylib, "dylib carries no lease store")
+
+    compat_name = f"{app}/Frameworks/KernalCompat.framework/KernalCompat"
+    if compat_name in files:
+        compat = files[compat_name]
+        gate = compat[BILE_GATE_OFFSET:BILE_GATE_OFFSET + len(BILE_GATE)]
+        g.check(gate == BILE_GATE, "bile gate covers iOS 26.7-27.3")
+    else:
+        g.fail.append("KernalCompat.framework missing")
 
     update_path = f"{app}/KernalUpdate.plist"
     general_path = f"{app}/KernalGeneral.plist"

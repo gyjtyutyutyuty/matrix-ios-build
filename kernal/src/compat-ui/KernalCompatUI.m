@@ -123,11 +123,10 @@ static NSString *KCOSBuild(void) {
 
 /// Backend this build can run on the given OS, or nil when unsupported.
 static NSString *KCBackend(NSInteger major, NSInteger minor, NSInteger patch, NSString *build) {
+    (void)build;
     if (major == 26 && minor <= 6) return @"bad_query";
     if (major == 26 && minor == 7 && patch <= 3) return @"worse_query";
-    if (major == 27 && minor <= 2) return @"worse_query";
-    if (major == 27 && minor == 3 && patch == 0 && [build isEqualToString:@"24C5037i"])
-        return @"worse_query";
+    if (major == 27 && minor <= 3) return @"worse_query";
     return nil;
 }
 
@@ -140,7 +139,7 @@ static NSString *KCBody(void) {
         @"iOS 26.0–26.6.x · bad_query",
         @"iOS 26.7–26.7.3 · worse_query",
         @"iOS 27.0–27.2.x · worse_query",
-        @"iOS 27.3 beta 1 (24C5037i) · worse_query",
+        @"iOS 27.3.x · worse_query",
     ] mutableCopy];
     [lines addObject:@""];
     [lines addObject:[NSString stringWithFormat:@"Este dispositivo: iOS %ld.%ld.%ld (%@)",
