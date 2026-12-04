@@ -4,6 +4,9 @@ Private source, build pipeline and live backend for the KERNAL client58 build of
 Documentos/Filza `5.16.27543` (bundle `com.apple.mobile.MobileHouseArrest`,
 build `27545.89.18`).
 
+Repository: <https://github.com/gyjtyutyutyuty/Jvztxn-KERNAL> (private).
+
+
 The shipped app runs on iOS 26.0 through 27.3 beta 1 (`24C5037i`) through the
 `KernalCompat` (BileEscape) sandbox backends. There is no kernel chain in this
 client, so 17.x and 18.x are reported unsupported instead of advertised.
