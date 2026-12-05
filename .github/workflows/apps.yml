@@ -1,0 +1,102 @@
+name: apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Matrix entry to build (all = every app)"
+        required: false
+        default: all
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.select.outputs.include }}
+    steps:
+      - name: Select apps
+        id: select
+        env:
+          TARGET: ${{ inputs.target }}
+          APPS: >-
+            [{"name":"3105_repo","dir":"3105_repo","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"3105_src","dir":"3105_src","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"3105_src_new","dir":"3105_src_new","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"src3105","dir":"src3105","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"apple-music-repo","dir":"apple-music-repo","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"apple-music-build","dir":"apple-music-build","proj":"ThreeOneOSFive.xcodeproj","target":"3105"},
+             {"name":"3106-main","dir":"3106-main","proj":"ThreeOneOSSix.xcodeproj","target":"3106"},
+             {"name":"src3106","dir":"src3106","proj":"ThreeOneOSSix.xcodeproj","target":"3106"}]
+        run: |
+          set -euo pipefail
+          if [ "${TARGET:-all}" = "all" ]; then
+            INC="$APPS"
+          else
+            INC=$(printf '%s' "$APPS" | jq -c --arg t "$TARGET" '[.[] | select(.name == $t)]')
+            test "$INC" != "[]" || { echo "::error::unknown target: $TARGET"; exit 1; }
+          fi
+          echo "include=$INC" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.include) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: xcodebuild -version
+
+      - name: Policy and localization tests
+        if: matrix.name == 'src3106'
+        run: |
+          brew install ripgrep
+          chmod +x ci/apps/src3106/Tests/*.sh
+          bash ci/apps/src3106/Tests/run_policy_tests.sh
+
+      - name: Build
+        run: |
+          set -o pipefail
+          LOG="build-${{ matrix.name }}.log"
+          if ! xcodebuild \
+            -project "ci/apps/${{ matrix.dir }}/${{ matrix.proj }}" \
+            -target "${{ matrix.target }}" \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build-${{ matrix.name }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > "$LOG" 2>&1; then
+            echo "::group::compiler errors"
+            grep -n "error:" "$LOG" | head -80 || tail -120 "$LOG"
+            echo "::endgroup::"
+            exit 1
+          fi
+          tail -40 "$LOG"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP=$(find "build-${{ matrix.name }}/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry "${{ matrix.name }}.ipa" Payload
+          shasum -a 256 "${{ matrix.name }}.ipa"
+          ls -lh "${{ matrix.name }}.ipa"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipa-${{ matrix.name }}
+          path: |
+            ${{ matrix.name }}.ipa
+            build-${{ matrix.name }}.log
+          if-no-files-found: warn
