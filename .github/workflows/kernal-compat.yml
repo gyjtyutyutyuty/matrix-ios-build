@@ -1,0 +1,130 @@
+name: kernal-compat
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Base IPA to patch (path in repo)"
+        required: false
+        default: kernal/out/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_UNSIGNED.ipa
+
+jobs:
+  compat:
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build compat UI dylib
+        env:
+          KC: ci/apps/3105_src/ThreeOneOSFive/kexploit
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=16.0 \
+            -dynamiclib -fobjc-arc -O2 \
+            -Wall -Wextra -Wno-unused-parameter \
+            -include stddef.h \
+            -I kernal/src/compat-ui -I "$KC" \
+            -framework UIKit -framework Foundation -framework AVFoundation \
+            -framework Security -framework IOSurface \
+            -install_name @executable_path/Frameworks/libKernalCompatUI.dylib \
+            -o build/libKernalCompatUI.dylib \
+            kernal/src/compat-ui/KernalCompatUI.m \
+            kernal/src/compat-ui/KernalKernelAccess.m \
+            "$KC"/kexploit_opa334.m \
+            "$KC"/krw.m \
+            "$KC"/kutils.m \
+            "$KC"/offsets.m \
+            "$KC"/sandbox_escape.m \
+            "$KC"/vnode.m
+          lipo -info build/libKernalCompatUI.dylib
+          shasum -a 256 build/libKernalCompatUI.dylib
+
+      - name: Build KernalCompat bridge
+        run: |
+          set -euo pipefail
+          xcrun -sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=16.0 \
+            -dynamiclib -fobjc-arc -O2 \
+            -Wall -Wextra -Wno-unused-parameter \
+            -I kernal/src/candidate-access \
+            -framework Foundation -framework Security -framework CoreFoundation \
+            -install_name "@rpath/KernalCompat.framework/KernalCompat" \
+            -o build/KernalCompat \
+            kernal/src/candidate-access/KernalBileBridge.m \
+            kernal/src/candidate-access/BileEscape.m
+          lipo -info build/KernalCompat
+          otool -D build/KernalCompat
+          python3 -c "d=open('build/KernalCompat','rb').read(); assert b'BILE_KERNEL_ACCESS_INACTIVE' in d, 'kernel path missing'; print('kernel path marker present', len(d), 'bytes')"
+          nm -gU build/KernalCompat | grep -c ' _KC' || true
+
+      - name: Check menu export coverage
+        env:
+          BASE_IPA: ${{ inputs.base }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/base
+          unzip -q -o "$BASE_IPA" 'Payload/*/Frameworks/KernalMenu.framework/KernalMenu' -d build/base
+          MENU=$(find build/base -name KernalMenu -type f | head -1)
+          test -n "$MENU"
+          nm -u "$MENU" | awk '{print $NF}' | grep '^_KC' | sed 's/^_//' | sort -u > build/required.txt || true
+          nm -gU build/KernalCompat | awk '{print $NF}' | grep '^_KC' | sed 's/^_//' | sort -u > build/provided.txt
+          echo "menu needs:"; cat build/required.txt
+          echo "bridge exports:"; cat build/provided.txt
+          if [ -s build/required.txt ]; then
+            comm -23 build/required.txt build/provided.txt > build/missing.txt
+            if [ -s build/missing.txt ]; then
+              echo "::error::bridge is missing menu exports"
+              cat build/missing.txt
+              exit 1
+            fi
+          else
+            echo "::warning::menu symbol table is unavailable; export check skipped"
+          fi
+
+      - name: Assemble IPA
+        env:
+          BASE_IPA: ${{ inputs.base }}
+        run: |
+          set -euo pipefail
+          CODESIGN=$(xcrun -f codesign)
+          python3 kernal/tools/connect_apis.py \
+            --ipa "$BASE_IPA" \
+            --out build/apis.ipa
+          python3 kernal/tools/replace_compat_bridge.py \
+            --ipa build/apis.ipa \
+            --binary build/KernalCompat \
+            --codesign "$CODESIGN" \
+            --out build/bridge.ipa
+          python3 kernal/tools/inject_compat_ui.py \
+            --ipa build/bridge.ipa \
+            --dylib build/libKernalCompatUI.dylib \
+            --out build/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_17_27_KBB_UNSIGNED.ipa
+          python3 kernal/tools/verify_ipa.py \
+            build/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_17_27_KBB_UNSIGNED.ipa \
+            --config kernal/build/config.client58.json
+          shasum -a 256 build/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_17_27_KBB_UNSIGNED.ipa
+          ls -lh build/KERNAL_CLIENT58_BILE_27545.89.18_NOKEY_NOINTEGRITY_LIVEAPI_COMPAT_17_27_KBB_UNSIGNED.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernal-compat-kbb
+          path: |
+            build/*.ipa
+            build/*.json
+            build/KernalCompat
+            build/libKernalCompatUI.dylib
+            build/required.txt
+            build/provided.txt
+          if-no-files-found: warn
