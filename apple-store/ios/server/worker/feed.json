@@ -1,0 +1,335 @@
+{
+  "revision": 1,
+  "updated": 1765500000,
+  "minBuild": "2.0.0",
+  "killSwitch": false,
+  "notice": {
+    "text": "Drop 04 activo. Rangos y stats sincronizados.",
+    "kind": "info"
+  },
+  "news": [
+    {
+      "id": "drop-04",
+      "tag": "DROP 04",
+      "title": "Nexium External v2.0",
+      "body": "Motor de licencias firmado, verificación de integridad del binario y stats con caché de un minuto en el edge.",
+      "date": "11 DIC 2026"
+    },
+    {
+      "id": "temporada",
+      "tag": "SERVICIO",
+      "title": "Rangos de temporada actualizados",
+      "body": "Emblemas de Bronce a Heroico a 256 px con transparencia real. El cálculo respeta el rango máximo de la temporada.",
+      "date": "07 DIC 2026"
+    },
+    {
+      "id": "seguridad",
+      "tag": "SEGURIDAD",
+      "title": "Firma Ed25519 en cada token",
+      "body": "Cada licencia va firmada y ligada al identificador de hardware. Sin token válido no hay panel.",
+      "date": "02 DIC 2026"
+    },
+    {
+      "id": "atajos",
+      "tag": "ATAJOS",
+      "title": "Instalación por Atajos",
+      "body": "Descarga el perfil, acepta la instalación y abre Nexium desde el icono. Sin perfiles de terceros.",
+      "date": "28 NOV 2026"
+    }
+  ],
+  "store": [
+    {
+      "id": "pass-basic",
+      "name": "Pase Básico",
+      "subtitle": "Escuadrón · 1 temporada",
+      "price": 79,
+      "tag": null,
+      "glyph": "ticket"
+    },
+    {
+      "id": "pass-elite",
+      "name": "Pase Élite",
+      "subtitle": "Escuadrón · tokens + misiones",
+      "price": 249,
+      "tag": "TOP",
+      "glyph": "star"
+    },
+    {
+      "id": "pass-elite-plus",
+      "name": "Pase Élite Plus",
+      "subtitle": "20 niveles + 400 tokens",
+      "price": 599,
+      "tag": null,
+      "glyph": "bolt"
+    },
+    {
+      "id": "diamonds-100",
+      "name": "100 diamantes",
+      "subtitle": "Entrega inmediata",
+      "price": 35,
+      "tag": null,
+      "glyph": "diamond"
+    },
+    {
+      "id": "diamonds-500",
+      "name": "500 diamantes",
+      "subtitle": "Bonus +25",
+      "price": 169,
+      "tag": null,
+      "glyph": "diamond"
+    },
+    {
+      "id": "diamonds-1000",
+      "name": "1.000 diamantes",
+      "subtitle": "Bonus +80",
+      "price": 319,
+      "tag": "VALOR",
+      "glyph": "diamond"
+    },
+    {
+      "id": "weekly",
+      "name": "Membresía Semanal",
+      "subtitle": "140 diamantes + recompensas",
+      "price": 99,
+      "tag": null,
+      "glyph": "calendar"
+    },
+    {
+      "id": "monthly",
+      "name": "Membresía Mensual",
+      "subtitle": "450 diamantes + recompensas",
+      "price": 259,
+      "tag": null,
+      "glyph": "calendar"
+    },
+    {
+      "id": "level-up",
+      "name": "Subida de Nivel",
+      "subtitle": "Nivel 1 → 70",
+      "price": 449,
+      "tag": null,
+      "glyph": "chart"
+    },
+    {
+      "id": "rank-boost",
+      "name": "Impulso de Rango",
+      "subtitle": "Heroico garantizado",
+      "price": 899,
+      "tag": "PRO",
+      "glyph": "shield"
+    },
+    {
+      "id": "renombre",
+      "name": "Cambio de Nombre",
+      "subtitle": "Incluye tarjeta de renombre",
+      "price": 129,
+      "tag": null,
+      "glyph": "pencil"
+    },
+    {
+      "id": "sensi",
+      "name": "Pack Sensibilidad",
+      "subtitle": "Configuración pro importable",
+      "price": 49,
+      "tag": null,
+      "glyph": "sliders"
+    }
+  ],
+  "tutorials": [
+    {
+      "id": "sensibilidad",
+      "title": "Sensibilidad perfecta",
+      "subtitle": "Cabeza constante en cualquier rango",
+      "minutes": 6,
+      "level": "Esencial",
+      "points": [
+        "General 92 · Punto rojo 96 · Mira 2x 88",
+        "DPI bajo, giro con antebrazo, no con muñeca",
+        "Prueba 10 minutos en Entrenamiento antes de ranked"
+      ]
+    },
+    {
+      "id": "rush",
+      "title": "Rush táctico",
+      "subtitle": "Entrar primero y salir vivo",
+      "minutes": 8,
+      "level": "Intermedio",
+      "points": [
+        "Entra por esquina, nunca por puerta directa",
+        "Granada de humo tapando la línea del francotirador",
+        "Salto + movimiento lateral mientras disparas"
+      ]
+    },
+    {
+      "id": "gloo",
+      "title": "Muro de hielo",
+      "subtitle": "Cubrir, revivir, rotar",
+      "minutes": 4,
+      "level": "Avanzado",
+      "points": [
+        "Coloca el muro en diagonal, nunca plano de frente",
+        "Rompe un lado para crear una ventana de disparo",
+        "Dos muros y rotas a la zona segura"
+      ]
+    }
+  ],
+  "socials": [
+    {
+      "id": "telegram",
+      "label": "Telegram",
+      "handle": "@nexiumexternal",
+      "glyph": "paperplane"
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "handle": "discord.gg/yMFt4Bm6y",
+      "glyph": "bubble"
+    },
+    {
+      "id": "youtube",
+      "label": "YouTube",
+      "handle": "@nexiumexternal",
+      "glyph": "play"
+    },
+    {
+      "id": "tiktok",
+      "label": "TikTok",
+      "handle": "@nexium.ext",
+      "glyph": "music"
+    },
+    {
+      "id": "instagram",
+      "label": "Instagram",
+      "handle": "@nexium.external",
+      "glyph": "camera"
+    },
+    {
+      "id": "whatsapp",
+      "label": "Soporte",
+      "handle": "+1 (000) 000-0000",
+      "glyph": "phone"
+    }
+  ],
+  "patches": [
+    {
+      "id": "head",
+      "name": "CABEZA",
+      "project": "CABEZA",
+      "subtitle": "Anclaje a cabeza",
+      "detail": "El asistente prioriza la cabeza. El paquete más directo del loadout.",
+      "group": "loadout",
+      "badge": "LOADOUT",
+      "file": "head.TRYSTORE",
+      "size": 48213,
+      "sha256": "bb221c6acb3ccde9d2684023cc194f00131a7d2bdd2fc2e8c7e97e32de46a175",
+      "packageID": "668D6990-D407-439F-8846-2AC6E03498BA",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-10-30T01:04:54.592Z",
+      "order": 1
+    },
+    {
+      "id": "neck",
+      "name": "CUELLO",
+      "project": "CUELLO",
+      "subtitle": "Anclaje al cuello",
+      "detail": "Corrige al cuello y sube solo en el remate. Transición más suave que HEAD.",
+      "group": "loadout",
+      "badge": "LOADOUT",
+      "file": "neck.TRYSTORE",
+      "size": 48213,
+      "sha256": "34b893184320e377b83a20d4daf32b6b2bfae922955c329d2acc0af04e0c0506",
+      "packageID": "74028F92-DE35-43F0-8E40-423D10EE3D42",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-02T20:40:34.196Z",
+      "order": 2
+    },
+    {
+      "id": "drag",
+      "name": "DRAG",
+      "project": "HS PESSCOSO",
+      "subtitle": "Arrastre de pecho",
+      "detail": "Seguimiento con arrastre sobre el pecho, pensado para ráfagas y recoil bajo.",
+      "group": "loadout",
+      "badge": "LOADOUT",
+      "file": "drag.TRYSTORE",
+      "size": 48220,
+      "sha256": "91c6b919cecc6132ca84e668efaa788022ef6de8375348035efdd0342ff51daa",
+      "packageID": "6E3DE2CA-1F8D-435F-A366-7692994D0094",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-11T05:06:46.755Z",
+      "order": 3
+    },
+    {
+      "id": "pecho",
+      "name": "PECHO",
+      "project": "HS SLA PECHO",
+      "subtitle": "Anclaje al pecho",
+      "detail": "Anclaje estable al pecho. El paquete de media distancia del loadout.",
+      "group": "loadout",
+      "badge": "LOADOUT",
+      "file": "pecho.TRYSTORE",
+      "size": 48221,
+      "sha256": "d8e26ab52fcd26b3609496dc868eebfb86f987a58973b582c764be8170d19f13",
+      "packageID": "6A510E8A-A467-48D3-B81D-7B6E482FEFCB",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-02T20:40:34.196Z",
+      "order": 4
+    },
+    {
+      "id": "pecho3105",
+      "name": "Pecho3105",
+      "project": "Aimbot Pecho",
+      "subtitle": "Variante 3105 · pecho",
+      "detail": "Versión 3105 del anclaje al pecho. Se conserva por compatibilidad.",
+      "group": "legacy",
+      "badge": "3105",
+      "file": "pecho3105.TRYSTORE",
+      "size": 47649,
+      "sha256": "f3483cbe69ea2349993581371429e996446a3c81845e64931e12a3da0f015997",
+      "packageID": "68F2ACB2-2464-4CC3-ABFA-30D29077A81B",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-04T01:29:57.677Z",
+      "order": 5
+    },
+    {
+      "id": "cuello3105",
+      "name": "CUELLO3105",
+      "project": "Aimbot Pecho",
+      "subtitle": "Variante 3105 · cuello",
+      "detail": "Versión 3105 del anclaje al cuello. Se conserva por compatibilidad.",
+      "group": "legacy",
+      "badge": "3105",
+      "file": "cuello3105.TRYSTORE",
+      "size": 47650,
+      "sha256": "3bceab1d67e67af5efc8006c73a53d3f7315400783089d9d253f23e66c3b75a0",
+      "packageID": "0F13736C-D7A2-4E02-AC21-40DFC8463F89",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-04T01:29:57.677Z",
+      "order": 6
+    },
+    {
+      "id": "cuello-drag",
+      "name": "Cuello y Drag",
+      "project": "Drag con Cuello",
+      "subtitle": "Cuello + arrastre",
+      "detail": "Combina corrección al cuello con arrastre. El paquete mixto del catálogo.",
+      "group": "legacy",
+      "badge": "MIX",
+      "file": "cuello-drag.TRYSTORE",
+      "size": 48151,
+      "sha256": "5b6319e548588b0996176e59a7ef07a1746f703a2d57f100fef0bd1cf3593e46",
+      "packageID": "730F4929-EAF2-47D8-8EC1-39210322E46F",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-11-14T18:12:52.652Z",
+      "order": 7
+    }
+  ]
+}

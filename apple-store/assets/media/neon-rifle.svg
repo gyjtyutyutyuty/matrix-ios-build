@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 56" fill="none">
+  <defs>
+    <linearGradient id="neon" x1="0" y1="0" x2="140" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8dffcf"/>
+      <stop offset=".48" stop-color="#3dffa8"/>
+      <stop offset="1" stop-color="#2fd4ff"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#glow)" stroke="url(#neon)" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M5 26 22 26 26 20 40 20 44 26 78 26 84 20 116 20 122 25 134 25 136 29 122 29 116 34 84 34 78 30 58 30 54 42 42 42 44 30 26 30 18 38 8 38 11 31 5 29Z" fill="#04100c"/>
+    <path d="M34 13h24v6H34z" fill="#04100c"/>
+    <path d="M38 19v4M54 19v4" stroke-width="1.4"/>
+    <path d="M48 34 46 49 60 49 62 34" fill="#04100c"/>
+    <path d="M66 34 76 34 72 47 61 47" fill="#04100c"/>
+    <path d="M92 27h20" stroke-width="1.2" opacity=".8"/>
+    <path d="M92 30h12" stroke-width="1.2" opacity=".6"/>
+  </g>
+  <circle cx="129" cy="27" r="1.6" fill="#b9ffe4"/>
+  <circle cx="47" cy="23" r="1.4" fill="#b9ffe4"/>
+</svg>

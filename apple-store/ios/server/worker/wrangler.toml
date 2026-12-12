@@ -1,0 +1,31 @@
+name = "nexium-edge"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = false
+
+# Keep the edge close to the players. One worker, three KV namespaces.
+routes = []
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "295d465a64d34b7588b0cdf5a92c4815"
+
+[[kv_namespaces]]
+binding = "DEVICES"
+id = "c0e0d015f4264e6b9112052131cd1191"
+
+[[kv_namespaces]]
+binding = "FEED"
+id = "f04dea616d344a3382f2a4b3e263deb5"
+
+[vars]
+UPSTREAM_BASE = "https://siambhau69.eu.cc"
+
+# Secrets (never in this file):
+#   wrangler secret put LICENSE_PRIVATE_KEY
+#   wrangler secret put FEED_ADMIN_TOKEN
+#   wrangler secret put UPSTREAM_KEY

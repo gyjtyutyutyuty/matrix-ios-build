@@ -1,0 +1,78 @@
+name: nexium-ios
+
+on:
+  push:
+    paths:
+      - "apple-store/ios/**"
+      - ".github/workflows/nexium-ios.yml"
+  pull_request:
+    paths:
+      - "apple-store/ios/**"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apple-store/ios
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Restore integrity key
+        run: |
+          if [ -z "${INTEGRITY_KEY_B64}" ]; then
+            echo "no integrity key in secrets; shipping an unsealed build"
+            exit 0
+          fi
+          mkdir -p secrets
+          printf '%s' "$INTEGRITY_KEY_B64" | base64 --decode > secrets/integrity_ed25519.key
+          chmod 600 secrets/integrity_ed25519.key
+        env:
+          INTEGRITY_KEY_B64: ${{ secrets.INTEGRITY_KEY_B64 }}
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild \
+            -project Nexium.xcodeproj \
+            -scheme Nexium \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            NEXIUM_API_BASE="" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Unit tests
+        run: |
+          xcodebuild test \
+            -project Nexium.xcodeproj \
+            -scheme Nexium \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO
+
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apple-store/ios/server/worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check
+        run: node --check src/index.js
+      - name: Validate feed
+        run: node -e "JSON.parse(require('fs').readFileSync('feed.json','utf8')); console.log('feed ok')"

@@ -1,0 +1,403 @@
+import SwiftUI
+import UIKit
+import Combine
+
+enum Screen: String, CaseIterable, Identifiable {
+    case home
+    case panel
+    case stats
+    case store
+    case agresivos
+    case social
+    case tutoriales
+    case noticias
+    case settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return "Inicio"
+        case .panel: return "Panel"
+        case .stats: return "Stats"
+        case .store: return "Tienda"
+        case .agresivos: return "Agresivos"
+        case .social: return "Social"
+        case .tutoriales: return "Tutoriales"
+        case .noticias: return "Noticias"
+        case .settings: return "Ajustes"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: return "house.fill"
+        case .panel: return "square.grid.2x2.fill"
+        case .stats: return "chart.bar.fill"
+        case .store: return "bag.fill"
+        case .agresivos: return "flame.fill"
+        case .social: return "bubble.left.and.bubble.right.fill"
+        case .tutoriales: return "play.rectangle.fill"
+        case .noticias: return "newspaper.fill"
+        case .settings: return "gearshape.fill"
+        }
+    }
+
+    /// Screens shown in the floating dock.
+    static let dock: [Screen] = [.home, .panel, .stats, .store, .settings]
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    // Navigation
+    @Published var screen: Screen = .home
+    @Published var presentedSheet: Screen?
+
+    // Gate
+    @Published var ready = false
+    @Published var unlocked = false
+    @Published var keyInput = ""
+    @Published var keyError: String?
+    @Published var activating = false
+    @Published var license: LicenseSnapshot = .empty
+
+    // Security
+    @Published var threat: ThreatReport?
+
+    // Player
+    @Published var player: PlayerService.Snapshot?
+    @Published var playerLoading = false
+    @Published var playerError: String?
+
+    // Chrome
+    @Published var toast: Toast?
+    @Published var cart: [CartLine] = []
+    @Published var showCart = false
+
+    // Content (feed overrides the shipped copy when present)
+    @Published var feed: RemoteFeed?
+
+    var products: [StoreProduct] {
+        if let list = feed?.store, !list.isEmpty { return list }
+        return ContentData.storeProducts
+    }
+
+    var tutorials: [Tutorial] {
+        if let list = feed?.tutorials, !list.isEmpty { return list }
+        return ContentData.tutorials
+    }
+
+    var news: [NewsItem] {
+        if let list = feed?.news, !list.isEmpty { return list }
+        return ContentData.news
+    }
+
+    var socials: [SocialLink] {
+        if let list = feed?.socials, !list.isEmpty { return list }
+        return ContentData.socials
+    }
+
+    var aimPatches: [AimPatch] {
+        if let list = feed?.patches, !list.isEmpty {
+            return list.sorted { $0.order < $1.order }
+        }
+        return ContentData.aimPatches.sorted { $0.order < $1.order }
+    }
+
+    var updateRequired: Bool {
+        guard let feed else { return false }
+        if feed.killSwitch == true { return true }
+        return BuildInfo.isBehind(BuildInfo.version, minBuild: feed.minBuild)
+    }
+
+    var notice: RemoteFeed.Notice? {
+        guard let feed, feed.noticeIsLive else { return nil }
+        return feed.notice
+    }
+
+    private let licenseService = LicenseService.shared
+    private let feedService = FeedService.shared
+    private let playerService = PlayerService.shared
+    private var lastPlayerFetch: Date?
+    private var bootTask: Task<Void, Never>?
+
+    var prefs: Prefs { Prefs.shared }
+
+    var playerRank: RankTier {
+        if let code = player?.rankCode, code > 0 {
+            return RankTier.forRankCode(code)
+        }
+        return RankTier.forPoints(player?.rankPoints ?? 0)
+    }
+
+    var csRank: RankTier {
+        if let code = player?.csRankCode, code > 0 {
+            return RankTier.forRankCode(code)
+        }
+        return RankTier.forPoints(player?.csPoints ?? 0)
+    }
+
+    var cartTotal: Int {
+        cart.reduce(0) { $0 + $1.total }
+    }
+
+    var cartCount: Int {
+        cart.reduce(0) { $0 + $1.quantity }
+    }
+
+    // MARK: - Boot
+
+    func boot() {
+        guard bootTask == nil else { return }
+        bootTask = Task { [weak self] in
+            await self?.runBoot()
+        }
+    }
+
+    private func runBoot() async {
+        AntiDebug.denyAttach()
+        PrologueGuard.capture()
+        DeviceIdentity.markInstallOnce()
+
+        // Feed first: the gate itself can be closed remotely by minBuild.
+        if let cached = feedService.cached() {
+            feed = cached
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            if let fresh = await self.feedService.refresh() {
+                self.feed = fresh
+            }
+        }
+
+        let report = SecurityCore.evaluate()
+        threat = report
+
+        if report.isBlocking {
+            license = LicenseSnapshot(
+                state: .hostile,
+                key: "",
+                plan: "",
+                expiresAt: nil,
+                daysLeft: 0,
+                features: [],
+                tokenID: "",
+                verifiedAt: nil
+            )
+            unlocked = false
+            ready = true
+            await reportThreat(report)
+            return
+        }
+
+        if report.signals.contains(where: { $0.code == "clock.rollback" }) {
+            // Do not extend offline grace from a clock that moved backwards.
+            // Online activation still works, so an honest user can recover.
+            license = .empty
+        } else if let cached = licenseService.restoreCached(fallbackKey: "") {
+            license = cached
+            unlocked = cached.isActive
+        }
+
+        ready = true
+
+        if unlocked {
+            await refreshLicense(quiet: true)
+            await refreshPlayer(force: true)
+        }
+    }
+
+    // MARK: - Activation
+
+    func activate() async {
+        guard !activating else { return }
+        let key = licenseService.normalize(keyInput)
+        guard licenseService.isWellFormed(key) else {
+            keyError = "La key no tiene el formato correcto."
+            Haptics.error()
+            return
+        }
+
+        guard let threat, !threat.isBlocking else {
+            keyError = "Entorno no verificado. No se puede activar."
+            Haptics.error()
+            return
+        }
+
+        activating = true
+        keyError = nil
+        defer { activating = false }
+
+        do {
+            let snapshot = try await licenseService.activate(key: key, threat: threat)
+            license = snapshot
+            if snapshot.isActive {
+                unlocked = true
+                keyInput = ""
+                Haptics.success()
+                show(Toast(text: "Bienvenido a NEXIUM.", kind: .success))
+                await refreshPlayer(force: true)
+            } else {
+                keyError = snapshot.state == .deviceMismatch
+                    ? "Key activa en otro dispositivo. Libérala desde ese equipo."
+                    : "La key no está activa."
+                Haptics.error()
+            }
+        } catch {
+            keyError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            Haptics.error()
+        }
+    }
+
+    func refreshLicense(quiet: Bool = false) async {
+        let key = licenseService.currentKey(fallback: license.key)
+        guard !key.isEmpty else { return }
+        do {
+            let snapshot = try await licenseService.verify(key: key)
+            license = snapshot
+            if !snapshot.isActive {
+                unlocked = false
+            }
+        } catch {
+            if !quiet {
+                show(Toast(text: "No se pudo verificar la licencia.", kind: .error))
+            }
+        }
+    }
+
+    func release() async {
+        let key = licenseService.currentKey(fallback: license.key)
+        guard !key.isEmpty else { return }
+        do {
+            _ = try await licenseService.release(key: key)
+            license = .empty
+            unlocked = false
+            screen = .home
+            show(Toast(text: "Key liberada de este dispositivo.", kind: .info))
+        } catch {
+            show(Toast(text: (error as? LocalizedError)?.errorDescription ?? "No se pudo liberar.", kind: .error))
+        }
+    }
+
+    func renew() async {
+        let key = licenseService.currentKey(fallback: license.key)
+        guard !key.isEmpty else { return }
+        do {
+            let snapshot = try await licenseService.renew(key: key)
+            license = snapshot
+            show(Toast(text: "Licencia renovada \(snapshot.daysLeft) días.", kind: .success))
+            Haptics.success()
+        } catch {
+            show(Toast(text: (error as? LocalizedError)?.errorDescription ?? "No se pudo renovar.", kind: .error))
+        }
+    }
+
+    func signOutLocal() {
+        SecureStore.remove(account: S.keychainLicense)
+        ClockGuard.reset()
+        license = .empty
+        unlocked = false
+        player = nil
+        screen = .home
+    }
+
+    // MARK: - Player
+
+    func refreshPlayer(force: Bool = false) async {
+        guard unlocked else { return }
+        if !force, let last = lastPlayerFetch, Date().timeIntervalSince(last) < 45 {
+            return
+        }
+        guard !playerLoading else { return }
+
+        playerLoading = true
+        playerError = nil
+        defer { playerLoading = false }
+
+        let key = licenseService.currentKey(fallback: license.key)
+        do {
+            let snapshot = try await playerService.fetch(
+                uid: prefs.uid,
+                region: prefs.region,
+                licenseKey: key
+            )
+            player = snapshot
+            lastPlayerFetch = Date()
+        } catch {
+            playerError = (error as? LocalizedError)?.errorDescription ?? "Datos no disponibles."
+        }
+    }
+
+    func savePlayerIdentity(uid: String, region: String) {
+        prefs.uid = uid.filter { $0.isNumber }
+        prefs.region = region.uppercased().filter { $0.isLetter }
+        Task { await refreshPlayer(force: true) }
+    }
+
+    // MARK: - Cart
+
+    func addToCart(_ product: StoreProduct) {
+        if let index = cart.firstIndex(where: { $0.product.id == product.id }) {
+            cart[index].quantity += 1
+        } else {
+            cart.append(CartLine(product: product, quantity: 1))
+        }
+        Haptics.tap()
+        show(Toast(text: "\(product.name) añadido.", kind: .info))
+    }
+
+    func removeFromCart(_ product: StoreProduct) {
+        cart.removeAll { $0.product.id == product.id }
+    }
+
+    func clearCart() {
+        cart.removeAll()
+    }
+
+    func checkout() {
+        guard !cart.isEmpty else { return }
+        let total = cartTotal
+        cart.removeAll()
+        showCart = false
+        Haptics.success()
+        show(Toast(text: "Orden creada por \(total) 💎. Soporte te contacta.", kind: .success))
+    }
+
+    // MARK: - Chrome
+
+    func show(_ toast: Toast) {
+        self.toast = toast
+        let id = toast.id
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            if self?.toast?.id == id {
+                self?.toast = nil
+            }
+        }
+    }
+
+    func copyKey() {
+        UIPasteboard.general.string = license.key
+        Haptics.tap()
+        show(Toast(text: "Key copiada.", kind: .info))
+    }
+
+    // MARK: - Attestation
+
+    private func reportThreat(_ report: ThreatReport) async {
+        guard let body = try? JSONSerialization.data(withJSONObject: [
+            "device": DeviceIdentity.fingerprint,
+            "build": BuildInfo.version,
+            "report": report.encoded,
+        ]) else { return }
+
+        let _: EmptyPayload? = try? await APIClient.shared.request(
+            path: S.attestPath,
+            method: "POST",
+            body: body,
+            licenseKey: ""
+        )
+    }
+}
+
+struct EmptyPayload: Decodable {}

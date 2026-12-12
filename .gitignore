@@ -11,3 +11,15 @@ out/compat-new/
 **/__pycache__/
 *.pyc
 .DS_Store
+
+# NEXIUM iOS
+apple-store/.cache/
+apple-store/.tmp-home.html
+apple-store/ios/secrets/
+apple-store/ios/server/.cache/
+apple-store/ios/build/
+apple-store/ios/DerivedData/
+apple-store/ios/Nexium.xcodeproj/
+apple-store/ios/**/xcuserdata/
+apple-store/ios/**/*.xcuserstate
+apple-store/ios/server/worker/node_modules/

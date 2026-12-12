@@ -1,0 +1,191 @@
+import Foundation
+
+/// Activation, verification and the offline grace window.
+///
+/// The cached license is a signed token, not a boolean. Grace is granted only
+/// for a token that still verifies and was refreshed within 72 hours, so
+/// editing a plist buys nothing.
+final class LicenseService {
+    static let shared = LicenseService()
+
+    private let client = APIClient.shared
+    private let cacheLock = NSLock()
+
+    private(set) var lastToken: LicenseToken?
+    private(set) var lastVerifiedAt: Date?
+
+    // MARK: - Public flows
+
+    func activate(key: String, threat: ThreatReport) async throws -> LicenseSnapshot {
+        guard !threat.isBlocking else { throw APIError.blocked }
+
+        let normalized = normalize(key)
+        let body = try JSONSerialization.data(withJSONObject: [
+            "action": "activate",
+            "key": normalized,
+            "device": DeviceIdentity.fingerprint,
+            "model": DeviceIdentity.model,
+            "build": BuildInfo.version,
+            "attestation": threat.encoded,
+        ])
+
+        let payload: LicensePayload = try await client.request(
+            path: S.licensePath,
+            method: "POST",
+            body: body,
+            licenseKey: normalized
+        )
+
+        return try persist(payload: payload, requestedKey: normalized)
+    }
+
+    func release(key: String) async throws -> LicenseSnapshot {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "action": "release",
+            "key": normalize(key),
+            "device": DeviceIdentity.fingerprint,
+        ])
+        let payload: LicensePayload = try await client.request(
+            path: S.licensePath,
+            method: "POST",
+            body: body,
+            licenseKey: normalize(key)
+        )
+        SecureStore.remove(account: S.keychainLicense)
+        lastToken = nil
+        return snapshot(from: payload, fallbackKey: normalize(key))
+    }
+
+    func renew(key: String) async throws -> LicenseSnapshot {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "action": "renew",
+            "key": normalize(key),
+            "device": DeviceIdentity.fingerprint,
+            "build": BuildInfo.version,
+        ])
+        let payload: LicensePayload = try await client.request(
+            path: S.licensePath,
+            method: "POST",
+            body: body,
+            licenseKey: normalize(key)
+        )
+        return try persist(payload: payload, requestedKey: normalize(key))
+    }
+
+    func verify(key: String) async throws -> LicenseSnapshot {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "action": "verify",
+            "key": normalize(key),
+            "device": DeviceIdentity.fingerprint,
+        ])
+        let payload: LicensePayload = try await client.request(
+            path: S.licensePath,
+            method: "POST",
+            body: body,
+            licenseKey: normalize(key)
+        )
+        return try persist(payload: payload, requestedKey: normalize(key))
+    }
+
+    // MARK: - Offline
+
+    /// Rehydrates a cached token, enforcing signature, device binding and the
+    /// 72 hour freshness window.
+    func restoreCached(fallbackKey: String) -> LicenseSnapshot? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+
+        guard let stored = SecureStore.loadString(account: S.keychainLicense), !stored.isEmpty else {
+            return nil
+        }
+        guard case .valid(let token) = LicenseVerifier.verify(stored) else {
+            SecureStore.remove(account: S.keychainLicense)
+            return nil
+        }
+
+        let issuedAt = Date(timeIntervalSince1970: TimeInterval(token.issued))
+        guard Date().timeIntervalSince(issuedAt) <= 72 * 3600 else {
+            return snapshot(state: .offline, token: token, verifiedAt: issuedAt)
+        }
+
+        lastToken = token
+        lastVerifiedAt = issuedAt
+        return snapshot(state: .active, token: token, verifiedAt: issuedAt)
+    }
+
+    func currentKey(fallback: String) -> String {
+        lastToken?.key ?? fallback
+    }
+
+    // MARK: - Helpers
+
+    private func persist(payload: LicensePayload, requestedKey: String) throws -> LicenseSnapshot {
+        if let raw = payload.token, !raw.isEmpty {
+            switch LicenseVerifier.verify(raw) {
+            case .valid(let token):
+                SecureStore.saveString(raw, account: S.keychainLicense)
+                lastToken = token
+                lastVerifiedAt = Date()
+                return snapshot(state: .active, token: token, verifiedAt: Date())
+            case .deviceMismatch:
+                return snapshot(from: payload, fallbackKey: requestedKey, forcedState: .deviceMismatch)
+            case .expired:
+                return snapshot(from: payload, fallbackKey: requestedKey, forcedState: .expired)
+            case .badSignature:
+                throw APIError.signature
+            case .malformed, .wrongPrefix, .notYetValid:
+                return snapshot(from: payload, fallbackKey: requestedKey, forcedState: .invalid)
+            }
+        }
+        return snapshot(from: payload, fallbackKey: requestedKey)
+    }
+
+    private func snapshot(from payload: LicensePayload, fallbackKey: String, forcedState: LicenseState? = nil) -> LicenseSnapshot {
+        let state = forcedState ?? LicenseState(rawValue: payload.state) ?? .invalid
+        let expires = payload.expires.map { Date(timeIntervalSince1970: TimeInterval($0)) }
+        let daysLeft: Int
+        if let expires {
+            daysLeft = max(0, Int(expires.timeIntervalSinceNow / 86_400))
+        } else {
+            daysLeft = 0
+        }
+        return LicenseSnapshot(
+            state: state,
+            key: payload.key ?? fallbackKey,
+            plan: payload.plan ?? "EXTERNAL",
+            expiresAt: expires,
+            daysLeft: daysLeft,
+            features: payload.features ?? [],
+            tokenID: "",
+            verifiedAt: Date()
+        )
+    }
+
+    private func snapshot(state: LicenseState, token: LicenseToken, verifiedAt: Date?) -> LicenseSnapshot {
+        LicenseSnapshot(
+            state: state,
+            key: token.key,
+            plan: token.plan,
+            expiresAt: Date(timeIntervalSince1970: TimeInterval(token.expires)),
+            daysLeft: token.daysLeft,
+            features: token.features,
+            tokenID: token.tokenID,
+            verifiedAt: verifiedAt
+        )
+    }
+
+    /// Mirrors the web client: strip separators, uppercase, clamp length so a
+    /// pasted wall of text cannot reach the network.
+    func normalize(_ raw: String) -> String {
+        let cleaned = raw
+            .uppercased()
+            .filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        guard cleaned.count <= 24 else { return String(cleaned.prefix(24)) }
+        return cleaned
+    }
+
+    func isWellFormed(_ key: String) -> Bool {
+        let pattern = "^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+        return key.range(of: pattern, options: .regularExpression) != nil
+    }
+}

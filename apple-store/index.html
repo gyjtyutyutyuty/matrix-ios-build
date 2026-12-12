@@ -1,0 +1,1526 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXIUM — Panel</title>
+<meta name="description" content="Panel NEXIUM EXTERNAL: activación por key, drops, modelo 3D y comunidad.">
+<meta name="theme-color" content="#060608">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/brand/nexium-icon-512.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/nexium-icon-180.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=27">
+<script type="module" src="vendor/model-viewer.min.js"></script>
+<script>
+  (function () {
+    document.documentElement.classList.add("js");
+    try {
+      var key = localStorage.getItem("apple-store-key");
+      if (key) { document.documentElement.dataset.activated = "true"; }
+    } catch (error) { /* storage is optional */ }
+  })();
+</script>
+</head>
+<body>
+
+<!-- ICON SPRITE -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5.5.4 1.8 1.3 2.7 2.4 3.2C11.5 8 11 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.7M17.5 14.5A6 6 0 0 1 21.5 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M9 9V6a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5h6a2 2 0 0 1 2 2V20a2.5 2.5 0 0 0-2.5-2.5H4V4.5ZM20 4.5h-6a2 2 0 0 0-2 2V20a2.5 2.5 0 0 1 2.5-2.5H20V4.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M7 8h7M7 12h10M7 16h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 7a4 4 0 0 1 7 3.5C19 15.6 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-6-7-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5-9-5.5Z" fill="currentColor"></path></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"></circle><circle cx="12" cy="12" r="1.7" fill="currentColor"></circle><circle cx="18.5" cy="12" r="1.7" fill="currentColor"></circle></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9Zm0 0h6m0 0V6.5A2.5 2.5 0 1 1 17.5 9H15Zm0 0v6m0 0h2.5a2.5 2.5 0 1 1-2.5 2.5V15Zm-6 0H6.5A2.5 2.5 0 1 0 9 17.5V15Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></symbol>
+    <symbol id="i-shortcuts" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="11" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"></rect><rect x="8.5" y="8.5" width="11" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"></rect></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 12h9M17 12v3M20 12v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10.5" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M8.5 10V7.8a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="15.2" r="1.2" fill="currentColor"></circle></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.6"></ellipse><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" fill="none" stroke="currentColor" stroke-width="1.6"></path></symbol>
+    <symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4 3.4 11l5.1 1.6L18 6l-7 8.4.4 5.1 3-3.6 4 2.6L21 4Z" fill="currentColor"></path></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.2-3.9A8 8 0 1 1 20 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9 8.6c.4 3 2.4 5 5.4 5.4l1.1-1.5 1.9 1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-dc" viewBox="0 0 24 24"><path d="M8.2 6.6C6.4 7 4.9 8 4.4 9.5c-1 2.5-1 5.5 0 8.4 1.4 1 2.9 1.5 4 1.5l1-1.5c-1-.3-2-.8-3-1.5M15.8 6.6c1.8.4 3.3 1.4 3.8 2.9 1 2.5 1 5.5 0 8.4-1.4 1-2.9 1.5-4 1.5l-1-1.5c1-.3 2-.8 3-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="9.6" cy="12.2" r="1.2" fill="currentColor"></circle><circle cx="14.4" cy="12.2" r="1.2" fill="currentColor"></circle></symbol>
+    <symbol id="i-tt" viewBox="0 0 24 24"><path d="M14 4v9a4 4 0 1 1-4-4M14 4c.5 3 2.5 4.5 5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-yt" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M11 9.5l4 2.5-4 2.5v-5Z" fill="currentColor"></path></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"></rect><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"></circle><circle cx="17" cy="7" r=".9" fill="currentColor"></circle></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M12 12.5V17M8 20h8M10 17h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path><circle cx="12" cy="12" r="1.4" fill="currentColor"></circle></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.2s6.4-6.6 6.4-11.4a6.4 6.4 0 1 0-12.8 0C5.6 14.6 12 21.2 12 21.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><circle cx="12" cy="9.6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"></circle></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M10.2 5.4h3.6M10.4 18.4h3.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7M6.6 6.5l.8 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.8-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10.3 10.5v5.8M13.7 10.5v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 12h1.6M8 8.2v7.6M12 5.4v13.2M16 8.8v6.4M20 11h-1.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4V3.8Z" fill="currentColor"></path></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.5 5.5 7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+  </defs>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+<symbol id="i-shirt" viewBox="0 0 24 24"><path d="M9 4 4 6.5 2.5 11l3.5 1.2V21h12v-8.8L21.5 11 20 6.5 15 4a3 3 0 0 1-6 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M12 11v6M12 7.5v.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></symbol>
+</svg>
+
+<div class="stage">
+  <canvas class="bg-plexus" id="bg-plexus" aria-hidden="true"></canvas>
+  <video class="bg-video" id="bg-video" autoplay muted loop playsinline preload="auto" poster="assets/media/plexus-poster-4k.jpg" aria-hidden="true">
+    <source src="assets/media/plexus-4k.mp4" type="video/mp4">
+  </video>
+  <div class="bg-grade" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-hex" aria-hidden="true"></div>
+
+  <aside class="stage-meta stage-meta--left" aria-hidden="true">
+    <span>NEXIUM</span>
+    <span class="stage-meta__dim">UI CONCEPT 01 — 2026</span>
+  </aside>
+  <aside class="stage-meta stage-meta--right" aria-hidden="true">
+    <span><kbd>⌘K</kbd> PALETA</span>
+    <span><kbd>⌘⇧A</kbd> KEY</span>
+  </aside>
+
+  <div class="phone" id="phone" data-screen="activate">
+    <div class="phone__island" aria-hidden="true"></div>
+    <div class="phone__grain" aria-hidden="true"></div>
+
+    <div class="statusbar" aria-hidden="true">
+      <span class="statusbar__time" id="clock">9:41</span>
+      <span class="statusbar__icons">
+        <svg viewBox="0 0 20 12"><path d="M2 9h2V6H2v3Zm4 0h2V4H6v5Zm4 0h2V2h-2v7Zm4 0h2V0h-2v9Z" fill="currentColor"></path></svg>
+        <svg viewBox="0 0 16 12"><path d="M8 10.6a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm-3.3-4a5.2 5.2 0 0 1 6.6 0M2.2 4.1a9.4 9.4 0 0 1 11.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+        <svg viewBox="0 0 26 12"><rect x="1" y="1" width="21" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"></rect><rect x="3" y="3" width="15" height="6" rx="1.6" fill="currentColor"></rect><path d="M24 4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".6"></path></svg>
+      </span>
+    </div>
+
+    <main class="app" aria-live="polite">
+
+      <!-- ACTIVACIÓN -->
+      <section class="screen screen--activate" data-view="activate" aria-label="Activación de key">
+        <div class="activate__watermark" aria-hidden="true">
+          <img src="assets/brand/nexium-icon-512.png?v=3" alt="" draggable="false">
+        </div>
+
+        <div class="activate__card">
+          <div class="activate__emblem" aria-hidden="true">
+            <img src="assets/brand/nexium-icon-512.png?v=3" alt="NEXIUM" draggable="false">
+          </div>
+
+          <div class="activate__brand">
+            <div>
+              <p class="eyebrow">Acceso privado</p>
+              <p class="activate__wordmark">NEXIUM</p>
+              <p class="activate__sub">EXTERNAL</p>
+            </div>
+          </div>
+
+          <h1 class="activate__title">Tu key.<br><em>Tu entrada.</em></h1>
+          <p class="activate__copy">Una key, un dispositivo. Activa el panel y desbloquea el Store, los drops y la comunidad.</p>
+
+          <form id="activate-form" novalidate>
+            <label class="field-label" for="key-input">Key de activación</label>
+            <div class="key-field">
+              <svg class="icon key-field__icon" aria-hidden="true"><use href="#i-key"></use></svg>
+              <input
+                id="key-input"
+                name="key"
+                class="key-field__input"
+                type="text"
+                inputmode="text"
+                placeholder="NEXM-XXXX-XXXX-XXXX"
+                maxlength="19"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                aria-describedby="key-error">
+              <button class="key-field__paste" id="key-paste" type="button">Pegar</button>
+            </div>
+            <p class="field-error" id="key-error" role="alert" hidden>La key no tiene el formato correcto.</p>
+
+            <button class="btn btn--primary btn--block" type="submit" id="activate-btn">
+              <span>Activar key</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+            </button>
+          </form>
+
+          <div class="divider"><span>o</span></div>
+
+          <button class="btn btn--glass btn--block" type="button" id="shortcut-open">
+            <span class="shortcut-mark"><svg viewBox="0 0 24 24"><use href="#i-shortcuts"></use></svg></span>
+            Activar con Atajos
+            <span class="tag tag--tiny">iOS</span>
+          </button>
+
+          <button class="link-demo" id="demo-key" type="button">Usar key de demostración</button>
+
+          <div class="activate__foot">
+            <span><i class="status-dot"></i> Servidor operativo</span>
+            <span>v2.0.0</span>
+          </div>
+        </div>
+      </section>
+
+            <!-- HOME -->
+      <section class="screen screen--home" data-view="home" aria-label="Inicio">
+        <div class="home-hero">
+          <div class="home-stage" aria-hidden="true">
+            <div class="home-stage__moon"></div>
+            <div class="home-stage__rim"></div>
+            <div class="home-stage__emblem"></div>
+            <div class="home-stage__grid"></div>
+            <div class="home-stage__haze"></div>
+            <div class="stage-halo">
+              <span class="stage-halo__arc"></span>
+              <span class="stage-halo__dash"></span>
+              <span class="stage-halo__glow"></span>
+            </div>
+            <div class="stage-column"></div>
+          </div>
+
+          <div class="hero-frame" aria-hidden="true">
+            <span class="hero-frame__c hero-frame__c--tl"></span>
+            <span class="hero-frame__c hero-frame__c--tr"></span>
+            <span class="hero-frame__c hero-frame__c--bl"></span>
+            <span class="hero-frame__c hero-frame__c--br"></span>
+            <span class="hero-frame__scan"></span>
+            <span class="hero-frame__ruler"></span>
+          </div>
+
+          <div class="hero-dust" aria-hidden="true"></div>
+
+          <model-viewer
+            id="bunny-viewer"
+            src="assets/bunny/bunny-neon.glb"
+            environment-image="neutral"
+            camera-orbit="0deg 84deg 3.2m"
+            camera-target="0m 0.5m 0m"
+            max-camera-orbit="auto 84deg 12m"
+            field-of-view="31deg"
+            exposure="1.22"
+            tone-mapping="aces"
+            background-color="rgba(0,0,0,0)"
+            shadow-intensity="0.7"
+            shadow-softness="0.9"
+            camera-controls
+            disable-zoom
+            disable-pan
+            touch-action="none"
+            interaction-prompt="none"
+            alt="Modelo 3D del Bunny Bundle, conjunto cibernético con máscara de conejo">
+          </model-viewer>
+
+          <div class="home-stage__loading" id="viewer-loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Cargando modelo</span>
+          </div>
+
+          <header class="home-top">
+            <button class="hero-pill" type="button" data-target="chest">
+              <span class="hero-pill__dot" aria-hidden="true"></span>Pecho
+            </button>
+            <div class="home-top__right">
+              <button class="key-avatar" type="button" data-nav="panel" aria-label="Abrir panel">
+                <img id="home-avatar" src="assets/bunny/bunny-avatar-neon.png" alt="">
+              </button>
+              <button class="home-mini" id="home-palette" type="button" aria-label="Abrir comandos">
+                <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg>
+              </button>
+              <button class="key-orb" id="key-orb" type="button" aria-label="Gestionar key">
+                <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+              </button>
+            </div>
+          </header>
+
+          <p class="hero-hint">Desliza para girar</p>
+
+          <button class="hero-magic" type="button" data-toast="Balas mágicas: próximamente.">
+            <span class="hero-magic__box" aria-hidden="true"></span>Balas mágicas
+          </button>
+
+          <div class="hero-floor" aria-hidden="true"></div>
+
+          <div class="hero-pedestal" aria-hidden="true">
+            <span class="pedestal__beam"></span>
+            <span class="pedestal__glow"></span>
+            <svg class="pedestal__svg" viewBox="0 0 340 96">
+              <defs>
+                <linearGradient id="pedestalArc" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity="0"></stop>
+                  <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.95"></stop>
+                  <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+                </linearGradient>
+                <linearGradient id="pedestalArcSoft" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity="0"></stop>
+                  <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.55"></stop>
+                  <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <ellipse class="pedestal__track" cx="170" cy="48" rx="166" ry="38"></ellipse>
+              <ellipse class="pedestal__dash" cx="170" cy="48" rx="150" ry="32" pathLength="100"></ellipse>
+              <ellipse class="pedestal__track pedestal__track--inner" cx="170" cy="48" rx="118" ry="22"></ellipse>
+              <g class="pedestal__ticks">
+                <line class="is-major" x1="335.0" y1="48.0" x2="342.0" y2="48.0"></line>
+                <line x1="334.1" y1="51.9" x2="338.1" y2="52.2"></line>
+                <line x1="331.4" y1="55.7" x2="335.3" y2="56.3"></line>
+                <line x1="326.9" y1="59.4" x2="330.7" y2="60.4"></line>
+                <line x1="320.7" y1="63.0" x2="324.4" y2="64.3"></line>
+                <line class="is-major" x1="312.9" y1="66.5" x2="319.0" y2="69.5"></line>
+                <line x1="303.5" y1="69.7" x2="306.7" y2="71.5"></line>
+                <line x1="292.6" y1="72.8" x2="295.6" y2="74.8"></line>
+                <line x1="280.4" y1="75.5" x2="283.1" y2="77.7"></line>
+                <line x1="267.0" y1="77.9" x2="269.3" y2="80.4"></line>
+                <line class="is-major" x1="252.5" y1="80.0" x2="256.0" y2="85.2"></line>
+                <line x1="237.1" y1="81.8" x2="238.7" y2="84.5"></line>
+                <line x1="221.0" y1="83.2" x2="222.2" y2="86.0"></line>
+                <line x1="204.3" y1="84.2" x2="205.1" y2="87.1"></line>
+                <line x1="187.2" y1="84.8" x2="187.7" y2="87.8"></line>
+                <line class="is-major" x1="170.0" y1="85.0" x2="170.0" y2="91.0"></line>
+                <line x1="152.8" y1="84.8" x2="152.3" y2="87.8"></line>
+                <line x1="135.7" y1="84.2" x2="134.9" y2="87.1"></line>
+                <line x1="119.0" y1="83.2" x2="117.8" y2="86.0"></line>
+                <line x1="102.9" y1="81.8" x2="101.3" y2="84.5"></line>
+                <line class="is-major" x1="87.5" y1="80.0" x2="84.0" y2="85.2"></line>
+                <line x1="73.0" y1="77.9" x2="70.7" y2="80.4"></line>
+                <line x1="59.6" y1="75.5" x2="56.9" y2="77.7"></line>
+                <line x1="47.4" y1="72.8" x2="44.4" y2="74.8"></line>
+                <line x1="36.5" y1="69.7" x2="33.3" y2="71.5"></line>
+                <line class="is-major" x1="27.1" y1="66.5" x2="21.0" y2="69.5"></line>
+                <line x1="19.3" y1="63.0" x2="15.6" y2="64.3"></line>
+                <line x1="13.1" y1="59.4" x2="9.3" y2="60.4"></line>
+                <line x1="8.6" y1="55.7" x2="4.7" y2="56.3"></line>
+                <line x1="5.9" y1="51.9" x2="1.9" y2="52.2"></line>
+                <line class="is-major" x1="5.0" y1="48.0" x2="-2.0" y2="48.0"></line>
+                <line x1="5.9" y1="44.1" x2="1.9" y2="43.8"></line>
+                <line x1="8.6" y1="40.3" x2="4.7" y2="39.7"></line>
+                <line x1="13.1" y1="36.6" x2="9.3" y2="35.6"></line>
+                <line x1="19.3" y1="33.0" x2="15.6" y2="31.7"></line>
+                <line class="is-major" x1="27.1" y1="29.5" x2="21.0" y2="26.5"></line>
+                <line x1="36.5" y1="26.3" x2="33.3" y2="24.5"></line>
+                <line x1="47.4" y1="23.2" x2="44.4" y2="21.2"></line>
+                <line x1="59.6" y1="20.5" x2="56.9" y2="18.3"></line>
+                <line x1="73.0" y1="18.1" x2="70.7" y2="15.6"></line>
+                <line class="is-major" x1="87.5" y1="16.0" x2="84.0" y2="10.8"></line>
+                <line x1="102.9" y1="14.2" x2="101.3" y2="11.5"></line>
+                <line x1="119.0" y1="12.8" x2="117.8" y2="10.0"></line>
+                <line x1="135.7" y1="11.8" x2="134.9" y2="8.9"></line>
+                <line x1="152.8" y1="11.2" x2="152.3" y2="8.2"></line>
+                <line class="is-major" x1="170.0" y1="11.0" x2="170.0" y2="5.0"></line>
+                <line x1="187.2" y1="11.2" x2="187.7" y2="8.2"></line>
+                <line x1="204.3" y1="11.8" x2="205.1" y2="8.9"></line>
+                <line x1="221.0" y1="12.8" x2="222.2" y2="10.0"></line>
+                <line x1="237.1" y1="14.2" x2="238.7" y2="11.5"></line>
+                <line class="is-major" x1="252.5" y1="16.0" x2="256.0" y2="10.8"></line>
+                <line x1="267.0" y1="18.1" x2="269.3" y2="15.6"></line>
+                <line x1="280.4" y1="20.5" x2="283.1" y2="18.3"></line>
+                <line x1="292.6" y1="23.2" x2="295.6" y2="21.2"></line>
+                <line x1="303.5" y1="26.3" x2="306.7" y2="24.5"></line>
+                <line class="is-major" x1="312.9" y1="29.5" x2="319.0" y2="26.5"></line>
+                <line x1="320.7" y1="33.0" x2="324.4" y2="31.7"></line>
+                <line x1="326.9" y1="36.6" x2="330.7" y2="35.6"></line>
+                <line x1="331.4" y1="40.3" x2="335.3" y2="39.7"></line>
+                <line x1="334.1" y1="44.1" x2="338.1" y2="43.8"></line>
+              </g>
+              <g class="pedestal__marks">
+                <polygon points="336.0,44.6 339.4,48.0 336.0,51.4 332.6,48.0"></polygon>
+                <polygon points="170.0,82.6 173.4,86.0 170.0,89.4 166.6,86.0"></polygon>
+                <polygon points="4.0,44.6 7.4,48.0 4.0,51.4 0.6,48.0"></polygon>
+                <polygon points="170.0,6.6 173.4,10.0 170.0,13.4 166.6,10.0"></polygon>
+              </g>
+              <ellipse class="pedestal__arc" cx="170" cy="48" rx="158" ry="35" pathLength="100" stroke="url(#pedestalArc)"></ellipse>
+              <ellipse class="pedestal__arc pedestal__arc--rev" cx="170" cy="48" rx="132" ry="27" pathLength="100" stroke="url(#pedestalArcSoft)"></ellipse>
+              <circle class="pedestal__orbit-dot" r="2.2" cx="0" cy="0">
+                <animateMotion dur="19s" repeatCount="indefinite" path="M 4 48 A 166 38 0 1 1 336 48 A 166 38 0 1 1 4 48"></animateMotion>
+              </circle>
+              <circle cx="323.3" cy="56.2" r="1.7" class="pedestal__spark"><animate attributeName="opacity" values="0;0.9;0" dur="3.8s" begin="0.28s" repeatCount="indefinite"></animate></circle>
+              <circle cx="72.7" cy="74.8" r="1.7" class="pedestal__spark"><animate attributeName="opacity" values="0;0.9;0" dur="3.8s" begin="0.12s" repeatCount="indefinite"></animate></circle>
+              <circle cx="93.4" cy="18.3" r="1.7" class="pedestal__spark"><animate attributeName="opacity" values="0;0.9;0" dur="3.8s" begin="0.36s" repeatCount="indefinite"></animate></circle>
+              <circle cx="287.4" cy="25.2" r="1.7" class="pedestal__spark"><animate attributeName="opacity" values="0;0.9;0" dur="3.8s" begin="0.22s" repeatCount="indefinite"></animate></circle>
+            </svg>
+            </div>
+
+          <div class="pedestal__labels" aria-hidden="true">
+            <span class="pedestal__readout pedestal__readout--l">ALT 0.5M</span>
+            <span class="pedestal__readout pedestal__readout--c">HOLO · DECK 07</span>
+            <span class="pedestal__readout pedestal__readout--r">SCAN · 360</span>
+          </div>
+
+          <div class="home-hotspots">
+            <button class="hotspot hotspot--head" type="button" data-target="head">
+              <svg class="icon hotspot__pin" aria-hidden="true"><use href="#i-pin"></use></svg><span>CABEZA</span>
+            </button>
+          </div>
+
+          <div class="hero-telemetry" aria-hidden="true">
+            <span><i></i>SCAN 360</span>
+            <span class="hero-telemetry__rule"></span>
+            <span>POLY 6.6K</span>
+            <span>FPS 60</span>
+          </div>
+
+          <div class="home-wardrobe">
+            <span class="wardrobe-chip"><i aria-hidden="true"></i>OUTFIT<b class="wardrobe-chip__brand"> · NEXIUM EXTERNAL</b></span>
+            <span class="wardrobe-none">None</span>
+            <button class="wardrobe-shortcut" type="button" data-nav="panel" aria-label="Abrir atajos">
+              <span class="wardrobe-shortcut__logo"><img src="assets/brand/nexium-icon-180.png?v=3" alt=""></span>
+              <span>ATAJOS</span>
+            </button>
+          </div>
+
+          <button class="hero-reset" id="viewer-reset" type="button" aria-label="Restablecer vista">
+            <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
+          </button>
+        </div>
+
+        <article class="holo-card hud-panel">
+          <div class="holo-thumb">
+            <img src="assets/media/holo-fuego.png?v=1" alt="Holo Fuego" draggable="false">
+          </div>
+          <div class="holo-copy">
+            <h2>HOLO FUEGO<span class="holo-badge">LISTO PARA<br>ACTIVAR</span></h2>
+            <p>NORMAL · VELOCIDAD 1.0× ·<br>INTENSIDAD 1.0×</p>
+          </div>
+          <button class="holo-refresh" type="button" data-toast="Catálogo al día." aria-label="Actualizar catálogo">
+            <svg class="icon" aria-hidden="true"><use href="#i-rotate"></use></svg>
+          </button>
+        </article>
+
+        <article class="ctrl-card hud-panel">
+          <header class="ctrl-head">
+            <span class="ctrl-status"><i class="ctrl-status__disc" aria-hidden="true"></i>DESACTIVADO</span>
+            <button class="ctrl-registro" type="button" data-nav="agresivos">
+              <svg class="icon" aria-hidden="true"><use href="#i-log"></use></svg>REGISTRO
+            </button>
+          </header>
+          <p class="ctrl-copy">Juego original. HOLO se elige y se activa desde su tarjeta; AIM se aplica aparte.</p>
+
+          <div class="ctrl-selects">
+            <button class="ctrl-tile" type="button" data-nav="agresivos">
+              <span class="ctrl-tile__top"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>AIM <b><i aria-hidden="true"></i>ELEGIDO</b></span>
+              <strong>DRAG</strong>
+            </button>
+            <button class="ctrl-tile" type="button" data-nav="agresivos">
+              <span class="ctrl-tile__top"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>HOLO <b><i aria-hidden="true"></i>ELEGIDO</b></span>
+              <strong>HOLO FUEGO · NORMAL</strong>
+            </button>
+          </div>
+
+          <div class="ctrl-actions">
+            <button class="aim-btn" type="button" data-nav="agresivos">
+              <span class="aim-btn__mark" aria-hidden="true"></span>AIM · 40%
+            </button>
+            <button class="ctrl-off" type="button" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>DESACTIVAR
+            </button>
+            <button class="ctrl-voice" type="button" data-toast="Voz aún no activa en este build.">
+              <svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg>
+              <span>VOZ</span>
+            </button>
+          </div>
+
+          <p class="ctrl-last">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            ÚLTIMA ACCIÓN · <span>Fondos actualizados</span><b>05/12 · 08:17</b>
+          </p>
+
+          <ol class="ctrl-steps" aria-label="Progreso">
+            <li class="is-done"><i aria-hidden="true"></i>Elegir</li>
+            <li class="is-next"><i aria-hidden="true"></i>Preparar</li>
+            <li><i aria-hidden="true"></i>Activar</li>
+            <li><i aria-hidden="true"></i>Desactivar</li>
+          </ol>
+        </article>
+
+        <p class="home-note">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <span>El punto de mira se arrastra de lado a lado, como el aim drag del juego.</span>
+          <i class="home-note__ok" aria-hidden="true"></i>
+        </p>
+
+        <button class="wardrobe-row" type="button" data-nav="panel">
+          <svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg>
+          <span>ROPA EQUIPADA · 6·6 3D</span>
+          <svg class="icon wardrobe-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+        </button>
+
+        <article class="home-sheet home-sheet--player is-offstage" id="player-sheet" aria-hidden="true">
+          <span class="sheet-grabber" aria-hidden="true"></span>
+
+          <div class="home-sheet__head">
+            <span class="eyebrow">FREE FIRE · INFO DEL JUGADOR</span>
+            <span class="home-sheet__badges">
+              <span>1.132.21</span>
+              <span class="badge-live"><i></i> LIVE</span>
+            </span>
+          </div>
+
+          <div class="player-hero">
+            <div class="player-avatar" id="player-avatar">
+              <img id="player-banner" alt="" loading="lazy" decoding="async">
+              <span class="player-avatar__ring" aria-hidden="true"></span>
+            </div>
+
+            <div class="player-id">
+              <strong id="player-name">Cargando jugador…</strong>
+              <span class="player-uid-row">UID <b id="player-uid">—</b>
+                <span class="player-region" id="player-region-badge">BD</span>
+                <button class="player-copy" id="player-copy" type="button" aria-label="Copiar UID">
+                  <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+                </button>
+              </span>
+            </div>
+
+            <div class="player-level" id="player-level-ring" style="--pct:70">
+              <small>NIVEL</small>
+              <strong id="player-level">—</strong>
+            </div>
+          </div>
+
+          <div class="player-stats">
+            <div class="player-stats__rank"><small>RANGO BR</small><strong><img id="player-rank-icon" alt="" decoding="async"><span id="player-rank">—</span></strong></div>
+            <div><small>PUNTOS</small><strong id="player-rp">—</strong></div>
+            <div><small>LIKES</small><strong id="player-likes">—</strong></div>
+            <div><small>K/D</small><strong id="player-kd">—</strong></div>
+          </div>
+
+          <div class="player-form" id="player-form" hidden>
+            <label class="player-form__field">
+              <small>UID</small>
+              <input id="player-uid-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="2579249340" maxlength="12">
+            </label>
+            <label class="player-form__field player-form__field--region">
+              <small>REGIÓN</small>
+              <select id="player-region-input">
+                <option value="BD">BD</option>
+                <option value="SG">SG</option>
+                <option value="ID">ID</option>
+                <option value="MY">MY</option>
+                <option value="TH">TH</option>
+                <option value="VN">VN</option>
+                <option value="PK">PK</option>
+                <option value="IN">IN</option>
+                <option value="BR">BR</option>
+                <option value="US">US</option>
+                <option value="MX">MX</option>
+                <option value="CO">CO</option>
+                <option value="RU">RU</option>
+                <option value="EG">EG</option>
+                <option value="SA">SA</option>
+              </select>
+            </label>
+            <button class="player-form__go" id="player-search" type="button">BUSCAR</button>
+          </div>
+
+          <div class="home-sheet__foot">
+            <button class="play-orb" type="button" data-nav="stats" aria-label="Ver estadísticas completas">
+              <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+            </button>
+            <span class="foot-label">VER ESTADÍSTICAS<br>COMPLETAS</span>
+            <button class="spec-chip spec-chip--link" id="player-change" type="button">
+              CAMBIAR UID <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+            </button>
+          </div>
+        </article>
+
+      </section>
+
+<!-- PANEL -->
+      <section class="screen screen--panel" data-view="panel" aria-label="Tu panel">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al visor">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Panel</p>
+            <h1>Tu panel</h1>
+          </div>
+          <span class="live"><i></i> En vivo</span>
+        </header>
+
+        <div class="home-greeting">
+          <p class="eyebrow" id="greeting">Buenas noches</p>
+          <p class="home-greeting__line">Todo en orden.</p>
+        </div>
+
+        <button class="panel-player" type="button" data-nav="stats" aria-label="Abrir estadísticas del jugador">
+          <span class="panel-player__avatar"><img id="pan-avatar" alt="" loading="lazy" decoding="async"></span>
+          <span class="panel-player__id">
+            <strong id="pan-name">—</strong>
+            <small>UID <b id="pan-uid">—</b></small>
+          </span>
+          <span class="panel-player__chips">
+            <span><small>LVL</small><b id="pan-level">—</b></span>
+            <span><small>RANGO</small><b id="pan-rank">—</b></span>
+          </span>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+        </button>
+
+        <article class="hero-card hero-card--panel" data-nav="home" tabindex="0" role="button" aria-label="Abrir Bunny Bundle en 3D">
+          <div class="hero-card__glow" aria-hidden="true"></div>
+          <div class="hero-card__copy">
+            <span class="tag tag--cyan">Drop 04 · Nuevo</span>
+            <h2>Bunny<br>Bundle</h2>
+            <p>Edición cibernética. 5 texturas y modelo 3D interactivo.</p>
+            <span class="hero-card__cta">Abrir visor 3D <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg></span>
+          </div>
+          <div class="hero-card__stage" aria-hidden="true">
+            <div class="hero-card__halo"></div>
+            <img class="hero-card__model" src="assets/bunny/bunny-poster-neon.png" alt="" draggable="false">
+          </div>
+          <span class="hero-card__badge">GLB · 1.5 MB</span>
+        </article>
+
+        <div class="section-head">
+          <h2>Accesos</h2>
+          <button class="mini-btn" id="palette-open" type="button" aria-label="Abrir comandos">
+            <span>⌘K</span>
+          </button>
+        </div>
+
+        <div class="tiles">
+          <button class="tile tile--wide" type="button" data-nav="home">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+            <span class="tile__text">
+              <strong>Visor 3D</strong>
+              <small>Bunny Bundle · Drop 04</small>
+            </span>
+            <span class="tile__badge">3D</span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="stats">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+            <span class="tile__text">
+              <strong>Estadísticas</strong>
+              <small>Jugador, rango y clan</small>
+            </span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="agresivos">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg></span>
+            <span class="tile__text">
+              <strong>Agresivos</strong>
+              <small>Parches .TRYSTORE</small>
+            </span>
+            <span class="tile__count">07</span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="social">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+            <span class="tile__text">
+              <strong>Redes Sociales</strong>
+              <small>Comunidad y soporte</small>
+            </span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="store">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-bag"></use></svg></span>
+            <span class="tile__text">
+              <strong>Store</strong>
+              <small>Bundles y drops</small>
+            </span>
+            <span class="tile__badge">Nuevo</span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="tutoriales">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
+            <span class="tile__text">
+              <strong>Tutoriales</strong>
+              <small>Aprende en 3 minutos</small>
+            </span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile" type="button" data-nav="settings">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg></span>
+            <span class="tile__text">
+              <strong>Ajustes</strong>
+              <small>Key y dispositivo</small>
+            </span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+
+          <button class="tile tile--wide" type="button" data-nav="noticias">
+            <span class="tile__icon"><svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg></span>
+            <span class="tile__text">
+              <strong>Noticias</strong>
+              <small>Drop 04 ya disponible · Mantenimiento programado</small>
+            </span>
+            <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </button>
+        </div>
+
+        <div class="ticker" aria-hidden="true">
+          <div class="ticker__track">
+            <span>DROP 04 ACTIVO</span><i>◆</i>
+            <span>KEY VERIFICADA</span><i>◆</i>
+            <span>MODELO 3D GLB</span><i>◆</i>
+            <span>COMUNIDAD 10,482</span><i>◆</i>
+            <span>UPTIME 99.98%</span><i>◆</i>
+            <span>DROP 04 ACTIVO</span><i>◆</i>
+            <span>KEY VERIFICADA</span><i>◆</i>
+            <span>MODELO 3D GLB</span><i>◆</i>
+            <span>COMUNIDAD 10,482</span><i>◆</i>
+            <span>UPTIME 99.98%</span><i>◆</i>
+          </div>
+        </div>
+      </section>
+
+            <!-- ESTADÍSTICAS -->
+      <section class="screen screen--stats" data-view="stats" aria-label="Estadísticas">
+        <div class="hud-grid" aria-hidden="true"></div>
+        <header class="page-head stats-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Free Fire · Núcleo en vivo</p>
+            <h1>Estadísticas</h1>
+          </div>
+          <span class="page-head__actions">
+            <button class="icon-btn icon-btn--glass icon-btn--refresh" id="stats-refresh" type="button" aria-label="Actualizar estadísticas">
+              <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
+            </button>
+            <span class="region-chip" id="stat-region">BD</span>
+          </span>
+        </header>
+
+        <div class="hud-strip" aria-hidden="true">
+          <span class="hud-strip__live"><i></i> ENLACE ACTIVO</span>
+          <span class="hud-strip__rule"></span>
+          <span id="stats-sync">SINCRONIZANDO</span>
+          <span id="stat-season-hud">S—</span>
+        </div>
+
+        <article class="player-card hud-panel">
+          <div class="player-card__glow" aria-hidden="true"></div>
+          <div class="hud-sweep" aria-hidden="true"></div>
+          <div class="player-card__body">
+            <div class="player-card__head">
+              <div class="player-card__avatar"><img id="stats-avatar" alt="" loading="lazy" decoding="async"></div>
+              <div class="player-card__id">
+                <p class="eyebrow">FREE FIRE &middot; JUGADOR</p>
+                <h2 id="stat-name">&mdash;</h2>
+                <p>UID <b id="stat-uid">&mdash;</b> &middot; <span id="stat-region-row">&mdash;</span></p>
+              </div>
+              <div class="player-card__lvl">
+                <small>NIVEL</small>
+                <strong id="stat-level">&mdash;</strong>
+              </div>
+            </div>
+
+            <div class="player-card__chips">
+              <span class="muted-chip"><b id="stat-kd">&mdash;</b> K/D</span>
+              <span class="muted-chip"><b id="stat-likes">&mdash;</b> LIKES</span>
+              <span class="muted-chip" id="stat-season">S&mdash;</span>
+              <span class="live"><i></i> LIVE</span>
+            </div>
+          </div>
+        </article>
+
+        <section class="combat-block">
+          <div class="stats-section-head">
+            <h2>ÍNDICE DE COMBATE</h2>
+            <span>MODELO 0—100</span>
+          </div>
+          <article class="combat-panel hud-panel">
+            <div class="combat-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="combatGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff"></stop>
+                    <stop offset="0.55" stop-color="#c6cdd6"></stop>
+                    <stop offset="1" stop-color="#8d95a0"></stop>
+                  </linearGradient>
+                </defs>
+                <circle class="combat-ring__track" cx="60" cy="60" r="52" pathLength="100"></circle>
+                <circle class="combat-ring__fill" id="combat-ring" cx="60" cy="60" r="52" pathLength="100" stroke="url(#combatGrad)"></circle>
+                <g class="combat-ring__ticks" id="combat-ticks"></g>
+              </svg>
+              <div class="combat-ring__core">
+                <b id="combat-score">&mdash;</b>
+                <small>COMBATE</small>
+              </div>
+            </div>
+            <div class="combat-meta">
+              <div class="combat-row">
+                <span class="combat-row__label"><small>EFICIENCIA</small><b id="combat-eff">&mdash;</b></span>
+                <span class="combat-bar"><i id="combat-eff-bar"></i></span>
+              </div>
+              <div class="combat-row">
+                <span class="combat-row__label"><small>LETALIDAD</small><b id="combat-lethal">&mdash;</b></span>
+                <span class="combat-bar"><i id="combat-lethal-bar"></i></span>
+              </div>
+              <div class="combat-row">
+                <span class="combat-row__label"><small>SUPERVIVENCIA</small><b id="combat-surv">&mdash;</b></span>
+                <span class="combat-bar"><i id="combat-surv-bar"></i></span>
+              </div>
+              <div class="combat-row">
+                <span class="combat-row__label"><small>PRECISIÓN</small><b id="combat-acc">&mdash;</b></span>
+                <span class="combat-bar"><i id="combat-acc-bar"></i></span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <div class="rank-duo">
+          <article class="rank-tile rank-tile--br hud-panel">
+            <span class="rank-tile__tag">RANGO BR</span>
+            <span class="rank-tile__season" id="stat-season-br">S&mdash;</span>
+            <div class="rank-tile__emblem" aria-hidden="true">
+              <img id="br-rank-icon" alt="" decoding="async">
+            </div>
+            <strong id="stat-rank">&mdash;</strong>
+            <div class="rank-tile__foot"><b id="stat-rp">&mdash;</b><small>PUNTOS</small></div>
+            <span class="rank-tile__bar"><i id="br-rp-bar"></i></span>
+          </article>
+
+          <article class="rank-tile rank-tile--cs hud-panel">
+            <span class="rank-tile__tag">RANGO CS</span>
+            <span class="rank-tile__season" id="stat-season-cs">S&mdash;</span>
+            <div class="rank-tile__emblem" aria-hidden="true">
+              <img id="cs-rank-icon" alt="" decoding="async">
+            </div>
+            <strong id="stat-cs-rank">&mdash;</strong>
+            <div class="rank-tile__foot"><b id="stat-cs-rp">&mdash;</b><small>PUNTOS</small></div>
+            <span class="rank-tile__bar"><i id="cs-rp-bar"></i></span>
+          </article>
+        </div>
+
+        <section class="qual-block">
+          <div class="stats-section-head">
+            <h2>CLASIFICATORIA</h2>
+            <span>BR / CS</span>
+          </div>
+          <div class="qual-grid">
+            <article class="qual-card">
+              <div class="gauge gauge--br" id="br-gauge">
+                <div class="gauge__core"><b id="br-gauge-pct">&mdash;</b><small>BR</small></div>
+              </div>
+              <div class="qual-card__meta">
+                <small>BR CLASIFICATORIA</small>
+                <b id="br-gauge-points">&mdash;</b>
+              </div>
+            </article>
+            <article class="qual-card">
+              <div class="gauge gauge--cs" id="cs-gauge">
+                <div class="gauge__core"><b id="cs-gauge-pct">&mdash;</b><small>CS</small></div>
+              </div>
+              <div class="qual-card__meta">
+                <small>CS CLASIFICATORIA</small>
+                <b id="cs-gauge-points">&mdash;</b>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="rank-bar">
+          <span class="rank-bar__label">NIVEL <b id="stat-level-bar">&mdash;</b></span>
+          <div class="rank-bar__track"><span id="level-bar"></span></div>
+          <span class="rank-bar__meta" id="stat-prime">&mdash;</span>
+        </div>
+
+        <section class="radar-block">
+          <div class="stats-section-head">
+            <h2>PERFIL TÁCTICO</h2>
+            <span>6 EJES · NORMALIZADO</span>
+          </div>
+          <article class="radar-panel hud-panel">
+            <svg class="radar-chart" id="stats-radar" viewBox="0 0 240 240" role="img" aria-label="Perfil táctico del jugador">
+              <g class="radar-grid" aria-hidden="true">
+                <polygon points="120,89.33 146.56,104.67 146.56,135.33 120,150.67 93.44,135.33 93.44,104.67"></polygon>
+                <polygon points="120,58.67 173.12,89.33 173.12,150.67 120,181.33 66.88,150.67 66.88,89.33"></polygon>
+                <polygon points="120,28 199.67,74 199.67,166 120,212 40.33,166 40.33,74"></polygon>
+                <line x1="120" y1="120" x2="120" y2="28"></line>
+                <line x1="120" y1="120" x2="199.67" y2="74"></line>
+                <line x1="120" y1="120" x2="199.67" y2="166"></line>
+                <line x1="120" y1="120" x2="120" y2="212"></line>
+                <line x1="120" y1="120" x2="40.33" y2="166"></line>
+                <line x1="120" y1="120" x2="40.33" y2="74"></line>
+              </g>
+              <polygon class="radar-shape" id="radar-shape" points="120,120 120,120 120,120 120,120 120,120 120,120"></polygon>
+              <g class="radar-dots" id="radar-dots" aria-hidden="true"></g>
+            </svg>
+            <ul class="radar-legend">
+              <li><i aria-hidden="true"></i><small>K/D</small><b id="radar-kd">&mdash;</b></li>
+              <li><i aria-hidden="true"></i><small>DAÑO / PARTIDA</small><b id="radar-dmg">&mdash;</b></li>
+              <li><i aria-hidden="true"></i><small>WIN RATE</small><b id="radar-wr">&mdash;</b></li>
+              <li><i aria-hidden="true"></i><small>TOP 10</small><b id="radar-top">&mdash;</b></li>
+              <li><i aria-hidden="true"></i><small>HEADSHOT</small><b id="radar-hs">&mdash;</b></li>
+              <li><i aria-hidden="true"></i><small>NIVEL</small><b id="radar-lvl">&mdash;</b></li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="matrix-block">
+          <div class="stats-section-head">
+            <h2>RENDIMIENTO</h2>
+            <span id="stat-winrate">&mdash;</span>
+          </div>
+          <div class="stat-matrix">
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-target"></use></svg></span>
+              <span class="stat-cell__text"><small>DAÑO / PARTIDA</small><b id="stat-dmg-match">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-dmg"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"></use></svg></span>
+              <span class="stat-cell__text"><small>K/D</small><b id="stat-kd-2">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-kd"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+              <span class="stat-cell__text"><small>PARTIDAS</small><b id="stat-matches">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-matches"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
+              <span class="stat-cell__text"><small>BOOYAH</small><b id="stat-wins">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-wins"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-target"></use></svg></span>
+              <span class="stat-cell__text"><small>BAJAS</small><b id="stat-kills">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-kills"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-users"></use></svg></span>
+              <span class="stat-cell__text"><small>TOP 10</small><b id="stat-topn">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-topn"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"></use></svg></span>
+              <span class="stat-cell__text"><small>MUERTES</small><b id="stat-deaths">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-deaths"></i></span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+              <span class="stat-cell__text"><small>HEADSHOT</small><b id="stat-headshot">&mdash;</b></span>
+              <span class="stat-cell__bar"><i id="bar-hs"></i></span>
+            </div>
+          </div>
+        </section>
+
+        <article class="list-card clan-card">
+          <div class="chart-card__head">
+            <h2>Clan</h2>
+            <span class="live"><i></i> En vivo</span>
+          </div>
+          <div class="clan-row">
+            <span class="clan-mark">CLAN</span>
+            <span class="clan-row__text">
+              <strong id="stat-clan">—</strong>
+              <small id="stat-clan-meta">—</small>
+            </span>
+            <span class="clan-row__lvl"><small>NIVEL</small><b id="stat-clan-level">—</b></span>
+          </div>
+        </article>
+
+        <article class="list-card account-card">
+          <div class="chart-card__head">
+            <h2>Cuenta</h2>
+            <span class="chart-card__range" id="stat-elite">—</span>
+          </div>
+          <dl class="account-list">
+            <div><dt>Región</dt><dd id="stat-region-account">—</dd></div>
+            <div><dt>Creada</dt><dd id="stat-created">—</dd></div>
+            <div><dt>Último acceso</dt><dd id="stat-lastlogin">—</dd></div>
+            <div><dt>Insignias</dt><dd id="stat-badges">—</dd></div>
+          </dl>
+          <p class="account-signature" id="stat-signature">—</p>
+        </article>
+      </section>
+
+<!-- STORE -->
+      <section class="screen screen--store" data-view="store" aria-label="Store">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Catálogo</p>
+            <h1>Store</h1>
+          </div>
+          <span class="credits"><svg class="icon" aria-hidden="true"><use href="#i-coins"></use></svg> 2,400</span>
+        </header>
+
+        <article class="store-feature" data-nav="model" tabindex="0" role="button" aria-label="Abrir Bunny Bundle">
+          <div class="store-feature__glow" aria-hidden="true"></div>
+          <img class="store-feature__model" src="assets/bunny/bunny-poster-neon.png" alt="" aria-hidden="true" draggable="false">
+          <div class="store-feature__copy">
+            <span class="tag tag--cyan">Destacado</span>
+            <h2>Bunny Bundle</h2>
+            <p>Drop 04 · Épico</p>
+          </div>
+          <div class="store-feature__foot">
+            <span class="price">1,900 <small>créditos</small></span>
+            <span class="btn btn--primary btn--sm">Ver 3D <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg></span>
+          </div>
+        </article>
+
+        <div class="section-head">
+          <h2>Más drops</h2>
+          <span class="muted-count">04</span>
+        </div>
+
+        <div class="item-grid">
+          <article class="item">
+            <div class="item__art item__art--fox"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 16 24 26h16l12-10-3 22c-2 11-9 16-17 16S17 49 15 38L12 16Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path><path d="M24 34h16M27 42h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></div>
+            <div class="item__row"><strong>Cyber Fox</strong><span class="price price--sm">1,200</span></div>
+            <span class="item__meta">Épico · 4 texturas</span>
+          </article>
+          <article class="item">
+            <div class="item__art item__art--wolf"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 18 28 24l4-10 4 10 12-6-2 22c-1 10-8 16-14 16S19 50 18 40l-2-22Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path><path d="M24 36h4M36 36h4M28 44h8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></div>
+            <div class="item__row"><strong>Neon Wolf</strong><span class="price price--sm">1,450</span></div>
+            <span class="item__meta">Legendario · 5 texturas</span>
+          </article>
+          <article class="item">
+            <div class="item__art item__art--cat"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 26 18 12l12 8h4l12-8 2 14c2 12-5 26-16 26S14 38 16 26Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path><path d="M24 32h4M36 32h4M28 42c2 2 6 2 8 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path><path d="M10 30h6M10 36h6M48 30h6M48 36h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></div>
+            <div class="item__row"><strong>Ghost Cat</strong><span class="price price--sm">980</span></div>
+            <span class="item__meta">Raro · 3 texturas</span>
+          </article>
+          <article class="item">
+            <div class="item__art item__art--ape"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 22c0-8 28-8 28 0 8 2 8 22 0 24-4 4-24 4-28 0-8-2-8-22 0-24Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path><circle cx="26" cy="32" r="3" fill="currentColor"></circle><circle cx="38" cy="32" r="3" fill="currentColor"></circle><path d="M26 42h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></div>
+            <div class="item__row"><strong>Volt Ape</strong><span class="price price--sm">1,600</span></div>
+            <span class="item__meta">Mítico · 6 texturas</span>
+          </article>
+        </div>
+
+        <p class="fine">Los canjes requieren una key activa en este dispositivo.</p>
+      </section>
+
+      <!-- AGRESIVOS -->
+      <section class="screen screen--agresivos" data-view="agresivos" aria-label="Agresivos">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Colección</p>
+            <h1>Agresivos</h1>
+          </div>
+          <span class="pill">07 parches</span>
+        </header>
+
+        <div class="chips" role="group" aria-label="Filtrar parches">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+          <button class="chip" type="button" data-filter="loadout" aria-pressed="false">Loadout</button>
+          <button class="chip" type="button" data-filter="legacy" aria-pressed="false">3105</button>
+        </div>
+
+        <div class="pack-grid">
+          <article class="pack" data-tier="loadout">
+            <div class="pack__art pack__art--a"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M9 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="16" cy="21" r="5" fill="none" stroke="currentColor" stroke-width="1.7"></circle></svg><span>01</span></div>
+            <div class="pack__body">
+              <h3>CABEZA</h3>
+              <p>Anclaje a cabeza</p>
+              <p class="pack__meta">48 KB · FF MAX</p>
+              <p class="pack__hash">bb221c6a…</p>
+              <div class="pack__row"><span class="price price--sm">LOADOUT</span><a class="btn btn--ghost btn--xs" href="patches/aim/head.TRYSTORE" download="head.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="loadout">
+            <div class="pack__art pack__art--b"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M9 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="16" cy="21" r="5" fill="none" stroke="currentColor" stroke-width="1.7"></circle></svg><span>02</span></div>
+            <div class="pack__body">
+              <h3>CUELLO</h3>
+              <p>Anclaje al cuello</p>
+              <p class="pack__meta">48 KB · FF MAX</p>
+              <p class="pack__hash">34b89318…</p>
+              <div class="pack__row"><span class="price price--sm">LOADOUT</span><a class="btn btn--ghost btn--xs" href="patches/aim/neck.TRYSTORE" download="neck.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="loadout">
+            <div class="pack__art pack__art--c"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 23c3-8 8-11 14-11M21 6l5 6-7 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 26h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg><span>03</span></div>
+            <div class="pack__body">
+              <h3>DRAG</h3>
+              <p>Arrastre de pecho</p>
+              <p class="pack__meta">48 KB · FF MAX</p>
+              <p class="pack__hash">91c6b919…</p>
+              <div class="pack__row"><span class="price price--sm">LOADOUT</span><a class="btn btn--ghost btn--xs" href="patches/aim/drag.TRYSTORE" download="drag.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="loadout">
+            <div class="pack__art pack__art--d"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="1.7"></circle><circle cx="16" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.7"></circle><path d="M16 3v5M16 24v5M3 16h5M24 16h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg><span>04</span></div>
+            <div class="pack__body">
+              <h3>PECHO</h3>
+              <p>Anclaje al pecho</p>
+              <p class="pack__meta">48 KB · FF MAX</p>
+              <p class="pack__hash">d8e26ab5…</p>
+              <div class="pack__row"><span class="price price--sm">LOADOUT</span><a class="btn btn--ghost btn--xs" href="patches/aim/pecho.TRYSTORE" download="pecho.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="legacy">
+            <div class="pack__art pack__art--a"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V10l10-5 10 5v14l-10 4-10-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="m11 15 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg><span>05</span></div>
+            <div class="pack__body">
+              <h3>Pecho3105</h3>
+              <p>Variante 3105 · pecho</p>
+              <p class="pack__meta">47 KB · FF MAX</p>
+              <p class="pack__hash">f3483cbe…</p>
+              <div class="pack__row"><span class="price price--sm">3105</span><a class="btn btn--ghost btn--xs" href="patches/aim/pecho3105.TRYSTORE" download="pecho3105.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="legacy">
+            <div class="pack__art pack__art--b"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V10l10-5 10 5v14l-10 4-10-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="m11 15 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg><span>06</span></div>
+            <div class="pack__body">
+              <h3>CUELLO3105</h3>
+              <p>Variante 3105 · cuello</p>
+              <p class="pack__meta">47 KB · FF MAX</p>
+              <p class="pack__hash">3bceab1d…</p>
+              <div class="pack__row"><span class="price price--sm">3105</span><a class="btn btn--ghost btn--xs" href="patches/aim/cuello3105.TRYSTORE" download="cuello3105.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+          <article class="pack" data-tier="legacy">
+            <div class="pack__art pack__art--c"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 23c3-8 8-11 14-11M21 6l5 6-7 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 26h18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg><span>07</span></div>
+            <div class="pack__body">
+              <h3>Cuello y Drag</h3>
+              <p>Cuello + arrastre</p>
+              <p class="pack__meta">48 KB · FF MAX</p>
+              <p class="pack__hash">5b6319e5…</p>
+              <div class="pack__row"><span class="price price--sm">MIX</span><a class="btn btn--ghost btn--xs" href="patches/aim/cuello-drag.TRYSTORE" download="cuello-drag.TRYSTORE">Descargar</a></div>
+            </div>
+          </article>
+        </div>
+
+        <p class="fine">Paquetes .TRYSTORE para Free Fire MAX. Impórtalos con TryStore; requieren una key activa.</p>
+      </section>
+
+      <!-- REDES SOCIALES -->
+      <section class="screen screen--social" data-view="social" aria-label="Redes sociales">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Comunidad</p>
+            <h1>Redes</h1>
+          </div>
+          <span class="live"><i></i> 10,482</span>
+        </header>
+
+        <article class="community">
+          <div class="community__glow" aria-hidden="true"></div>
+          <span class="eyebrow">Canal oficial</span>
+          <h2>El drop se avisa primero aquí.</h2>
+          <p>Soporte, sorteos de keys y avances del próximo bundle.</p>
+          <div class="community__stats">
+            <span><strong>10.4k</strong> miembros</span>
+            <span><strong>24/7</strong> soporte</span>
+          </div>
+        </article>
+
+        <div class="link-list">
+          <a class="link-row" href="#" data-toast="Abriendo Telegram en el dispositivo.">
+            <span class="link-row__icon link-row__icon--tg"><svg class="icon" aria-hidden="true"><use href="#i-tg"></use></svg></span>
+            <span class="link-row__text"><strong>Telegram</strong><small>Canal de drops y keys</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+          <a class="link-row" href="#" data-toast="Abriendo WhatsApp en el dispositivo.">
+            <span class="link-row__icon link-row__icon--wa"><svg class="icon" aria-hidden="true"><use href="#i-wa"></use></svg></span>
+            <span class="link-row__text"><strong>WhatsApp</strong><small>Soporte directo</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+          <a class="link-row" href="https://discord.gg/yMFt4Bm6y" target="_blank" rel="noopener noreferrer">
+            <span class="link-row__icon link-row__icon--dc"><svg class="icon" aria-hidden="true"><use href="#i-dc"></use></svg></span>
+            <span class="link-row__text"><strong>Discord</strong><small>Comunidad y voz</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+          <a class="link-row" href="#" data-toast="Abriendo TikTok en el dispositivo.">
+            <span class="link-row__icon link-row__icon--tt"><svg class="icon" aria-hidden="true"><use href="#i-tt"></use></svg></span>
+            <span class="link-row__text"><strong>TikTok</strong><small>Clips y showcases</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+          <a class="link-row" href="#" data-toast="Abriendo YouTube en el dispositivo.">
+            <span class="link-row__icon link-row__icon--yt"><svg class="icon" aria-hidden="true"><use href="#i-yt"></use></svg></span>
+            <span class="link-row__text"><strong>YouTube</strong><small>Tutoriales completos</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+          <a class="link-row" href="#" data-toast="Abriendo Instagram en el dispositivo.">
+            <span class="link-row__icon link-row__icon--ig"><svg class="icon" aria-hidden="true"><use href="#i-ig"></use></svg></span>
+            <span class="link-row__text"><strong>Instagram</strong><small>Novedades visuales</small></span>
+            <svg class="icon link-row__arrow" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- TUTORIALES -->
+      <section class="screen screen--tutoriales" data-view="tutoriales" aria-label="Tutoriales">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Academia</p>
+            <h1>Tutoriales</h1>
+          </div>
+          <span class="pill">05</span>
+        </header>
+
+        <article class="tutorial-feature" data-toast="Reproduciendo: activa tu key en 60 segundos." role="button" tabindex="0">
+          <div class="tutorial-feature__art" aria-hidden="true">
+            <span class="play-btn"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+          </div>
+          <div class="tutorial-feature__body">
+            <span class="tag tag--cyan">Empieza aquí</span>
+            <h2>Activa tu key en 60 segundos</h2>
+            <p>Key, dispositivo y primer drop. Sin rodeos.</p>
+            <span class="duration">02:14 · 4 lecciones</span>
+          </div>
+        </article>
+
+        <div class="section-head">
+          <h2>Lecciones</h2>
+          <span class="muted-count">05</span>
+        </div>
+
+        <div class="lesson-list">
+          <button class="lesson" type="button" data-toast="Reproduciendo: instalar el bundle.">
+            <span class="lesson__thumb lesson__thumb--a"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+            <span class="lesson__text"><strong>Instalar el bundle</strong><small>01 · 03:20</small></span>
+            <span class="lesson__progress"><i style="--p:100%"></i></span>
+          </button>
+          <button class="lesson" type="button" data-toast="Reproduciendo: atajos de activación.">
+            <span class="lesson__thumb lesson__thumb--b"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+            <span class="lesson__text"><strong>Atajos de activación</strong><small>02 · 02:05</small></span>
+            <span class="lesson__progress"><i style="--p:60%"></i></span>
+          </button>
+          <button class="lesson" type="button" data-toast="Reproduciendo: tu primer drop.">
+            <span class="lesson__thumb lesson__thumb--c"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+            <span class="lesson__text"><strong>Tu primer drop</strong><small>03 · 04:12</small></span>
+            <span class="lesson__progress"><i style="--p:0%"></i></span>
+          </button>
+          <button class="lesson" type="button" data-toast="Reproduciendo:key y dispositivo.">
+            <span class="lesson__thumb lesson__thumb--d"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+            <span class="lesson__text"><strong>Key y dispositivo</strong><small>04 · 01:48</small></span>
+            <span class="lesson__progress"><i style="--p:0%"></i></span>
+          </button>
+          <button class="lesson" type="button" data-toast="Reproduciendo: soporte y comunidad.">
+            <span class="lesson__thumb lesson__thumb--e"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></span>
+            <span class="lesson__text"><strong>Soporte y comunidad</strong><small>05 · 02:30</small></span>
+            <span class="lesson__progress"><i style="--p:0%"></i></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- NOTICIAS -->
+      <section class="screen screen--noticias" data-view="noticias" aria-label="Noticias">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="home" aria-label="Volver al inicio">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Feed</p>
+            <h1>Noticias</h1>
+          </div>
+          <span class="live"><i></i> Hoy</span>
+        </header>
+
+        <article class="news-feature">
+          <div class="news-feature__art" aria-hidden="true">
+            <span class="news-feature__tag">Drop 04</span>
+          </div>
+          <span class="tag tag--cyan">Nuevo</span>
+          <h2>Bunny Bundle ya está en el Store</h2>
+          <p>Máscara, chaqueta técnica y texturas de neón. Modelo 3D listo para girar.</p>
+          <span class="news-meta">Hoy · 2 min de lectura</span>
+        </article>
+
+        <div class="news-list">
+          <article class="news-row">
+            <span class="news-row__dot"></span>
+            <div><h3>Mantenimiento programado</h3><p>Domingo 03:00–04:00 UTC. Las keys no se pierden.</p><span class="news-meta">Ayer · Sistema</span></div>
+          </article>
+          <article class="news-row">
+            <span class="news-row__dot news-row__dot--warn"></span>
+            <div><h3>Nuevo método de activación</h3><p>Ya puedes activar desde Atajos sin escribir la key.</p><span class="news-meta">Hace 2 días · Acceso</span></div>
+          </article>
+          <article class="news-row">
+            <span class="news-row__dot news-row__dot--ok"></span>
+            <div><h3>10,000 miembros</h3><p>La comunidad llegó a cinco cifras. Gracias por quedarse.</p><span class="news-meta">Hace 4 días · Comunidad</span></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- AJUSTES -->
+      <section class="screen screen--settings" data-view="settings" aria-label="Ajustes">
+        <header class="page-head">
+          <button class="icon-btn icon-btn--glass" type="button" data-nav="panel" aria-label="Volver al panel">
+            <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+          </button>
+          <div class="page-head__title">
+            <p class="eyebrow">Sistema</p>
+            <h1>Ajustes</h1>
+          </div>
+          <span class="pill" id="settings-version">v2.0</span>
+        </header>
+
+        <div class="hud-strip" aria-hidden="true">
+          <span class="hud-strip__live"><i></i> NÚCLEO SEGURO</span>
+          <span class="hud-strip__rule"></span>
+          <span id="settings-sync">SINC —</span>
+          <span id="settings-channel">CANAL · EDGE</span>
+        </div>
+
+        <article class="license-card hud-panel" id="license-card">
+          <div class="license-card__glow" aria-hidden="true"></div>
+          <div class="hud-sweep" aria-hidden="true"></div>
+          <div class="license-card__head">
+            <span class="license-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span>
+            <div class="license-card__title">
+              <span class="tag tag--cyan" id="license-status">Verificando</span>
+              <strong id="license-plan">Premium · 90 días</strong>
+            </div>
+            <span class="license-card__dot" id="license-dot" aria-hidden="true"></span>
+          </div>
+
+          <button class="license-key" type="button" id="settings-key" aria-label="Copiar key">
+            <span id="settings-key-value">NEXM-••••-••••-0000</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+          </button>
+
+          <dl class="license-meta">
+            <div><dt>Dispositivo</dt><dd id="license-device">—</dd></div>
+            <div><dt>Activada</dt><dd id="license-since">—</dd></div>
+            <div><dt>Expira</dt><dd id="license-expires">—</dd></div>
+          </dl>
+
+          <div class="license-card__actions">
+            <button class="btn btn--glass btn--sm" type="button" id="license-release">Liberar</button>
+            <button class="btn btn--glass btn--sm" type="button" id="license-renew">Renovar</button>
+            <button class="btn btn--primary btn--sm" type="button" id="license-change">Cambiar key</button>
+          </div>
+        </article>
+
+        <section class="diag-block">
+          <div class="stats-section-head">
+            <h2>DIAGNÓSTICO</h2>
+            <span>4 CANALES</span>
+          </div>
+          <div class="diag-grid hud-panel">
+            <div class="diag-cell">
+              <small>LICENCIA</small>
+              <b id="diag-license">—</b>
+              <span class="diag-signal" id="diag-license-signal" data-lit="3"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="diag-cell">
+              <small>SERVIDOR</small>
+              <b id="diag-server">—</b>
+              <span class="diag-signal" id="diag-server-signal" data-lit="3"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="diag-cell">
+              <small>FIRMA</small>
+              <b id="diag-sign">ED25519</b>
+              <span class="diag-signal" id="diag-sign-signal" data-lit="5"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="diag-cell">
+              <small>ALMACÉN</small>
+              <b id="diag-store">—</b>
+              <span class="diag-signal" id="diag-store-signal" data-lit="2"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="section-head">
+          <h2>Jugador</h2>
+          <span class="muted-count" id="settings-player-state">EN VIVO</span>
+        </div>
+
+        <form class="settings-form" id="settings-player" novalidate>
+          <label class="settings-field settings-field--uid">
+            <span>UID</span>
+            <input id="settings-uid" name="uid" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="12" placeholder="2579249340">
+          </label>
+          <label class="settings-field settings-field--region">
+            <span>Región</span>
+            <select id="settings-region" name="region">
+              <option value="BD">BD</option>
+              <option value="IND">IND</option>
+              <option value="SG">SG</option>
+              <option value="ID">ID</option>
+              <option value="TH">TH</option>
+              <option value="VN">VN</option>
+              <option value="MY">MY</option>
+              <option value="PK">PK</option>
+              <option value="BR">BR</option>
+              <option value="US">US</option>
+              <option value="MX">MX</option>
+              <option value="EG">EG</option>
+              <option value="SA">SA</option>
+            </select>
+          </label>
+          <button class="btn btn--primary btn--block" type="submit" id="settings-save">Guardar y recargar</button>
+        </form>
+
+        <div class="section-head">
+          <h2>Experiencia</h2>
+          <span class="muted-count">IOS</span>
+        </div>
+
+        <div class="switch-list">
+          <div class="switch-row">
+            <span class="switch-row__icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+            <span class="switch-row__text"><strong>Fondo animado</strong><small>Plexus y video ambiental</small></span>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="motion" aria-label="Fondo animado"><i></i></button>
+          </div>
+          <div class="switch-row">
+            <span class="switch-row__icon"><svg class="icon" aria-hidden="true"><use href="#i-wave"></use></svg></span>
+            <span class="switch-row__text"><strong>Háptica y sonido</strong><small>Toque sutil en cada acción</small></span>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="haptics" aria-label="Háptica y sonido"><i></i></button>
+          </div>
+          <div class="switch-row">
+            <span class="switch-row__icon"><svg class="icon" aria-hidden="true"><use href="#i-contrast"></use></svg></span>
+            <span class="switch-row__text"><strong>Alto contraste</strong><small>Bordes y texto más legibles</small></span>
+            <button class="switch" type="button" role="switch" aria-checked="false" data-setting="contrast" aria-label="Alto contraste"><i></i></button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Datos</h2>
+          <span class="muted-count" id="settings-storage">—</span>
+        </div>
+
+        <div class="settings-actions">
+          <button class="settings-action" type="button" id="settings-clear-player">
+            <span class="settings-action__icon"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+            <span class="settings-action__text"><strong>Vaciar caché del jugador</strong><small>Fuerza la próxima consulta a la API</small></span>
+            <svg class="icon settings-action__arrow" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </button>
+          <button class="settings-action settings-action--danger" type="button" id="settings-reset">
+            <span class="settings-action__icon"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></span>
+            <span class="settings-action__text"><strong>Restablecer app</strong><small>Borra key, jugador y preferencias</small></span>
+            <svg class="icon settings-action__arrow" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </button>
+        </div>
+
+        <p class="settings-net"><i id="settings-net-dot"></i><span id="settings-net">Comprobando servidor…</span></p>
+        <div class="settings-barcode" aria-hidden="true"></div>
+        <p class="fine">NEXIUM · v2.0.0 · BUILD 2026.12.11<br>Servidor local · 127.0.0.1:8766</p>
+      </section>
+
+    </main>
+
+    <nav class="dock" aria-label="Navegación principal">
+      <button class="dock__item is-active" type="button" data-nav="home" aria-current="page">
+        <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+        <span>Inicio</span>
+      </button>
+      <button class="dock__item" type="button" data-nav="stats">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+        <span>Stats</span>
+      </button>
+      <button class="dock__item" type="button" data-nav="agresivos">
+        <svg class="icon" aria-hidden="true"><use href="#i-shortcuts"></use></svg>
+        <span>Agresivos</span>
+      </button>
+      <button class="dock__item" type="button" data-nav="store">
+        <svg class="icon" aria-hidden="true"><use href="#i-bag"></use></svg>
+        <span>Store</span>
+      </button>
+      <button class="dock__item" type="button" data-nav="settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <aside class="sheet-panel" id="key-sheet" role="dialog" aria-modal="true" aria-labelledby="key-sheet-title" hidden>
+      <span class="sheet-grabber" aria-hidden="true"></span>
+      <div class="sheet-panel__head">
+        <div>
+          <p class="eyebrow">Licencia</p>
+          <h2 id="key-sheet-title">Tu key</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-sheet aria-label="Cerrar">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <div class="key-display">
+        <span id="key-display-value">NEXM-••••-••••-0000</span>
+        <button class="key-display__copy" type="button" id="key-copy" aria-label="Copiar key">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+        </button>
+      </div>
+      <p class="sheet-panel__copy">Activa en un solo dispositivo. Si cambias de equipo, libera la key primero.</p>
+      <div class="sheet-panel__actions">
+        <button class="btn btn--glass btn--block" type="button" id="key-refresh">
+          <svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>
+          Renovar key
+        </button>
+        <button class="btn btn--danger btn--block" type="button" id="key-deactivate">Desactivar</button>
+      </div>
+    </aside>
+
+    <aside class="sheet-panel" id="shortcut-sheet" role="dialog" aria-modal="true" aria-labelledby="shortcut-sheet-title" hidden>
+      <span class="sheet-grabber" aria-hidden="true"></span>
+      <div class="sheet-panel__head">
+        <div>
+          <p class="eyebrow">Automatización</p>
+          <h2 id="shortcut-sheet-title">Activar con Atajos</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-sheet aria-label="Cerrar">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <div class="shortcut-hero">
+        <span class="shortcut-mark shortcut-mark--lg"><svg viewBox="0 0 24 24"><use href="#i-shortcuts"></use></svg></span>
+        <div>
+          <strong>Atajo: Activar NEXIUM</strong>
+          <small>Una vez instalado, corre sin abrir la app.</small>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><span>01</span><p>Copia tu key o usa la que está en el campo.</p></li>
+        <li><span>02</span><p>Abre Atajos y ejecuta <strong>Activar NEXIUM</strong>.</p></li>
+        <li><span>03</span><p>Vuelve aquí. La key se valida sola.</p></li>
+      </ol>
+      <a class="btn btn--primary btn--block" id="shortcut-run" href="shortcuts://run-shortcut?name=Activar%20NEXIUM">
+        <svg class="icon" aria-hidden="true"><use href="#i-shortcuts"></use></svg>
+        Abrir Atajos
+      </a>
+      <button class="btn btn--glass btn--block" type="button" id="shortcut-done">Ya la ejecuté</button>
+      <p class="sheet-panel__note">Disponible en iPhone. En escritorio usa <kbd>⌘⇧A</kbd>.</p>
+    </aside>
+
+    <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos" hidden>
+      <div class="palette__panel">
+        <div class="palette__field">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="palette-input" type="text" placeholder="Ir a… o escribe un comando" autocomplete="off" spellcheck="false">
+          <kbd>esc</kbd>
+        </div>
+        <ul class="palette__list" id="palette-list"></ul>
+        <div class="palette__foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
+          <span><kbd>↵</kbd> abrir</span>
+          <span><kbd>⌘⇧A</kbd> key</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+      <span id="toast-text"></span>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=25" defer></script>
+</body>
+</html>

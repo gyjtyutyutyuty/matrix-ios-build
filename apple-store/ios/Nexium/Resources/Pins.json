@@ -1,0 +1,5 @@
+{
+  "hosts": {},
+  "discretionary": true,
+  "note": "Overwritten by tools/seal_build.py at release time with live public-key digests."
+}

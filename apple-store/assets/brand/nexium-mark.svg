@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1526"/>
+      <stop offset="1" stop-color="#010308"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fdcff"/>
+      <stop offset=".55" stop-color="#2f86ff"/>
+      <stop offset="1" stop-color="#0a3fdb"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="116.5" stroke="rgba(120,200,255,0.18)" stroke-width="3"/>
+
+  <path d="M256 46 438 150v212L256 466 74 362V150Z" stroke="url(#edge)" stroke-width="7" opacity=".55"/>
+  <path d="M256 84 402 168v176L256 428 110 344V168Z" stroke="#2f86ff" stroke-width="2" opacity=".28"/>
+
+  <g filter="url(#glow)" opacity=".85">
+    <path d="M172 356V156M172 156l168 200M340 156v200" stroke="#2f86ff" stroke-width="62" stroke-linecap="square"/>
+  </g>
+  <g>
+    <path d="M172 356V156M172 156l168 200M340 156v200" stroke="#ffffff" stroke-width="42" stroke-linecap="square"/>
+    <path d="M172 156l168 200" stroke="#dff4ff" stroke-width="14" opacity=".9"/>
+  </g>
+
+  <path d="M110 344h292" stroke="url(#edge)" stroke-width="4" opacity=".5"/>
+</svg>

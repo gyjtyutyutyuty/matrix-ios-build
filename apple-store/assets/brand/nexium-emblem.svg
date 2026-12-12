@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#fff1f3"/>
+      <stop offset="1" stop-color="#ffb9c2"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8b98"/>
+      <stop offset=".5" stop-color="#ff2b42"/>
+      <stop offset="1" stop-color="#9d0a1c"/>
+    </linearGradient>
+    <filter id="halo" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <path d="M256 54 434 156v200L256 458 78 356V156Z" stroke="url(#rim)" stroke-width="3" opacity=".38"/>
+  <path d="M256 86 402 170v172L256 426 110 342V170Z" stroke="#ff4757" stroke-width="1.5" opacity=".22"/>
+
+  <g filter="url(#halo)" opacity=".85">
+    <path d="M172 358V154M172 154l168 204M340 154v204" stroke="#ff2b42" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g filter="url(#soft)" opacity=".9">
+    <path d="M172 358V154M172 154l168 204M340 154v204" stroke="#ffd4da" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M172 358V154M172 154l168 204M340 154v204" stroke="url(#core)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M172 154l168 204" stroke="#ffffff" stroke-width="3" opacity=".85"/>
+  </g>
+
+  <path d="M110 342h292" stroke="url(#rim)" stroke-width="2" opacity=".35"/>
+</svg>
