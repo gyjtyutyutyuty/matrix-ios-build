@@ -7,6 +7,14 @@ struct AgresivosView: View {
     @State private var files: [String: URL] = [:]
     @State private var busyID: String?
     @State private var patchError: String?
+    @State private var activation: [String: PatchActivationState] = [:]
+    @State private var environment: RuntimeEnvironment?
+    @State private var share: SharePayload?
+
+    private struct SharePayload: Identifiable {
+        let id = UUID()
+        let url: URL
+    }
 
     enum Preset: String, CaseIterable, Identifiable {
         case equilibrado = "Equilibrado"
@@ -63,6 +71,15 @@ struct AgresivosView: View {
             copied = false
             Haptics.select()
         }
+        .onAppear {
+            activation = PatchActivationStore.load()
+            if environment == nil {
+                environment = RuntimeEnvironment.probe()
+            }
+        }
+        .sheet(item: $share) { payload in
+            ShareSheet(items: [payload.url])
+        }
     }
 
     // MARK: - Patches
@@ -77,15 +94,67 @@ struct AgresivosView: View {
                 Spacer(minLength: 8)
                 Pill(text: "\(state.aimPatches.count) TRYSTORE", tint: Theme.ice)
             }
-            Text("Paquetes .TRYSTORE para Free Fire MAX. Descárgalos y compártelos con TryStore para importarlos.")
+            Text("Paquetes .TRYSTORE para Free Fire MAX. Nexium verifica el hash y la cabecera 3105 antes de entregarlos al cargador.")
                 .font(Theme.body(11))
                 .foregroundStyle(Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let environment {
+                environmentStrip(environment)
+            }
 
             ForEach(state.aimPatches) { patch in
                 patchCard(patch)
             }
         }
+    }
+
+    private func environmentStrip(_ env: RuntimeEnvironment) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("ENTORNO")
+                    .font(Theme.body(9, weight: .heavy))
+                    .tracking(1.6)
+                    .foregroundStyle(Theme.textMuted)
+                Spacer(minLength: 8)
+                Pill(
+                    text: env.installer.rawValue.uppercased(),
+                    tint: env.sandboxWritable ? Theme.success : Theme.ice
+                )
+            }
+            HStack(spacing: 10) {
+                microCell(label: "iOS", value: env.osVersion)
+                microCell(label: "Carga", value: env.loaderLabel)
+            }
+            Text(env.note)
+                .font(Theme.body(10))
+                .foregroundStyle(Theme.textFaint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.black.opacity(0.28))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Theme.stroke, lineWidth: 1)
+                )
+        )
+    }
+
+    private func microCell(label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label.uppercased())
+                .font(Theme.body(7, weight: .heavy))
+                .tracking(1)
+                .foregroundStyle(Theme.textFaint)
+            Text(value)
+                .font(Theme.mono(10, weight: .regular))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func patchCard(_ patch: AimPatch) -> some View {
@@ -122,26 +191,50 @@ struct AgresivosView: View {
                     .font(Theme.mono(9, weight: .regular))
                     .foregroundStyle(Theme.textFaint)
                 Spacer(minLength: 6)
+                if let activationState = activation[PatchActivationStore.slot(patch)],
+                   activationState != .idle {
+                    Pill(text: activationState.title, tint: activationTint(activationState))
+                }
+            }
+
+            if let detail = activation[PatchActivationStore.slot(patch)]?.detail, !detail.isEmpty {
+                Text(detail)
+                    .font(Theme.mono(9, weight: .regular))
+                    .foregroundStyle(Theme.textFaint)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            HStack(spacing: 8) {
                 if let url = files[patch.id] {
                     ShareLink(item: url) {
                         actionLabel(title: "Compartir", systemImage: "square.and.arrow.up", tint: Theme.ice)
                     }
-                } else {
-                    Button {
-                        download(patch)
-                    } label: {
-                        actionLabel(
-                            title: busyID == patch.id ? "Descargando" : "Descargar",
-                            systemImage: busyID == patch.id ? "arrow.down.circle" : "arrow.down.circle.fill",
-                            tint: Theme.text
-                        )
-                    }
-                    .disabled(busyID != nil || !state.license.isActive)
-                    .opacity(!state.license.isActive ? 0.45 : 1)
                 }
+                Button {
+                    download(patch)
+                } label: {
+                    let ready = activation[PatchActivationStore.slot(patch)]?.isReady == true
+                    actionLabel(
+                        title: busyID == patch.id ? "Verificando" : (ready ? "Reactivar" : "Activar"),
+                        systemImage: busyID == patch.id ? "arrow.down.circle" : "bolt.shield.fill",
+                        tint: Theme.text
+                    )
+                }
+                .disabled(busyID != nil || !state.license.isActive)
+                .opacity(!state.license.isActive ? 0.45 : 1)
             }
         }
         .nxCard(padding: 14)
+    }
+
+    private func activationTint(_ state: PatchActivationState) -> Color {
+        switch state {
+        case .failed: return Theme.danger
+        case .installed, .delivered: return Theme.success
+        case .verified: return Theme.ice
+        case .idle: return Theme.textMuted
+        }
     }
 
     private func actionLabel(title: String, systemImage: String, tint: Color) -> some View {
@@ -194,16 +287,40 @@ struct AgresivosView: View {
         )
     }
 
+    @MainActor
     private func download(_ patch: AimPatch) {
         guard busyID == nil else { return }
+        guard state.license.isActive else {
+            patchError = "Activa una key para descargar parches."
+            return
+        }
         busyID = patch.id
         patchError = nil
         Task {
             do {
                 let url = try await PatchService.shared.package(for: patch, licenseKey: state.license.key)
                 files[patch.id] = url
-                Haptics.success()
-                state.show(Toast(text: "\(patch.name) listo para importar.", kind: .success))
+
+                let env = environment ?? RuntimeEnvironment.probe()
+                environment = env
+                let outcome = PatchActivationStore.activate(patch, packageURL: url, environment: env)
+                activation[PatchActivationStore.slot(patch)] = PatchActivationStore.state(for: outcome)
+                PatchActivationStore.save(activation)
+
+                switch outcome {
+                case .share(let shared):
+                    share = SharePayload(url: shared)
+                    state.show(Toast(text: "\(patch.name) verificado. Elige TryStore para importarlo.", kind: .info))
+                case .installed:
+                    Haptics.success()
+                    state.show(Toast(text: "\(patch.name) instalado en el contenedor del cargador.", kind: .success))
+                case .delivered:
+                    Haptics.success()
+                    state.show(Toast(text: "\(patch.name) entregado a TryStore.", kind: .success))
+                case .failed(let message):
+                    patchError = message
+                    Haptics.error()
+                }
             } catch {
                 patchError = (error as? LocalizedError)?.errorDescription ?? "No se pudo descargar el parche."
                 Haptics.error()
@@ -276,7 +393,8 @@ struct AgresivosView: View {
     private var notes: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Antes de aplicar")
-            bullet("Los parches se importan desde TryStore; no se aplican solos.")
+            bullet("Cada paquete se valida contra el SHA-256 del feed y la cabecera 3105 antes de salir.")
+            bullet("Con sandbox extendido el archivo entra al contenedor del cargador; si no, se abre el Share Sheet.")
             bullet("Sube la sensibilidad de 5 en 5 hasta encontrar tu techo.")
             bullet("Prueba 10 minutos en entrenamiento, no en ranked.")
         }

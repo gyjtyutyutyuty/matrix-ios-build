@@ -15,7 +15,9 @@ Nexium/
                              agresivos (parches .TRYSTORE), social,
                              tutoriales, noticias, settings
   Services/                  API client, license, player, feed, patches,
-                             prefs, haptics
+                             patch activation, prefs, haptics
+  Sandbox/                   runtime probe, sandbox bridge, loader hand-off,
+                             kernel vector catalog
   Security/                  keychain, anti-debug, jailbreak, integrity,
                              pinning, token verification, decoys
   Resources/                 Info.plist, assets, Pins.json
@@ -65,6 +67,33 @@ upstream throttles aggressively (30 req/min per IP, shared by Worker egress),
 so the worker retries the stats call with exponential backoff; a cold fetch
 takes a few seconds, warm reads are instant.
 
+## Patch pipeline
+
+`AgresivosView` no longer stops at the share sheet. A tap on **Activar** runs:
+
+1. `PatchService` downloads `/api/v2/patch/<id>` with the HMAC envelope and
+   rejects any body whose SHA-256 differs from the feed.
+2. `PatchPackage.inspect` checks the `3105PATCH\0` magic, the binary plist and
+   `schemaVersion >= 2`.
+3. `RuntimeEnvironment.probe` measures the actual host: OS version, jailbreak
+   artefacts, `/var/jb`, loader schemes and a real write outside the container.
+4. `PatchActivationStore` delivers the verified file:
+   - sandbox extended and loader container reachable → copy into
+     `Documents/Inbox` and open `trystore://import?path=…`;
+   - no sandbox → present the share sheet with the verified file.
+
+Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
+instead of inheriting the old state. The UI shows `VERIFICADO`, `INSTALADO`,
+`ENTREGADO` or the exact failure. It never claims the loader applied a package;
+that confirmation belongs to TryStore.
+
+`SettingsView` exposes the same probe as the **Entorno** card, plus the vector
+catalog: sandbox extension, loader hand-off, external dylib
+(`Documents/Vectors`, must export `nexium_vector_ready`) and the iOS 27 kernel
+row. No public iOS 27 kernel primitive ships in this build; the row states that
+plainly instead of inventing an exploit. A companion vector can be dropped in
+without a code change.
+
 ## Protection stack
 
 | Layer | Where | What it stops |
@@ -87,6 +116,12 @@ Nothing here is a wall. It moves the cost of cracking from "change one boolean"
 to "reimplement Ed25519 verification, defeat pinning, patch the text hash and
 ship a re-signed IPA" — and the edge still refuses to mint a token for a device
 it did not bind.
+
+Jailbreak, loader and sandbox signals raise the verdict to **suspicious** but are
+capped below the blocking threshold. A loader is the delivery environment for
+patches, so treating its presence as hostile would lock out the devices the
+pipeline exists for. Binary drift, decrypted text, clock rollback and debugger
+signals still drive the score into **hostile** and refuse activation.
 
 ## Keys
 
@@ -142,8 +177,10 @@ xcodebuild test -project Nexium.xcodeproj -scheme Nexium \
 ```
 
 `LicenseVerifierTests` covers a real token fixture signed by the release key,
-tampering, device mismatch, base64url, HKDF/HMAC and rank mapping. `SmokeUITests`
-walks the activation gate.
+tampering, device mismatch, base64url, HKDF/HMAC and rank mapping.
+`PatchActivationTests` covers package magic, schema rejection, truncation, the
+activation state round-trip and hash-bound slots. `SmokeUITests` walks the
+activation gate.
 
 ## Server
 
@@ -163,5 +200,8 @@ to `RequestSigner`, `CryptoBox` or the pepper.
   `cryptid == 1`; sealing targets direct, ad-hoc and enterprise builds.
 - KV is eventually consistent; strict one-device-at-a-time activation needs a
   Durable Object.
+- No public iOS 27 kernel vector exists at this build date, so the app does not
+  ship one. Patch delivery works through a loader hand-off or the share sheet;
+  the Entorno card reports which path the device actually supports.
 - `NexiumAPIBase` in `Info.plist` expands to an empty string unless the build
   setting is set; that is the intended fallback.

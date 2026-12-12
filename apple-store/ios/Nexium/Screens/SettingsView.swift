@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var regionDraft = ""
     @State private var confirmingRelease = false
     @State private var storage = "—"
+    @State private var environment: RuntimeEnvironment?
+    @State private var vectors: [VectorReport] = []
 
     var body: some View {
         ScreenScroll(topPadding: 14) {
@@ -21,6 +23,7 @@ struct SettingsView: View {
             licenseCard
             licenseActions
             diagnostics
+            environmentCard
             accountCard
             preferences
             dataCard
@@ -31,6 +34,11 @@ struct SettingsView: View {
             uidDraft = prefs.uid
             regionDraft = prefs.region
             storage = prefs.storageFootprint()
+            if environment == nil {
+                let probe = RuntimeEnvironment.probe()
+                environment = probe
+                vectors = KernelVectorCatalog.reports(for: probe)
+            }
         }
         .confirmationDialog(
             "¿Liberar la key de este dispositivo?",
@@ -155,6 +163,60 @@ struct SettingsView: View {
                 )
             }
         }
+    }
+
+    // MARK: - Runtime environment
+
+    private var environmentCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HUDHead(title: "Entorno", meta: environment?.installer.rawValue ?? "—")
+
+            if let environment {
+                VStack(spacing: 8) {
+                    KeyRow(label: "Sistema", value: environment.osVersion, mono: true)
+                    KeyRow(
+                        label: "Sandbox",
+                        value: environment.sandboxLabel,
+                        valueColor: environment.sandboxWritable ? Theme.success : Theme.textMuted
+                    )
+                    KeyRow(label: "Carga", value: environment.loaderLabel, mono: true)
+                }
+
+                DividerLine()
+
+                VStack(spacing: 9) {
+                    ForEach(vectors) { report in
+                        HStack(spacing: 9) {
+                            Circle()
+                                .fill(report.isReady ? Theme.success : Theme.textFaint)
+                                .frame(width: 4, height: 4)
+                                .shadow(color: (report.isReady ? Theme.success : .clear).opacity(0.7), radius: 3)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(report.title)
+                                    .font(Theme.body(11, weight: .medium))
+                                    .foregroundStyle(Theme.text)
+                                Text(report.label)
+                                    .font(Theme.mono(9, weight: .regular))
+                                    .foregroundStyle(Theme.textFaint)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                            Spacer(minLength: 6)
+                            Text(report.isReady ? "LISTO" : "NO")
+                                .font(Theme.body(8, weight: .heavy))
+                                .tracking(1)
+                                .foregroundStyle(report.isReady ? Theme.success : Theme.textFaint)
+                        }
+                    }
+                }
+
+                Text(environment.note)
+                    .font(Theme.body(10))
+                    .foregroundStyle(Theme.textFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .hudPanel()
     }
 
     private func diagCell(label: String, value: String, live: Bool) -> some View {

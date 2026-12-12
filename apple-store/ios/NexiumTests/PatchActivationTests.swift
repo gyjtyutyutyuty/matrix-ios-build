@@ -1,0 +1,130 @@
+import XCTest
+@testable import Nexium
+
+final class PatchActivationTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nexium-patch-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        if let folder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    func testValidPackageParses() throws {
+        let url = try writePackage(schema: 2)
+        let package = try PatchPackage.inspect(url)
+        XCTAssertEqual(package.schema, 2)
+        XCTAssertEqual(package.packageID, "668D6990-D407-439F-8846-2AC6E03498BA")
+        XCTAssertFalse(package.encrypted)
+        XCTAssertGreaterThan(package.byteCount, 16)
+    }
+
+    func testWrongMagicIsRejected() throws {
+        let url = try writePackage(schema: 2, magic: "NEXIUM\0\0\0")
+        XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
+            guard let packageError = error as? PatchPackageError, case .magic = packageError else {
+                return XCTFail("expected magic error, got \(error)")
+            }
+        }
+    }
+
+    func testOldSchemaIsRejected() throws {
+        let url = try writePackage(schema: 1)
+        XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
+            guard let packageError = error as? PatchPackageError,
+                  case .schema(let value) = packageError else {
+                return XCTFail("expected schema error, got \(error)")
+            }
+            XCTAssertEqual(value, 1)
+        }
+    }
+
+    func testTruncatedFileIsRejected() throws {
+        let url = folder.appendingPathComponent("short.TRYSTORE")
+        try Data("3105".utf8).write(to: url)
+        XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
+            guard let packageError = error as? PatchPackageError, case .truncated = packageError else {
+                return XCTFail("expected truncated error, got \(error)")
+            }
+        }
+    }
+
+    func testActivationStateRoundTrip() {
+        let cases: [PatchActivationState] = [
+            .idle,
+            .verified,
+            .installed("/tmp/a.TRYSTORE"),
+            .delivered("/tmp/b.TRYSTORE"),
+            .failed("Cabecera dañada"),
+        ]
+        for state in cases {
+            XCTAssertEqual(PatchActivationState(encoded: state.encoded), state)
+        }
+    }
+
+    func testSlotIsBoundToHash() {
+        XCTAssertEqual(PatchActivationStore.slot(fixture), "fixture#aaaaaaaaaaaa")
+
+        let rotated = AimPatch(
+            id: fixture.id,
+            name: fixture.name,
+            project: fixture.project,
+            subtitle: fixture.subtitle,
+            detail: fixture.detail,
+            group: fixture.group,
+            badge: fixture.badge,
+            file: fixture.file,
+            size: fixture.size,
+            sha256: String(repeating: "b", count: 64),
+            packageID: fixture.packageID,
+            target: fixture.target,
+            bundle: fixture.bundle,
+            version: fixture.version,
+            order: fixture.order
+        )
+        XCTAssertNotEqual(PatchActivationStore.slot(fixture), PatchActivationStore.slot(rotated))
+    }
+
+    // MARK: - Fixtures
+
+    private func writePackage(schema: Int, magic: String = "3105PATCH\u{0}") throws -> URL {
+        let plist: [String: Any] = [
+            "schemaVersion": schema,
+            "packageID": "668D6990-D407-439F-8846-2AC6E03498BA",
+            "isPasswordProtected": false,
+        ]
+        let body = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+        var data = Data(magic.utf8)
+        data.append(body)
+
+        let url = folder.appendingPathComponent("fixture.TRYSTORE")
+        try data.write(to: url)
+        return url
+    }
+
+    private var fixture: AimPatch {
+        AimPatch(
+            id: "fixture",
+            name: "FIXTURE",
+            project: "FIXTURE",
+            subtitle: "",
+            detail: "",
+            group: "loadout",
+            badge: "LOADOUT",
+            file: "fixture.TRYSTORE",
+            size: 48213,
+            sha256: String(repeating: "a", count: 64),
+            packageID: "00000000-0000-0000-0000-000000000000",
+            target: "Free Fire MAX",
+            bundle: "com.dts.freefiremax",
+            version: "2026-10-30T01:04:54.592Z",
+            order: 1
+        )
+    }
+}

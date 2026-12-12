@@ -28,6 +28,9 @@
         <string>sileo</string>
         <string>zbra</string>
         <string>filza</string>
+        <string>trystore</string>
+        <string>trollstore</string>
+        <string>apple-magnifier</string>
     </array>
     <key>UIApplicationSceneManifest</key>
     <dict>

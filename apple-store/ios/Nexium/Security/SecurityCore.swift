@@ -67,27 +67,28 @@ enum SecurityCore {
     static func evaluate() -> ThreatReport {
         PrologueGuard.capture()
 
-        var signals: [ThreatSignal] = []
+        var tamper: [ThreatSignal] = []
+        var environmentSignals: [ThreatSignal] = []
 
         if ClockGuard.observe() {
-            signals.append(ThreatSignal(code: "clock.rollback", weight: 35,
-                                        detail: "device clock moved backwards"))
+            tamper.append(ThreatSignal(code: "clock.rollback", weight: 35,
+                                       detail: "device clock moved backwards"))
         }
 
         for signal in AntiDebug.signals() {
-            signals.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
+            tamper.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
         }
         for signal in JailbreakDetector.signals() {
-            signals.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
+            environmentSignals.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
         }
         if JailbreakDetector.fridaDaemonListening() {
-            signals.append(ThreatSignal(code: "jb.frida.port", weight: 60, detail: "frida agent port open"))
+            environmentSignals.append(ThreatSignal(code: "jb.frida.port", weight: 60, detail: "frida agent port open"))
         }
 
         let integrity = IntegrityGuard.verify()
         if !integrity.valid {
-            signals.append(ThreatSignal(code: "integrity", weight: 65,
-                                        detail: integrity.failures.joined(separator: "; ")))
+            tamper.append(ThreatSignal(code: "integrity", weight: 65,
+                                       detail: integrity.failures.joined(separator: "; ")))
         }
 
         var cryptidNote: UInt32?
@@ -95,8 +96,8 @@ enum SecurityCore {
             cryptidNote = cryptid
             #if !targetEnvironment(simulator)
             if cryptid == 0 {
-                signals.append(ThreatSignal(code: "binary.decrypted", weight: 30,
-                                            detail: "cryptid 0 on device build"))
+                tamper.append(ThreatSignal(code: "binary.decrypted", weight: 30,
+                                           detail: "cryptid 0 on device build"))
             }
             #endif
         }
@@ -109,10 +110,15 @@ enum SecurityCore {
         case .noTrust: pinningNote = "not-trusted"
         }
 
-        let total = signals.reduce(0) { $0 + $1.weight }
+        // A loader or jailbreak is the delivery environment for patches, not
+        // tampering by itself. Environment signals can raise the score into
+        // "suspicious" but never block activation; binary drift still does.
+        let environmentWeight = min(environmentSignals.reduce(0) { $0 + $1.weight }, 34)
+        let total = tamper.reduce(0) { $0 + $1.weight } + environmentWeight
+
         return ThreatReport(
             score: min(total, 200),
-            signals: signals,
+            signals: tamper + environmentSignals,
             integrity: integrity,
             pinning: pinningNote,
             cryptid: cryptidNote,
