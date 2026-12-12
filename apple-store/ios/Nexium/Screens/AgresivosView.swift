@@ -119,12 +119,19 @@ struct AgresivosView: View {
                 Spacer(minLength: 8)
                 Pill(
                     text: env.installer.rawValue.uppercased(),
-                    tint: env.sandboxWritable ? Theme.success : Theme.ice
+                    tint: (env.sandboxWritable || env.escape.isAvailable) ? Theme.success : Theme.ice
                 )
             }
             HStack(spacing: 10) {
                 microCell(label: "iOS", value: env.osVersion)
                 microCell(label: "Carga", value: env.loaderLabel)
+            }
+            HStack(spacing: 10) {
+                microCell(label: "Ruta", value: env.escapeLabel)
+                microCell(
+                    label: "Sandbox",
+                    value: env.sandboxWritable ? "abierto" : (env.escape.isAvailable ? "hotd0g" : "cerrado")
+                )
             }
             Text(env.note)
                 .font(Theme.body(10))
@@ -303,20 +310,21 @@ struct AgresivosView: View {
 
                 let env = environment ?? RuntimeEnvironment.probe()
                 environment = env
-                let outcome = PatchActivationStore.activate(patch, packageURL: url, environment: env)
+                let outcome = await PatchActivationStore.activate(patch, packageURL: url, environment: env)
                 activation[PatchActivationStore.slot(patch)] = PatchActivationStore.state(for: outcome)
                 PatchActivationStore.save(activation)
 
                 switch outcome {
-                case .share(let shared):
+                case .share(let shared, let note):
                     share = SharePayload(url: shared)
-                    state.show(Toast(text: "\(patch.name) verificado. Elige TryStore para importarlo.", kind: .info))
+                    let hint = note.map { " \($0)" } ?? ""
+                    state.show(Toast(text: "\(patch.name) verificado.\(hint) Elige TryStore para importarlo.", kind: .info))
                 case .installed:
                     Haptics.success()
                     state.show(Toast(text: "\(patch.name) instalado en el contenedor del cargador.", kind: .success))
                 case .delivered:
                     Haptics.success()
-                    state.show(Toast(text: "\(patch.name) entregado a TryStore.", kind: .success))
+                    state.show(Toast(text: "\(patch.name) entregado al cargador.", kind: .success))
                 case .failed(let message):
                     patchError = message
                     Haptics.error()

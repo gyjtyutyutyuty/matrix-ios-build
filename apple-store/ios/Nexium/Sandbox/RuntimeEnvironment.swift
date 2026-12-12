@@ -23,11 +23,17 @@ struct RuntimeEnvironment {
     let sandboxWritable: Bool
     let loaderScheme: String?
     let note: String
+    var escape: EscapeCapability = .none
 
     var isIOS27OrNewer: Bool { major >= 27 }
 
     var sandboxLabel: String {
         sandboxWritable ? "Escritura extendida" : "Contenedor cerrado"
+    }
+
+    /// The sandbox route Nexium can actually use, independent of kernel.
+    var escapeLabel: String {
+        escape.isAvailable ? escape.label : "sin ruta"
     }
 
     var loaderLabel: String {
@@ -69,11 +75,17 @@ struct RuntimeEnvironment {
         }
 
         let major = version.majorVersion
+        let escape = EscapeCapability.forVersion(
+            major: major,
+            minor: version.minorVersion,
+            patch: version.patchVersion
+        )
+
         let note: String
-        if major >= 27 {
-            note = "iOS \(version.majorVersion): sin vector de kernel público. La entrega usa el cargador instalado o el Share Sheet."
-        } else if sandboxWritable {
+        if sandboxWritable {
             note = "Sandbox extendido activo: el parche se copia al contenedor del cargador."
+        } else if escape.isAvailable {
+            note = "Ruta \(escape.label): el parche se escribe en el contenedor alcanzado y se confirma por SHA-256."
         } else if loaderScheme != nil {
             note = "Cargador detectado: el paquete se entrega por URL y se confirma en la app destino."
         } else {
@@ -89,7 +101,8 @@ struct RuntimeEnvironment {
             rootless: rootless,
             sandboxWritable: sandboxWritable,
             loaderScheme: loaderScheme,
-            note: note
+            note: note,
+            escape: escape
         )
     }
 }

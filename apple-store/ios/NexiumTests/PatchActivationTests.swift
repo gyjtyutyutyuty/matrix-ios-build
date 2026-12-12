@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 @testable import Nexium
 
 final class PatchActivationTests: XCTestCase {
@@ -72,24 +73,35 @@ final class PatchActivationTests: XCTestCase {
     }
 
     @MainActor
-    func testNonTryStoreFileIsRefused() throws {
+    func testNonTryStoreFileIsRefused() async throws {
         let url = folder.appendingPathComponent("head.zip")
         try Data([0x00]).write(to: url)
 
-        let outcome = PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
+        let outcome = await PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
         guard case .failed = outcome else {
             return XCTFail("expected the extension guard to refuse")
         }
     }
 
     @MainActor
-    func testVerifiedPackageFallsBackToShareSheetOnStock() throws {
+    func testVerifiedPackageFallsBackToShareSheetOnStock() async throws {
         let url = try writePackage(schema: 2)
-        let outcome = PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
-        guard case .share(let shared) = outcome else {
+        let patch = makeFixture(hash: digest(of: url))
+        let outcome = await PatchActivationStore.activate(patch, packageURL: url, environment: stockEnvironment)
+        guard case .share(let shared, _) = outcome else {
             return XCTFail("expected a share-sheet fallback")
         }
         XCTAssertEqual(shared, url)
+    }
+
+    @MainActor
+    func testHashMismatchIsRefused() async throws {
+        let url = try writePackage(schema: 2)
+        let outcome = await PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
+        guard case .failed(let message) = outcome else {
+            return XCTFail("expected the digest guard to refuse")
+        }
+        XCTAssertTrue(message.contains("SHA-256"))
     }
 
     func testActivationStateRoundTrip() {
@@ -167,6 +179,15 @@ final class PatchActivationTests: XCTestCase {
     }
 
     private var fixture: AimPatch {
+        makeFixture(hash: String(repeating: "a", count: 64))
+    }
+
+    private func digest(of url: URL) -> String {
+        let data = (try? Data(contentsOf: url)) ?? Data()
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func makeFixture(hash: String) -> AimPatch {
         AimPatch(
             id: "fixture",
             name: "FIXTURE",
@@ -177,7 +198,7 @@ final class PatchActivationTests: XCTestCase {
             badge: "LOADOUT",
             file: "fixture.TRYSTORE",
             size: 48213,
-            sha256: String(repeating: "a", count: 64),
+            sha256: hash,
             packageID: "00000000-0000-0000-0000-000000000000",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",

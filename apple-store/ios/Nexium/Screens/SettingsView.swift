@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var storage = "—"
     @State private var environment: RuntimeEnvironment?
     @State private var vectors: [VectorReport] = []
+    @State private var escapeProbe: String?
+    @State private var probingEscape = false
 
     var body: some View {
         ScreenScroll(topPadding: 14) {
@@ -180,7 +182,15 @@ struct SettingsView: View {
                         valueColor: environment.sandboxWritable ? Theme.success : Theme.textMuted
                     )
                     KeyRow(label: "Carga", value: environment.loaderLabel, mono: true)
+                    KeyRow(
+                        label: "Escape",
+                        value: environment.escapeLabel,
+                        mono: true,
+                        valueColor: environment.escape.isAvailable ? Theme.ice : Theme.textMuted
+                    )
                 }
+
+                escapeProbeRow(environment)
 
                 DividerLine()
 
@@ -217,6 +227,43 @@ struct SettingsView: View {
             }
         }
         .hudPanel()
+    }
+
+    private func escapeProbeRow(_ environment: RuntimeEnvironment) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GhostButton(
+                title: probingEscape ? "Probando ruta…" : "Probar escape",
+                systemImage: "bolt.horizontal.circle"
+            ) {
+                runEscapeProbe()
+            }
+            .disabled(probingEscape)
+
+            if let escapeProbe {
+                Text(escapeProbe)
+                    .font(Theme.mono(9, weight: .regular))
+                    .foregroundStyle(Theme.textFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if environment.escape.isAvailable {
+                Text("hotd0g abre el contenedor vía VoiceShortcuts; la prueba pide un token de escritura y lo reporta.")
+                    .font(Theme.body(10))
+                    .foregroundStyle(Theme.textFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func runEscapeProbe() {
+        guard !probingEscape else { return }
+        probingEscape = true
+        escapeProbe = nil
+        Task.detached(priority: .userInitiated) {
+            let probe = Hotd0gEscape.probe()
+            await MainActor.run {
+                escapeProbe = probe.detail
+                probingEscape = false
+            }
+        }
     }
 
     private func diagCell(label: String, value: String, live: Bool) -> some View {

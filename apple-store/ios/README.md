@@ -78,22 +78,54 @@ takes a few seconds, warm reads are instant.
    are schema 1) and a non-empty `encryptedPayload`.
 3. `RuntimeEnvironment.probe` measures the actual host: OS version, jailbreak
    artefacts, `/var/jb`, loader schemes and a real write outside the container.
+   It also records the sandbox route for this OS: `hotd0g` on iOS 15.0 – 27.3,
+   `none` outside that range.
 4. `PatchActivationStore` delivers the verified file:
-   - sandbox extended and loader container reachable → copy into
+   - jailbreak or loader already granting write access → copy into
      `Documents/Inbox` and open `trystore://import?path=…`;
-   - no sandbox → present the share sheet with the verified file.
+   - stock iOS 15 – 27.3 → `Hotd0gDelivery` grants the container through
+     VoiceShortcuts and writes the package into the first reachable inbox
+     (TryStore `Documents/Inbox`, then `/var/mobile/Documents/TryStore`, then
+     Free Fire MAX `Documents/TryStore`), re-reads it and compares SHA-256;
+   - every write refused → present the share sheet with the verified file.
 
 Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
 instead of inheriting the old state. The UI shows `VERIFICADO`, `INSTALADO`,
 `ENTREGADO` or the exact failure. It never claims the loader applied a package;
 that confirmation belongs to TryStore.
 
-`SettingsView` exposes the same probe as the **Entorno** card, plus the vector
-catalog: sandbox extension, loader hand-off, external dylib
-(`Documents/Vectors`, must export `nexium_vector_ready`) and the iOS 27 kernel
-row. No public iOS 27 kernel primitive ships in this build; the row states that
-plainly instead of inventing an exploit. A companion vector can be dropped in
-without a code change.
+`SettingsView` exposes the same probe as the **Entorno** card, plus a **Probar
+escape** button that connects to VoiceShortcuts and asks for a write token on
+`/private/var/mobile/Containers`, and the vector catalog: sandbox extension,
+loader hand-off, hotd0g, external dylib (`Documents/Vectors`, must export
+`nexium_vector_ready`) and the iOS 27 kernel row. No public iOS 27 kernel
+primitive ships in this build; the row states that plainly instead of inventing
+an exploit. The sandbox route is a public userspace escape, not a kernel bug.
+
+### Sandbox escape (hotd0g)
+
+`Nexium/Sandbox/hotd0g/` vendors the public hotd0g shim (Simon Münch,
+GPL-3.0). It resolves a bookmark through `com.apple.siri.VoiceShortcuts.xpc`
+without the access check its sibling methods have, then consumes the returned
+sandbox extension. `Hotd0gEscape` runs the route ladder — plain bookmark,
+LocalStorage `fid=`, PhotosFileProvider traversal — and stops at the first one
+that yields write access. `AppContainerLocator` then walks
+`Containers/Data/Application` and matches Free Fire MAX by
+`MCMMetadataIdentifier`, never by directory order.
+
+Requirements and limits:
+
+| Item | Detail |
+|---|---|
+| OS range | iOS 15.0 – 27.3 (upstream tested through 27.3 RC) |
+| Entitlements | none required; the Siri capability changes nothing |
+| Carrier | needed on iOS 18/27 for the Photos route; iCloud Drive supplies it, otherwise the plain/fid routes are tried first |
+| Reach | `/private/var/mobile/{Containers,Media,Library,Documents}` only |
+| Not reachable | app bundles, system groups, `/private/var/db`, root-owned files |
+| Persistence | one process, one launch; nothing is installed system-wide |
+
+The shim is GPL-3.0. Keep its header and `LICENSE` intact when redistributing,
+and treat the app that links it as GPL-3.0 for that build.
 
 ## Protection stack
 
@@ -202,7 +234,8 @@ to `RequestSigner`, `CryptoBox` or the pepper.
 - KV is eventually consistent; strict one-device-at-a-time activation needs a
   Durable Object.
 - No public iOS 27 kernel vector exists at this build date, so the app does not
-  ship one. Patch delivery works through a loader hand-off or the share sheet;
-  the Entorno card reports which path the device actually supports.
+  ship one. Delivery uses the hotd0g sandbox escape (iOS 15 – 27.3), a loader
+  hand-off or the share sheet; the Entorno card reports which path the device
+  actually supports.
 - `NexiumAPIBase` in `Info.plist` expands to an empty string unless the build
   setting is set; that is the intended fallback.

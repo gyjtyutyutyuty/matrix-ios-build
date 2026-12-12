@@ -42,6 +42,9 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: NO
         DEAD_CODE_STRIPPING: YES
         ENABLE_BITCODE: NO
+        SWIFT_OBJC_BRIDGING_HEADER: Nexium/Nexium-Bridging-Header.h
+        CLANG_ENABLE_OBJC_ARC: YES
+        OTHER_LDFLAGS: "$(inherited) -framework FileProvider"
       configs:
         Release:
           SWIFT_OPTIMIZATION_LEVEL: "-Osize"

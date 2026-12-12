@@ -1,6 +1,20 @@
 import Foundation
+import CryptoKit
 import SwiftUI
 import UIKit
+
+/// SHA-256 check against the catalogue. The worker already serves only known
+/// bytes; this catches a truncated download or a swapped file between the
+/// HTTP layer and the loader.
+enum PatchDigest {
+    static func matches(_ url: URL, expected: String) -> Bool {
+        let wanted = expected.lowercased()
+        guard wanted.count == 64 else { return false }
+        guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]) else { return false }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        return digest == wanted
+    }
+}
 
 /// Structural checks for a `.TRYSTORE` container.
 ///
@@ -131,7 +145,7 @@ enum PatchActivationState: Equatable {
 /// confirm the loader applied it, so it never shows "ACTIVO" on its own.
 enum PatchActivationStore {
     enum Outcome {
-        case share(URL)
+        case share(URL, String?)
         case installed(URL)
         case delivered(URL)
         case failed(String)
@@ -154,14 +168,14 @@ enum PatchActivationStore {
         UserDefaults.standard.set(states.mapValues(\.encoded), forKey: storageKey)
     }
 
-    /// Verifies structure, then either installs into a reachable loader
-    /// container or hands the file back for the share sheet.
+    /// Verifies structure and hash, then either installs into a reachable
+    /// loader container or hands the file back for the share sheet.
     @MainActor
     static func activate(
         _ patch: AimPatch,
         packageURL: URL,
         environment: RuntimeEnvironment
-    ) -> Outcome {
+    ) async -> Outcome {
         guard packageURL.pathExtension.uppercased() == "TRYSTORE" else {
             return .failed("El archivo no es un paquete .TRYSTORE.")
         }
@@ -173,8 +187,12 @@ enum PatchActivationStore {
             return .failed(message)
         }
 
-        // A verified package still reaches the user when the container copy is
-        // refused: the share sheet is the fallback, not an error.
+        guard PatchDigest.matches(packageURL, expected: patch.sha256) else {
+            return .failed("El SHA-256 no coincide con el catálogo.")
+        }
+
+        // A jailbreak or a loader that already granted the process write
+        // access needs no escape: copy straight into the loader container.
         if environment.sandboxWritable,
            let container = SandboxBridge.loaderContainer(),
            SandboxBridge.extend(container.path),
@@ -186,7 +204,31 @@ enum PatchActivationStore {
             return .installed(installed)
         }
 
-        return .share(packageURL)
+        // iOS 15 – 27.3 without a jailbreak: hotd0g resolves the container
+        // bookmark through VoiceShortcuts and writes the package himself.
+        var escapeNote: String?
+        if environment.escape.isAvailable {
+            let bundle = patch.bundle
+            let delivered = await Task.detached(priority: .userInitiated) {
+                Hotd0gDelivery.deliver(package: packageURL, bundles: [bundle])
+            }.value
+
+            switch delivered {
+            case .success(let delivery):
+                // The file is in a loader inbox. Whether TryStore applies it
+                // is TryStore's step, so the state stays "entregado".
+                _ = LoaderBridge.handoffScheme().map {
+                    LoaderBridge.openImport(file: delivery.url, scheme: $0)
+                }
+                return .delivered(delivery.url)
+            case .failure(let error):
+                escapeNote = error.errorDescription
+            }
+        }
+
+        // A verified package still reaches the user when every write is
+        // refused: the share sheet is the fallback, not an error.
+        return .share(packageURL, escapeNote)
     }
 
     static func state(for outcome: Outcome) -> PatchActivationState {
@@ -196,8 +238,7 @@ enum PatchActivationStore {
         case .delivered(let url): return .delivered(url.path)
         case .failed(let message): return .failed(message)
         }
-    }
-}
+    }}
 
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
