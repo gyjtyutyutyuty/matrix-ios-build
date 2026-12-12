@@ -9,7 +9,7 @@ import Security
 /// live endpoint at build time and the file is sealed by the integrity
 /// manifest alongside every other resource.
 final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
-    static let shared = PinnedSessionDelegate()
+    static let shared = PinnedSessionDelegate(pins: .load())
 
     enum Verdict {
         case pinned
