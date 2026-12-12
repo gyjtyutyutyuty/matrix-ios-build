@@ -73,8 +73,9 @@ takes a few seconds, warm reads are instant.
 
 1. `PatchService` downloads `/api/v2/patch/<id>` with the HMAC envelope and
    rejects any body whose SHA-256 differs from the feed.
-2. `PatchPackage.inspect` checks the `3105PATCH\0` magic, the binary plist and
-   `schemaVersion >= 2`.
+2. `PatchPackage.inspect` checks the `3105PATCH\0` magic, the binary plist,
+   `schemaVersion >= 1` (the core packages are schema 2, the two 3105 variants
+   are schema 1) and a non-empty `encryptedPayload`.
 3. `RuntimeEnvironment.probe` measures the actual host: OS version, jailbreak
    artefacts, `/var/jb`, loader schemes and a real write outside the container.
 4. `PatchActivationStore` delivers the verified file:

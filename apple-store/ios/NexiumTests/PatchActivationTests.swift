@@ -23,6 +23,7 @@ final class PatchActivationTests: XCTestCase {
         XCTAssertEqual(package.packageID, "668D6990-D407-439F-8846-2AC6E03498BA")
         XCTAssertFalse(package.encrypted)
         XCTAssertGreaterThan(package.byteCount, 16)
+        XCTAssertEqual(package.payloadBytes, 3)
     }
 
     func testWrongMagicIsRejected() throws {
@@ -34,14 +35,29 @@ final class PatchActivationTests: XCTestCase {
         }
     }
 
-    func testOldSchemaIsRejected() throws {
+    func testSchemaOneIsAccepted() throws {
         let url = try writePackage(schema: 1)
+        let package = try PatchPackage.inspect(url)
+        XCTAssertEqual(package.schema, 1)
+    }
+
+    func testUnknownSchemaIsRejected() throws {
+        let url = try writePackage(schema: 0)
         XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
             guard let packageError = error as? PatchPackageError,
                   case .schema(let value) = packageError else {
                 return XCTFail("expected schema error, got \(error)")
             }
-            XCTAssertEqual(value, 1)
+            XCTAssertEqual(value, 0)
+        }
+    }
+
+    func testEmptyPayloadIsRejected() throws {
+        let url = try writePackage(schema: 2, payload: nil)
+        XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
+            guard let packageError = error as? PatchPackageError, case .payload = packageError else {
+                return XCTFail("expected payload error, got \(error)")
+            }
         }
     }
 
@@ -93,12 +109,19 @@ final class PatchActivationTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private func writePackage(schema: Int, magic: String = "3105PATCH\u{0}") throws -> URL {
-        let plist: [String: Any] = [
+    private func writePackage(
+        schema: Int,
+        magic: String = "3105PATCH\u{0}",
+        payload: Data? = Data([0x00, 0x01, 0x02])
+    ) throws -> URL {
+        var plist: [String: Any] = [
             "schemaVersion": schema,
             "packageID": "668D6990-D407-439F-8846-2AC6E03498BA",
             "isPasswordProtected": false,
         ]
+        if let payload {
+            plist["encryptedPayload"] = payload
+        }
         let body = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
         var data = Data(magic.utf8)
         data.append(body)

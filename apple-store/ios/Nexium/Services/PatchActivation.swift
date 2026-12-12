@@ -12,6 +12,7 @@ struct PatchPackage {
     let packageID: String
     let encrypted: Bool
     let byteCount: Int
+    let payloadBytes: Int
 
     static func inspect(_ url: URL) throws -> PatchPackage {
         let data = try Data(contentsOf: url, options: [.mappedIfSafe])
@@ -28,14 +29,21 @@ struct PatchPackage {
             throw PatchPackageError.plist
         }
 
+        // Head/neck/drag/pecho ship schema 2; the 3105 variants still ship
+        // schema 1. Both are valid 3105 containers.
         let schema = dictionary["schemaVersion"] as? Int ?? 0
-        guard schema >= 2 else { throw PatchPackageError.schema(schema) }
+        guard schema >= 1 else { throw PatchPackageError.schema(schema) }
+
+        guard let payload = dictionary["encryptedPayload"] as? Data, !payload.isEmpty else {
+            throw PatchPackageError.payload
+        }
 
         return PatchPackage(
             schema: schema,
             packageID: dictionary["packageID"] as? String ?? "—",
             encrypted: dictionary["isPasswordProtected"] as? Bool ?? false,
-            byteCount: data.count
+            byteCount: data.count,
+            payloadBytes: payload.count
         )
     }
 }
@@ -45,6 +53,7 @@ enum PatchPackageError: LocalizedError {
     case magic
     case plist
     case schema(Int)
+    case payload
 
     var errorDescription: String? {
         switch self {
@@ -52,6 +61,7 @@ enum PatchPackageError: LocalizedError {
         case .magic: return "No es un paquete 3105."
         case .plist: return "Cabecera del paquete dañada."
         case .schema(let value): return "Esquema \(value) no soportado."
+        case .payload: return "El paquete no contiene carga."
         }
     }
 }
