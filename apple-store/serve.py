@@ -12,6 +12,7 @@ import datetime as dt
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -385,9 +386,20 @@ class Handler(SimpleHTTPRequestHandler):
         self._send(status, json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json")
 
 
+class PreviewServer(ThreadingHTTPServer):
+    """Browsers abort video and model streams all the time. That is not an error
+    worth a traceback on every seek, so drop only the connection-level ones."""
+
+    def handle_error(self, request, client_address) -> None:
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def main() -> None:
     port = int(os.environ.get("PORT", "8766"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server = PreviewServer(("0.0.0.0", port), Handler)
     print(f"preview on http://0.0.0.0:{port}/apple-store/index.html")
     server.serve_forever()
 
