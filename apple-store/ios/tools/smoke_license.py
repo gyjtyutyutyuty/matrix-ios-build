@@ -101,6 +101,44 @@ def call(base: str, method: str, path: str, body: dict | None, key: str, signed:
         return status, {"raw": payload[:60].decode(errors="replace")}, headers
 
 
+def fetch_patch(base: str, patch_id: str, key: str, device: str) -> tuple[int, bytes]:
+    """Signed GET for a binary package, no JSON envelope to unwrap."""
+    path = f"/api/v2/patch/{patch_id}"
+    request = urllib.request.Request(base + path, method="GET")
+    request.add_header("User-Agent", USER_AGENT)
+    request.add_header("Accept", "application/json")
+    for field, value in sign("GET", path, b"", key, device).items():
+        request.add_header(field, value)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+def check_patches(base: str, key: str, device: str) -> None:
+    catalog_path = ROOT.parent / "patches" / "aim" / "catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    patches = catalog.get("patches") or []
+    check("patch catalogue present", bool(patches))
+
+    status, _ = fetch_patch(base, patches[0]["id"], key, device)
+    if status == 404:
+        # The local reference server has no patch route; it is only served by
+        # the worker out of KV.
+        print("   patches not served by this server (skipped)")
+        return
+
+    failures = []
+    for patch in patches:
+        status, blob = fetch_patch(base, patch["id"], key, device)
+        local = (catalog_path.parent / patch["file"]).read_bytes()
+        digest = hashlib.sha256(blob).hexdigest()
+        if not (status == 200 and blob == local and digest == patch["sha256"]):
+            failures.append(f"{patch['id']}:{status}:{digest[:12]}")
+    check("patch packages match catalogue", not failures, " ".join(failures))
+
+
 def check(name: str, condition: bool, detail: str = "") -> None:
     print(("PASS " if condition else "FAIL ") + name + (f"  [{detail}]" if detail and not condition else ""))
     if not condition:
@@ -179,7 +217,10 @@ def main(argv: list[str]) -> None:
     status, body, _ = call(base, "GET", "/api/v2/player?uid=2579249340&region=BD", None, DEMO, True, True)
     print("   player status", status, (body.get("message") or "ok")[:60])
 
-    # 9. decoy surface
+    # 9. patch packages (worker only; the local reference server has no route)
+    check_patches(base, DEMO, DEVICE)
+
+    # 10. decoy surface
     status, body, _ = call(base, "GET", "/api/v1/player", None, DEMO, False, False)
     check("decoy player answers", status == 200 and body.get("ok") is True, str(status))
     status, body, _ = call(base, "POST", "/api/v1/license", {"action": "activate", "key": DEMO, "device": DEVICE}, DEMO, False, False)
@@ -195,7 +236,7 @@ def main(argv: list[str]) -> None:
         valid = False
     check("decoy token rejected by pinned key", not valid)
 
-    # 10. release
+    # 11. release
     status, body, _ = call(base, "POST", "/api/v2/license", {"action": "release", "key": DEMO, "device": DEVICE}, DEMO, True, True)
     check("release 200", status == 200 and (body.get("data") or {}).get("state") == "unbound", f"{status} {body}")
 
