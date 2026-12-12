@@ -52,6 +52,10 @@
     </array>
     <key>UIUserInterfaceStyle</key>
     <string>Dark</string>
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <true/>
     <key>UIStatusBarStyle</key>
