@@ -74,4 +74,35 @@ final class EscapeRouteTests: XCTestCase {
         let plan = DeliveryPlan.candidates(tryStoreContainer: "", targetContainer: "")
         XCTAssertEqual(plan, ["/private/var/mobile/Documents/TryStore"])
     }
+
+    // MARK: - Audit
+
+    func testAuditFindsUTF8Record() {
+        let id = "668D6990-D407-439F-8846-2AC6E03498BA"
+        let data = Data(("{\"patch\":\"" + id + "\"}").utf8)
+        XCTAssertTrue(AuditScan.contains(id, in: data))
+    }
+
+    func testAuditFindsUTF16Record() {
+        let id = "668D6990-D407-439F-8846-2AC6E03498BA"
+        let data = AuditScan.utf16BigEndian("installed=" + id)
+        XCTAssertTrue(AuditScan.contains(id, in: data))
+    }
+
+    func testAuditIsCaseInsensitive() {
+        let data = Data("668d6990-d407-439f-8846-2ac6e03498ba".utf8)
+        XCTAssertTrue(AuditScan.contains("668D6990-D407-439F-8846-2AC6E03498BA", in: data))
+    }
+
+    func testAuditIgnoresUnrelatedBytes() {
+        let data = Data("com.dts.freefiremax".utf8)
+        XCTAssertFalse(AuditScan.contains("668D6990-D407-439F-8846-2AC6E03498BA", in: data))
+    }
+
+    func testAuditCandidateFilter() {
+        XCTAssertFalse(AuditScan.isCandidate(name: "head.TRYSTORE", size: 48_213))
+        XCTAssertFalse(AuditScan.isCandidate(name: "shot.png", size: 1_024))
+        XCTAssertFalse(AuditScan.isCandidate(name: "big.plist", size: ActivationAudit.maxBytes + 1))
+        XCTAssertTrue(AuditScan.isCandidate(name: "com.trystore.state.plist", size: 4_096))
+    }
 }

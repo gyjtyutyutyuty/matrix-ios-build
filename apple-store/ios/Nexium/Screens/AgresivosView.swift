@@ -10,6 +10,7 @@ struct AgresivosView: View {
     @State private var activation: [String: PatchActivationState] = [:]
     @State private var environment: RuntimeEnvironment?
     @State private var share: SharePayload?
+    @State private var checkingID: String?
 
     private struct SharePayload: Identifiable {
         let id = UUID()
@@ -230,6 +231,19 @@ struct AgresivosView: View {
                 }
                 .disabled(busyID != nil || !state.license.isActive)
                 .opacity(!state.license.isActive ? 0.45 : 1)
+
+                if activation[PatchActivationStore.slot(patch)]?.canAudit == true {
+                    Button {
+                        verify(patch)
+                    } label: {
+                        actionLabel(
+                            title: checkingID == patch.id ? "Comprobando" : "Comprobar",
+                            systemImage: "checkmark.seal",
+                            tint: Theme.ice
+                        )
+                    }
+                    .disabled(checkingID != nil || busyID != nil)
+                }
             }
         }
         .nxCard(padding: 14)
@@ -238,7 +252,7 @@ struct AgresivosView: View {
     private func activationTint(_ state: PatchActivationState) -> Color {
         switch state {
         case .failed: return Theme.danger
-        case .installed, .delivered: return Theme.success
+        case .installed, .delivered, .active: return Theme.success
         case .verified: return Theme.ice
         case .idle: return Theme.textMuted
         }
@@ -295,6 +309,36 @@ struct AgresivosView: View {
     }
 
     @MainActor
+    /// The loader owns the apply step. This asks it, literally: scan the
+    /// loader container for a record that names this package UUID.
+    private func verify(_ patch: AimPatch) {
+        guard checkingID == nil, busyID == nil else { return }
+        guard
+            let current = activation[PatchActivationStore.slot(patch)],
+            let path = current.evidencePath
+        else {
+            return
+        }
+
+        checkingID = patch.id
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                ActivationAudit.audit(packageID: patch.packageID, deliveredPath: path)
+            }.value
+
+            if case .applied(let evidence) = result.verdict {
+                activation[PatchActivationStore.slot(patch)] = .active(evidence)
+                PatchActivationStore.save(activation)
+                Haptics.success()
+                state.show(Toast(text: "\(patch.name) activo: el cargador registró el paquete.", kind: .success))
+            } else {
+                Haptics.tap()
+                state.show(Toast(text: result.summary, kind: .info))
+            }
+            checkingID = nil
+        }
+    }
+
     private func download(_ patch: AimPatch) {
         guard busyID == nil else { return }
         guard state.license.isActive else {

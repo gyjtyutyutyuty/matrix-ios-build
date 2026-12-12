@@ -91,8 +91,15 @@ takes a few seconds, warm reads are instant.
 
 Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
 instead of inheriting the old state. The UI shows `VERIFICADO`, `INSTALADO`,
-`ENTREGADO` or the exact failure. It never claims the loader applied a package;
-that confirmation belongs to TryStore.
+`ENTREGADO`, `ACTIVO` or the exact failure.
+
+`ACTIVO` is earned, never assumed. The payload is sealed for the loader —
+`wrappedContentKey` is a 60-byte box and the private key is not in the app — so
+**Comprobar** runs `ActivationAudit`: a bounded scan (300 entries, 256 KB per
+file, depth 3) of the TryStore container for a file that names the package
+UUID. Only a hit upgrades the pill to `ACTIVO`. A missing record leaves it at
+`ENTREGADO` with the reason, and a package still sitting in the inbox reports
+that the loader has not taken it yet.
 
 `SettingsView` exposes the same probe as the **Entorno** card, plus a **Probar
 escape** button that connects to VoiceShortcuts and asks for a write token on

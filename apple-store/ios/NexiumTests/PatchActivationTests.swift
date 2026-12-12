@@ -110,6 +110,7 @@ final class PatchActivationTests: XCTestCase {
             .verified,
             .installed("/tmp/a.TRYSTORE"),
             .delivered("/tmp/b.TRYSTORE"),
+            .active("/tmp/c.plist"),
             .failed("Cabecera dañada"),
         ]
         for state in cases {

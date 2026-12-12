@@ -71,6 +71,7 @@ enum Hotd0gEscape {
         let name: String
         let path: String
         let isDirectory: Bool
+        let size: Int
     }
 
     struct Probe {
@@ -244,7 +245,12 @@ enum Hotd0gEscape {
         guard let rows = raw["entries"] as? [[String: Any]] else { return [] }
         return rows.compactMap { row in
             guard let name = row["name"] as? String, let full = row["path"] as? String else { return nil }
-            return Entry(name: name, path: full, isDirectory: row["isDir"] as? Bool ?? false)
+            return Entry(
+                name: name,
+                path: full,
+                isDirectory: row["isDir"] as? Bool ?? false,
+                size: (row["size"] as? NSNumber)?.intValue ?? 0
+            )
         }
     }
 

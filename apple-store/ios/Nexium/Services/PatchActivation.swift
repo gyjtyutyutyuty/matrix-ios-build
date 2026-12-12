@@ -85,6 +85,7 @@ enum PatchActivationState: Equatable {
     case verified
     case installed(String)
     case delivered(String)
+    case active(String)
     case failed(String)
 
     var title: String {
@@ -93,13 +94,14 @@ enum PatchActivationState: Equatable {
         case .verified: return "VERIFICADO"
         case .installed: return "INSTALADO"
         case .delivered: return "ENTREGADO"
+        case .active: return "ACTIVO"
         case .failed: return "ERROR"
         }
     }
 
     var detail: String? {
         switch self {
-        case .installed(let path), .delivered(let path):
+        case .installed(let path), .delivered(let path), .active(let path):
             return (path as NSString).lastPathComponent
         case .failed(let message):
             return message
@@ -110,8 +112,24 @@ enum PatchActivationState: Equatable {
 
     var isReady: Bool {
         switch self {
+        case .installed, .delivered, .active: return true
+        default: return false
+        }
+    }
+
+    /// Only a delivered package can be audited; a verified-but-unwritten one
+    /// has nothing on disk to look for.
+    var canAudit: Bool {
+        switch self {
         case .installed, .delivered: return true
         default: return false
+        }
+    }
+
+    var evidencePath: String? {
+        switch self {
+        case .installed(let path), .delivered(let path), .active(let path): return path
+        default: return nil
         }
     }
 
@@ -121,6 +139,7 @@ enum PatchActivationState: Equatable {
         case .verified: return "verified"
         case .installed(let path): return "installed|\(path)"
         case .delivered(let path): return "delivered|\(path)"
+        case .active(let path): return "active|\(path)"
         case .failed(let message): return "failed|\(message)"
         }
     }
@@ -133,6 +152,7 @@ enum PatchActivationState: Equatable {
         case "verified": self = .verified
         case "installed": self = .installed(tail)
         case "delivered": self = .delivered(tail)
+        case "active": self = .active(tail)
         case "failed": self = .failed(tail)
         default: self = .idle
         }
