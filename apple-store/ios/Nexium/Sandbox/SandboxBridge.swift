@@ -14,6 +14,9 @@ enum SandboxBridge {
     private static let lock = NSLock()
     private static var consumed: [Int64] = []
 
+    /// `RTLD_DEFAULT` from <dlfcn.h>; the macro is not always importable.
+    private static let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+
     // MARK: - Probes
 
     /// A single write outside the container is the only honest test. A path
@@ -35,12 +38,12 @@ enum SandboxBridge {
     /// consumption; the returned handle is retained for the process lifetime.
     @discardableResult
     static func extend(_ path: String, writable: Bool = true) -> Bool {
-        guard let handle = dlopen(nil, RTLD_NOW) else { return false }
-        defer { dlclose(handle) }
-
+        // RTLD_DEFAULT searches every loaded image. sandbox_extension_* lives in
+        // libsystem_sandbox, which is already mapped; opening a handle to the
+        // main executable and closing it is the wrong lifetime to rely on.
         guard
-            let issueSymbol = dlsym(handle, "sandbox_extension_issue_file"),
-            let consumeSymbol = dlsym(handle, "sandbox_extension_consume")
+            let issueSymbol = dlsym(rtldDefault, "sandbox_extension_issue_file"),
+            let consumeSymbol = dlsym(rtldDefault, "sandbox_extension_consume")
         else {
             return false
         }

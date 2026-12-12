@@ -30,7 +30,7 @@ enum LoaderBridge {
         components.scheme = scheme
         components.host = "import"
         components.queryItems = [URLQueryItem(name: "path", value: file.path)]
-        guard let url = components.url else { return false }
+        guard let url = components.url, UIApplication.shared.canOpenURL(url) else { return false }
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
         return true
     }

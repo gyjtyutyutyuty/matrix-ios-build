@@ -96,20 +96,15 @@ enum JailbreakDetector {
     // MARK: - Runtime capability probes
 
     private static func canEscapeSandbox() -> Bool {
-        let probe = S.jbProbe
-        do {
-            try "nexium".write(toFile: probe, atomically: true, encoding: .utf8)
-            try? FileManager.default.removeItem(atPath: probe)
-            return true
-        } catch {
-            return false
-        }
+        // /private/jailbreak.txt is root-owned on every modern layout, so even
+        // a jailbroken app normally fails that write. Probe the one directory
+        // a sandbox-escaped mobile process can actually reach.
+        SandboxBridge.canWriteOutsideContainer()
     }
 
     private static func canFork() -> Bool {
-        guard let handle = dlopen(nil, RTLD_NOW) else { return false }
-        defer { dlclose(handle) }
-        guard let symbol = dlsym(handle, "fork") else { return false }
+        let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+        guard let symbol = dlsym(rtldDefault, "fork") else { return false }
         typealias ForkFn = @convention(c) () -> pid_t
         let call = unsafeBitCast(symbol, to: ForkFn.self)
         let pid = call()

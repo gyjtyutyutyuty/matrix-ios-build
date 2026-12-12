@@ -71,6 +71,27 @@ final class PatchActivationTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testNonTryStoreFileIsRefused() throws {
+        let url = folder.appendingPathComponent("head.zip")
+        try Data([0x00]).write(to: url)
+
+        let outcome = PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
+        guard case .failed = outcome else {
+            return XCTFail("expected the extension guard to refuse")
+        }
+    }
+
+    @MainActor
+    func testVerifiedPackageFallsBackToShareSheetOnStock() throws {
+        let url = try writePackage(schema: 2)
+        let outcome = PatchActivationStore.activate(fixture, packageURL: url, environment: stockEnvironment)
+        guard case .share(let shared) = outcome else {
+            return XCTFail("expected a share-sheet fallback")
+        }
+        XCTAssertEqual(shared, url)
+    }
+
     func testActivationStateRoundTrip() {
         let cases: [PatchActivationState] = [
             .idle,
@@ -129,6 +150,20 @@ final class PatchActivationTests: XCTestCase {
         let url = folder.appendingPathComponent("fixture.TRYSTORE")
         try data.write(to: url)
         return url
+    }
+
+    private var stockEnvironment: RuntimeEnvironment {
+        RuntimeEnvironment(
+            osVersion: "18.0",
+            major: 18,
+            minor: 0,
+            installer: .unknown,
+            jailbroken: false,
+            rootless: false,
+            sandboxWritable: false,
+            loaderScheme: nil,
+            note: "stock"
+        )
     }
 
     private var fixture: AimPatch {

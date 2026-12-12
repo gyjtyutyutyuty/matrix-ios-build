@@ -162,6 +162,10 @@ enum PatchActivationStore {
         packageURL: URL,
         environment: RuntimeEnvironment
     ) -> Outcome {
+        guard packageURL.pathExtension.uppercased() == "TRYSTORE" else {
+            return .failed("El archivo no es un paquete .TRYSTORE.")
+        }
+
         do {
             _ = try PatchPackage.inspect(packageURL)
         } catch {
