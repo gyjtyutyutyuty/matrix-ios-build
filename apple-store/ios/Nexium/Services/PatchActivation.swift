@@ -154,24 +154,25 @@ enum PatchActivationStore {
     ) -> Outcome {
         do {
             _ = try PatchPackage.inspect(packageURL)
-
-            if environment.sandboxWritable, let container = SandboxBridge.loaderContainer() {
-                SandboxBridge.extend(container.path)
-                let installed = try SandboxBridge.install(package: packageURL, into: container)
-
-                if let scheme = LoaderBridge.handoffScheme(),
-                   LoaderBridge.openImport(file: installed, scheme: scheme) {
-                    return .delivered(installed)
-                }
-
-                return .installed(installed)
-            }
-
-            return .share(packageURL)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? "No se pudo verificar el paquete."
             return .failed(message)
         }
+
+        // A verified package still reaches the user when the container copy is
+        // refused: the share sheet is the fallback, not an error.
+        if environment.sandboxWritable,
+           let container = SandboxBridge.loaderContainer(),
+           SandboxBridge.extend(container.path),
+           let installed = try? SandboxBridge.install(package: packageURL, into: container) {
+            if let scheme = LoaderBridge.handoffScheme(),
+               LoaderBridge.openImport(file: installed, scheme: scheme) {
+                return .delivered(installed)
+            }
+            return .installed(installed)
+        }
+
+        return .share(packageURL)
     }
 
     static func state(for outcome: Outcome) -> PatchActivationState {
