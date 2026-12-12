@@ -22,7 +22,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app
+        # 16.4 is the image default and ships the iOS 18.5 simulator runtime.
+        # 16.2's 18.2 SDK has no matching installed runtime, which breaks actool.
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app && xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
