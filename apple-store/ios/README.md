@@ -116,6 +116,25 @@ placeholder.
      re-reads it and compares SHA-256 (state `ENTREGADO`);
    - every write refused → present the share sheet with the verified file.
 
+The worse_query apply is a transaction. Before a rule overwrites anything, the
+original bytes are copied to `Application Support/nexium/backups/<packageID>/`
+and the manifest is journaled; a failed write or a hash mismatch rolls every
+already-written file back from that backup. On success the backup stays, and
+**RESTAURAR ORIGINAL** on the HOLO BLUE card writes the originals back and
+removes files that did not exist before the apply. Only Holo Blue and
+cuello-drag carry an in-band content key, so only they can be installed this
+way; the other six packages are sealed with the TryStore bundle key and the
+loader is the only process that can open them (states `ENTREGADO`/`INSTALADO`).
+
+```bash
+python tools/verify_packages.py   # magic, envelope, AES-GCM, digests, paths
+```
+
+The tool mirrors `PatchPayload.swift`, decrypts the in-band packages with the
+public content key and prints every destination rule; sealed packages are
+reported as `SEALED` after their envelope is validated. It fails on a bad
+SHA-256, digest mismatch, traversal path or undeclared bundle.
+
 Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
 instead of inheriting the old state. The UI shows `VERIFICADO`, `APLICADO`,
 `INSTALADO`, `ENTREGADO`, `ACTIVO` or the exact failure.

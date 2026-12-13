@@ -6,6 +6,11 @@ import Foundation
 /// TryStore's own model is `bundleID + relativePath -> replacement bytes`; the
 /// package already carries the digests, so every write is verified by reading
 /// the file back before the patch is called applied.
+///
+/// Writes are a transaction: the original bytes of every target are copied to
+/// Nexium's own Application Support first, the manifest is journaled before the
+/// write, and a failed rule rolls the already-written files back. A completed
+/// apply keeps the backup so `restore(packageID:)` can put the originals back.
 enum PatchInstaller {
     struct Report {
         let project: String
@@ -13,6 +18,7 @@ enum PatchInstaller {
         let bundleID: String
         let files: [String]
         let directories: [String]
+        let backup: String?
     }
 
     enum Failure: LocalizedError {
@@ -20,20 +26,50 @@ enum PatchInstaller {
         case noGrant(String)
         case write(String, String)
         case verify(String)
+        case backup(String)
+        case noBackup(String)
+        case restore(String)
 
         var errorDescription: String? {
             switch self {
             case .noContainer(let bundle):
-                return "No encontré el contenedor de \(bundle). ¿Free Fire MAX instalado?"
+                return "No encontré el contenedor de \(bundle). ¿Free Fire instalado?"
             case .noGrant(let path):
                 return "worse_query no dio acceso a \(path)."
             case .write(let path, let detail):
                 return "No se pudo escribir \(path): \(detail)"
             case .verify(let path):
                 return "La copia en \(path) no coincide con el paquete."
+            case .backup(let path):
+                return "No se pudo respaldar \(path) antes de aplicar."
+            case .noBackup(let package):
+                return "No hay respaldo guardado para \(package)."
+            case .restore(let path):
+                return "No se pudo restaurar \(path)."
             }
         }
     }
+
+    struct Manifest: Codable {
+        struct Entry: Codable {
+            let ruleID: String
+            let bundleID: String
+            let relativePath: String
+            let target: String
+            let existed: Bool
+            let backup: String?
+            let originalSHA256: String?
+        }
+
+        let packageID: String
+        let project: String
+        let createdAt: Date
+        var entries: [Entry]
+    }
+
+    private static let applicationRoot = "/private/var/mobile/Containers/Data/Application"
+    private static let manifestName = "manifest.json"
+    private static let readLimit = 64 << 20
 
     // MARK: - Container
 
@@ -53,8 +89,6 @@ enum PatchInstaller {
         }
         return scanContainers(for: bundleID)
     }
-
-    private static let applicationRoot = "/private/var/mobile/Containers/Data/Application"
 
     private static func scanContainers(for bundleID: String) -> String? {
         _ = WorseQueryEscape.grant(applicationRoot)
@@ -79,9 +113,9 @@ enum PatchInstaller {
 
     // MARK: - Install
 
-    /// Deletes nothing: rules overwrite their target and directories are
-    /// created. A path that escapes the container is refused by the caller's
-    /// decoder before we get here.
+    /// Deletes nothing up front: rules overwrite their target, directories are
+    /// created, and every originals is backed up first. A path that escapes the
+    /// container is refused by the decoder before we get here.
     static func install(packageURL: URL, preferredBundles: [String]) -> Result<Report, Failure> {
         let decoded: PatchPayload.Decoded
         do {
@@ -92,6 +126,7 @@ enum PatchInstaller {
         }
 
         let project = decoded.project
+        let packageID = decoded.packageID.uuidString
         let wanted = preferredBundles + project.allBundleIdentifiers
         var resolved: [(String, String)] = []
         for bundle in wanted {
@@ -102,7 +137,7 @@ enum PatchInstaller {
         }
 
         guard let primary = resolved.first else {
-            return .failure(.noContainer(preferredBundles.first ?? project.allBundleIdentifiers.first ?? "Free Fire MAX"))
+            return .failure(.noContainer(preferredBundles.first ?? project.allBundleIdentifiers.first ?? "Free Fire"))
         }
 
         let root = primary.0
@@ -110,7 +145,16 @@ enum PatchInstaller {
             return .failure(.noGrant(root))
         }
 
+        let folder = backupFolder(for: packageID)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            return .failure(.backup(folder.path))
+        }
+
+        var manifest = Manifest(packageID: packageID, project: project.name, createdAt: Date(), entries: [])
         var createdDirectories: [String] = []
+
         for directory in project.directories {
             guard let base = resolved.first(where: { $0.1 == directory.bundleID })?.0 ?? resolved.first?.0 else {
                 continue
@@ -122,11 +166,13 @@ enum PatchInstaller {
                 try FileManager.default.createDirectory(atPath: target, withIntermediateDirectories: true)
                 createdDirectories.append(target)
             } catch {
+                rollback(manifest, folder: folder)
                 return .failure(.write(target, error.localizedDescription))
             }
         }
 
         var written: [String] = []
+
         for rule in project.rules {
             guard let base = resolved.first(where: { $0.1 == rule.bundleID })?.0 ?? resolved.first?.0 else {
                 continue
@@ -138,10 +184,47 @@ enum PatchInstaller {
             do {
                 try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
             } catch {
+                rollback(manifest, folder: folder)
                 return .failure(.write(parent, error.localizedDescription))
             }
 
+            let existed = WorseQueryEscape.exists(target)
+            var backupPath: String?
+            var originalDigest: String?
+            if existed {
+                guard let original = WorseQueryEscape.read(target, limit: readLimit) else {
+                    rollback(manifest, folder: folder)
+                    return .failure(.backup(target))
+                }
+                let file = folder.appendingPathComponent(rule.id.uuidString + ".orig")
+                do {
+                    try original.write(to: file, options: .atomic)
+                } catch {
+                    rollback(manifest, folder: folder)
+                    return .failure(.backup(target))
+                }
+                backupPath = file.path
+                originalDigest = digest(of: original)
+            }
+
+            manifest.entries.append(
+                Manifest.Entry(
+                    ruleID: rule.id.uuidString,
+                    bundleID: rule.bundleID,
+                    relativePath: rule.relativePath,
+                    target: target,
+                    existed: existed,
+                    backup: backupPath,
+                    originalSHA256: originalDigest
+                )
+            )
+            guard persist(manifest, folder: folder) else {
+                rollback(manifest, folder: folder)
+                return .failure(.backup(folder.path))
+            }
+
             guard WorseQueryEscape.write(rule.replacementData, to: target) else {
+                rollback(manifest, folder: folder)
                 return .failure(.write(target, "escritura rechazada"))
             }
 
@@ -149,6 +232,7 @@ enum PatchInstaller {
                 let check = WorseQueryEscape.read(target, limit: max(1, rule.replacementData.count + 1)),
                 Data(SHA256.hash(data: check)) == Data(SHA256.hash(data: rule.replacementData))
             else {
+                rollback(manifest, folder: folder)
                 return .failure(.verify(target))
             }
             written.append(target)
@@ -160,8 +244,114 @@ enum PatchInstaller {
                 container: root,
                 bundleID: primary.1,
                 files: written,
-                directories: createdDirectories
+                directories: createdDirectories,
+                backup: folder.path
             )
         )
+    }
+
+    // MARK: - Restore
+
+    static func hasBackup(packageID: String) -> Bool {
+        FileManager.default.fileExists(atPath: backupFolder(for: packageID).appendingPathComponent(manifestName).path)
+    }
+
+    /// Puts every original byte back and removes files that did not exist
+    /// before the apply. The manifest stays until every entry succeeded, so a
+    /// failed restore can be retried instead of leaving a half state.
+    static func restore(packageID: String) -> Result<Int, Failure> {
+        let folder = backupFolder(for: packageID)
+        guard
+            let data = try? Data(contentsOf: folder.appendingPathComponent(manifestName)),
+            let manifest = try? decoder.decode(Manifest.self, from: data)
+        else {
+            return .failure(.noBackup(packageID))
+        }
+
+        var restored = 0
+        for entry in manifest.entries.reversed() {
+            let parent = (entry.target as NSString).deletingLastPathComponent
+            _ = WorseQueryEscape.grant(parent)
+
+            if entry.existed {
+                guard
+                    let backup = entry.backup,
+                    let bytes = try? Data(contentsOf: URL(fileURLWithPath: backup)),
+                    let expected = entry.originalSHA256,
+                    digest(of: bytes) == expected
+                else {
+                    return .failure(.restore(entry.target))
+                }
+                guard WorseQueryEscape.write(bytes, to: entry.target) else {
+                    return .failure(.restore(entry.target))
+                }
+                guard
+                    let check = WorseQueryEscape.read(entry.target, limit: max(1, bytes.count + 1)),
+                    digest(of: check) == expected
+                else {
+                    return .failure(.restore(entry.target))
+                }
+            } else {
+                _ = WorseQueryEscape.remove(entry.target)
+            }
+            restored += 1
+        }
+
+        try? FileManager.default.removeItem(at: folder)
+        return .success(restored)
+    }
+
+    // MARK: - Backup plumbing
+
+    private static var applicationSupport: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    }
+
+    private static func backupFolder(for packageID: String) -> URL {
+        applicationSupport
+            .appendingPathComponent("nexium", isDirectory: true)
+            .appendingPathComponent("backups", isDirectory: true)
+            .appendingPathComponent(packageID.uppercased(), isDirectory: true)
+    }
+
+    private static var encoder: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
+    private static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+
+    private static func persist(_ manifest: Manifest, folder: URL) -> Bool {
+        guard let data = try? encoder.encode(manifest) else { return false }
+        return (try? data.write(to: folder.appendingPathComponent(manifestName), options: .atomic)) != nil
+    }
+
+    private static func rollback(_ manifest: Manifest, folder: URL) {
+        for entry in manifest.entries.reversed() {
+            if entry.existed {
+                guard
+                    let backup = entry.backup,
+                    let bytes = try? Data(contentsOf: URL(fileURLWithPath: backup))
+                else {
+                    continue
+                }
+                _ = WorseQueryEscape.grant((entry.target as NSString).deletingLastPathComponent)
+                _ = WorseQueryEscape.write(bytes, to: entry.target)
+            } else {
+                _ = WorseQueryEscape.remove(entry.target)
+            }
+        }
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private static func digest(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }

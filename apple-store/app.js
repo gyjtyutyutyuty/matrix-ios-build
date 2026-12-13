@@ -16,6 +16,27 @@
   const DEMO_KEY = "NEXM-DEMO-2026-0001";
   const KEY_RE = /^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
   const OFFLINE_GRACE = 72 * 60 * 60 * 1000;
+
+  /* API origin. Same-origin by default; `?api=https://host` or
+     window.NEXIUM_API_BASE points the panel at a server. A page opened from
+     localhost with no explicit API is the local demo: it does not call the
+     network, so the preview never shows a fake 404 or a cache warning. */
+  const API_ORIGIN = (() => {
+    try {
+      const override = new URLSearchParams(location.search).get("api") || window.NEXIUM_API_BASE || "";
+      return String(override).replace(/\/+$/, "");
+    } catch (error) {
+      return "";
+    }
+  })();
+  const LOCAL_HOSTS = ["", "127.0.0.1", "localhost", "::1"];
+  const LOCAL_MODE =
+    !API_ORIGIN &&
+    (LOCAL_HOSTS.includes(location.hostname) || location.protocol === "file:");
+
+  function apiUrl(path) {
+    return `${API_ORIGIN}${path}`;
+  }
   const LICENSE_LABEL = {
     active: "Activa",
     unbound: "Sin asignar",
@@ -327,7 +348,7 @@
     const netDot = $("#settings-net-dot");
     const online = license.online !== false;
     if (net) {
-      net.textContent = online ? "Servidor en línea · 127.0.0.1:8766" : "Servidor sin conexión · modo local";
+      net.textContent = online ? `Servidor en línea · ${location.host || "local"}` : "Modo local · sin servidor";
     }
     if (netDot) {
       netDot.classList.toggle("is-off", !online);
@@ -358,9 +379,10 @@
   }
 
   async function readLicense(key) {
+    if (LOCAL_MODE) return { status: "offline", online: false, local: true };
     try {
       const response = await fetch(
-        `/api/license?key=${encodeURIComponent(key)}&device=${encodeURIComponent(deviceId)}&udid=${encodeURIComponent(ensureUDID())}`,
+        apiUrl(`/api/license?key=${encodeURIComponent(key)}&device=${encodeURIComponent(deviceId)}&udid=${encodeURIComponent(ensureUDID())}`),
         { headers: { Accept: "application/json" }, cache: "no-store" }
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -419,8 +441,11 @@
   }
 
   async function postLicense(action, key) {
+    if (LOCAL_MODE) {
+      return { ok: false, status: "offline", online: false, local: true, detail: "Modo local: sin servidor de licencias." };
+    }
     try {
-      const response = await fetch("/api/license", {
+      const response = await fetch(apiUrl("/api/license"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -960,9 +985,15 @@
     const clanLevel = $("#player-clan-level");
     if (clanLevel) clanLevel.textContent = clan.level ? String(clan.level) : "—";
 
-    paintBanner(`/api/banner?uid=${encodeURIComponent(data.uid || playerUid)}&region=${encodeURIComponent(data.region || playerRegion)}`);
+    paintBanner(
+      LOCAL_MODE
+        ? ""
+        : apiUrl(`/api/banner?uid=${encodeURIComponent(data.uid || playerUid)}&region=${encodeURIComponent(data.region || playerRegion)}`)
+    );
 
-    const bannerUrl = `/api/banner?uid=${encodeURIComponent(data.uid || playerUid)}&region=${encodeURIComponent(data.region || playerRegion)}`;
+    const bannerUrl = LOCAL_MODE
+      ? ""
+      : apiUrl(`/api/banner?uid=${encodeURIComponent(data.uid || playerUid)}&region=${encodeURIComponent(data.region || playerRegion)}`);
     setImg("pan-avatar", bannerUrl);
 
     const panName = $("#pan-name");
@@ -1192,8 +1223,8 @@
     ]);
 
     const avatar = $("#stats-avatar");
-    if (avatar && data.uid) {
-      setImg("stats-avatar", `/api/banner?uid=${encodeURIComponent(data.uid)}&region=${encodeURIComponent(data.region || playerRegion)}`);
+    if (avatar && data.uid && !LOCAL_MODE) {
+      setImg("stats-avatar", apiUrl(`/api/banner?uid=${encodeURIComponent(data.uid)}&region=${encodeURIComponent(data.region || playerRegion)}`));
     }
 
     const brIcon = $("#br-rank-icon");
@@ -1210,12 +1241,18 @@
   }
 
   async function loadPlayer(options = {}) {
+    if (LOCAL_MODE) {
+      const cached = readPlayer();
+      if (cached) renderPlayer(cached);
+      if (options.toast) toast("Modo local · datos guardados.");
+      return;
+    }
     if (playerBusy) return playerBusy;
     playerBusy = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 16000);
       try {
-        const url = `/api/player?uid=${encodeURIComponent(playerUid)}&region=${encodeURIComponent(playerRegion)}`;
+        const url = apiUrl(`/api/player?uid=${encodeURIComponent(playerUid)}&region=${encodeURIComponent(playerRegion)}`);
         const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const raw = await response.json();

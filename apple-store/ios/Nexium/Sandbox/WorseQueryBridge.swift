@@ -134,6 +134,23 @@ enum WorseQueryEscape {
         }
     }
 
+    /// Deletes a file the restore path created; grants the parent first so the
+    /// sandbox extension covers the unlink as well.
+    @discardableResult
+    static func remove(_ path: String) -> Bool {
+        let clean = normalised(path)
+        let parent = (clean as NSString).deletingLastPathComponent
+        if !parent.isEmpty {
+            _ = grant(parent)
+        }
+        do {
+            try FileManager.default.removeItem(atPath: clean)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Probe
 
     /// Cheap: it exercises the real query on the App Group first. Call off the

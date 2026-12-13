@@ -141,12 +141,22 @@ enum PatchPayload {
         }
         try validate(payload.project)
 
-        guard payload.replacementDigests.count == payload.project.rules.count else {
+        // Some uploaders wrote the digest table with lowercase UUID keys. The
+        // loader compares case-insensitively, so Nexium must too, or a valid
+        // package like cuello-drag is refused.
+        var digests: [String: Data] = [:]
+        digests.reserveCapacity(payload.replacementDigests.count)
+        for (key, value) in payload.replacementDigests {
+            let lowered = key.lowercased()
+            guard digests[lowered] == nil else { throw PatchPackageError.digestMismatch }
+            digests[lowered] = value
+        }
+        guard digests.count == payload.project.rules.count else {
             throw PatchPackageError.digestMismatch
         }
         for rule in payload.project.rules {
             let digest = Data(SHA256.hash(data: rule.replacementData))
-            guard payload.replacementDigests[rule.id.uuidString] == digest else {
+            guard digests[rule.id.uuidString.lowercased()] == digest else {
                 throw PatchPackageError.digestMismatch
             }
         }

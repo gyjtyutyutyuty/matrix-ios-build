@@ -79,6 +79,28 @@ enum PatchRunner {
         Haptics.tap()
         return result.summary
     }
+
+    /// Puts the game's original bytes back from the apply-time backup and
+    /// clears the slot so the card returns to LISTO.
+    static func restore(_ patch: AimPatch) async -> Outcome {
+        let result = await Task.detached(priority: .userInitiated) {
+            PatchInstaller.restore(packageID: patch.packageID)
+        }.value
+
+        switch result {
+        case .success(let count):
+            var stored = PatchActivationStore.load()
+            stored.removeValue(forKey: PatchActivationStore.slot(patch))
+            PatchActivationStore.save(stored)
+            let message = "\(patch.name) restaurado · \(count) archivo(s) originales."
+            Diagnostics.log(.patch, message)
+            return Outcome(state: .idle, message: message, success: true, share: nil)
+        case .failure(let error):
+            let message = error.errorDescription ?? "No se pudo restaurar el parche."
+            Diagnostics.log(.patch, "\(patch.name) restaurar falló: \(message)")
+            return Outcome(state: .failed(message), message: message, success: false, share: nil)
+        }
+    }
 }
 
 /// Deep links and the Atajos intent park their request here so the app can pick

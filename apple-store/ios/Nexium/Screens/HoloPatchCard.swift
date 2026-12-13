@@ -12,9 +12,15 @@ struct HoloPatchCard: View {
     @State private var share: URL?
     @State private var activation: [String: PatchActivationState] = [:]
     @State private var showingShortcutHelp = false
+    @State private var showingRestore = false
 
     private var patch: AimPatch? {
         state.aimPatches.first { $0.group == "holo" || $0.id == "holo-blue" }
+    }
+
+    private var applied: Bool {
+        guard let patch else { return false }
+        return activation[PatchActivationStore.slot(patch)]?.isReady == true
     }
 
     var body: some View {
@@ -49,6 +55,31 @@ struct HoloPatchCard: View {
                 }
             }
 
+            if applied {
+                Button {
+                    Haptics.tap()
+                    showingRestore = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.system(size: 9, weight: .bold))
+                        Text("RESTAURAR ORIGINAL")
+                            .font(Theme.body(9, weight: .heavy))
+                            .tracking(0.8)
+                    }
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(Theme.surface.opacity(0.6))
+                            .overlay(Capsule(style: .continuous).stroke(Theme.stroke, lineWidth: 1))
+                    )
+                }
+                .buttonStyle(PressStyle())
+                .disabled(busy)
+            }
+
             if let error {
                 Text(error)
                     .font(Theme.body(10))
@@ -63,6 +94,18 @@ struct HoloPatchCard: View {
             set: { share = $0?.url }
         )) { box in
             ShareSheet(items: [box.url])
+        }
+        .confirmationDialog(
+            "Restaurar el shader original",
+            isPresented: $showingRestore,
+            titleVisibility: .visible
+        ) {
+            Button("Restaurar original", role: .destructive) {
+                restore()
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Vuelve a dejar el archivo del juego como estaba antes de aplicar HOLO BLUE.")
         }
         .confirmationDialog(
             "Activar desde Atajos",
@@ -167,6 +210,24 @@ struct HoloPatchCard: View {
                 Haptics.error()
             } else {
                 state.show(Toast(text: result.message, kind: .info))
+            }
+            busy = false
+        }
+    }
+
+    private func restore() {
+        guard let patch, !busy else { return }
+        busy = true
+        error = nil
+        Task {
+            let result = await PatchRunner.restore(patch)
+            activation = PatchActivationStore.load()
+            if result.success {
+                Haptics.success()
+                state.show(Toast(text: result.message, kind: .success))
+            } else {
+                error = result.message
+                Haptics.error()
             }
             busy = false
         }
