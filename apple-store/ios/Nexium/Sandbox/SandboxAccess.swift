@@ -39,6 +39,14 @@ enum SandboxAccess {
     private static var cachedBackend: SandboxBackend?
     private static var cachedReady: Bool?
 
+    static var isSimulator: Bool {
+#if targetEnvironment(simulator)
+        true
+#else
+        false
+#endif
+    }
+
     static var version: (major: Int, minor: Int, patch: Int) {
         let value = ProcessInfo.processInfo.operatingSystemVersion
         return (value.majorVersion, value.minorVersion, value.patchVersion)
@@ -69,6 +77,7 @@ enum SandboxAccess {
     /// ucred it already patched, worse_query answers with its App Group, and
     /// bad_query is version-gated until `activate()` runs.
     static var isAvailable: Bool {
+        guard !isSimulator else { return false }
         switch backend {
         case .kernel: return sandbox_access_is_active() == 1
         case .badQuery: return true
@@ -105,6 +114,7 @@ enum SandboxAccess {
     /// the kernel path takes seconds and the device may hitch.
     @discardableResult
     static func activate() -> Bool {
+        guard !isSimulator else { return cache(false) }
         let result: Bool
         switch backend {
         case .kernel:
@@ -120,6 +130,14 @@ enum SandboxAccess {
         case .worseQuery:
             prepare()
             guard hasAppGroup else { return cache(false) }
+            if let group = appGroup,
+               let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                let groupHandle = grant(url.path)
+                if groupHandle >= 0 {
+                    release(groupHandle)
+                    return cache(true)
+                }
+            }
             let handle = grant("/var/mobile/Containers/Data/Application")
             if handle >= 0 {
                 release(handle)
@@ -135,6 +153,13 @@ enum SandboxAccess {
 
     /// Non-destructive probe, safe to call from the Settings button.
     static func probe() -> ProbeReport {
+        if isSimulator {
+            return ProbeReport(
+                backend: backend,
+                available: false,
+                detail: "Simulador: sin cadena de sandbox; usa un dispositivo."
+            )
+        }
         switch backend {
         case .unsupported:
             return ProbeReport(
@@ -173,9 +198,17 @@ enum SandboxAccess {
                     detail: "Falta el App Group en la firma; pega la app con un perfil que lo incluya."
                 )
             }
-            let handle = grant("/var/mobile/Containers/Data/Application")
-            let ok = handle >= 0
-            if ok { release(handle) }
+            var ok = false
+            if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                let groupHandle = grant(url.path)
+                ok = groupHandle >= 0
+                if ok { release(groupHandle) }
+            }
+            if !ok {
+                let handle = grant("/var/mobile/Containers/Data/Application")
+                ok = handle >= 0
+                if ok { release(handle) }
+            }
             cache(ok)
             return ProbeReport(
                 backend: backend,
@@ -191,6 +224,7 @@ enum SandboxAccess {
 
     @discardableResult
     static func grant(_ path: String) -> Int64 {
+        guard !isSimulator else { return -1 }
         let clean = normalised(path)
         guard !clean.isEmpty else { return -1 }
         switch backend {
