@@ -8499,3 +8499,10 @@ body { background: #050506; }
   border-radius: 6px;
   padding: 3px 6px;
 }
+
+/* HOLO keeps the skin's real colours: the panel-wide chrome pass that
+   desaturates art must not touch this render. */
+.holo-card .holo-thumb img {
+  filter: drop-shadow(0 0 12px rgba(122, 190, 255, 0.45)) saturate(1.12);
+  mix-blend-mode: normal;
+}
