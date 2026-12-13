@@ -335,9 +335,10 @@ enum BunnyModelLoader {
 
         root.enumerateChildNodes { child, _ in
             guard child.geometry != nil else { return }
-            var low = SCNVector3Zero
-            var high = SCNVector3Zero
-            guard child.getBoundingBoxMin(&low, max: &high) else { return }
+            let box = child.boundingBox
+            let low = box.min
+            let high = box.max
+            guard low.x <= high.x, low.y <= high.y, low.z <= high.z else { return }
 
             for corner in corners(low, high) {
                 let point = child.convertPosition(corner, to: root)
@@ -610,7 +611,7 @@ final class BunnySceneView: SCNView, UIGestureRecognizerDelegate {
     }
 
     /// Horizontal drags rotate; vertical drags belong to the page scroll.
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
         let velocity = pan.velocity(in: self)
         return abs(velocity.x) > abs(velocity.y)

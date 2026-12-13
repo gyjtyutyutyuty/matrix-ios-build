@@ -5,20 +5,24 @@ import Foundation
 final class EscapeRouteTests: XCTestCase {
     func testCapabilityRange() {
         XCTAssertEqual(EscapeCapability.forVersion(major: 14, minor: 8, patch: 0), .none)
-        XCTAssertEqual(EscapeCapability.forVersion(major: 15, minor: 0, patch: 0), .hotd0g)
-        XCTAssertEqual(EscapeCapability.forVersion(major: 17, minor: 3, patch: 1), .hotd0g)
-        XCTAssertEqual(EscapeCapability.forVersion(major: 26, minor: 7, patch: 3), .hotd0g)
-        XCTAssertEqual(EscapeCapability.forVersion(major: 27, minor: 2, patch: 1), .hotd0g)
-        XCTAssertEqual(EscapeCapability.forVersion(major: 27, minor: 3, patch: 0), .hotd0g)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 15, minor: 0, patch: 0), .none)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 17, minor: 3, patch: 1), .kernel)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 18, minor: 7, patch: 1), .kernel)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 18, minor: 7, patch: 2), .none)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 26, minor: 6, patch: 2), .badQuery)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 26, minor: 7, patch: 3), .worseQuery)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 27, minor: 2, patch: 1), .worseQuery)
+        XCTAssertEqual(EscapeCapability.forVersion(major: 27, minor: 3, patch: 0), .worseQuery)
         XCTAssertEqual(EscapeCapability.forVersion(major: 27, minor: 4, patch: 0), .none)
         XCTAssertEqual(EscapeCapability.forVersion(major: 28, minor: 0, patch: 0), .none)
     }
 
     func testCapabilityLabels() {
-        XCTAssertTrue(EscapeCapability.hotd0g.isAvailable)
-        XCTAssertFalse(EscapeCapability.none.isAvailable)
-        XCTAssertTrue(EscapeCapability.hotd0g.label.contains("27.3"))
+        XCTAssertTrue(EscapeCapability.kernel.label.contains("18.7.1"))
+        XCTAssertTrue(EscapeCapability.badQuery.label.contains("26.6"))
+        XCTAssertTrue(EscapeCapability.worseQuery.label.contains("27.3"))
         XCTAssertEqual(EscapeCapability.none.label, "sin ruta")
+        XCTAssertFalse(EscapeCapability.none.isAvailable)
     }
 
     func testMetadataIdentifierParses() throws {
