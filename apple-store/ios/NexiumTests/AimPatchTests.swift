@@ -4,7 +4,8 @@ import XCTest
 final class AimPatchTests: XCTestCase {
     func testCatalogueIsComplete() {
         let patches = ContentData.aimPatches
-        XCTAssertEqual(patches.count, 7)
+        // Seven AIM packages plus the Holo Blue skin in the same catalogue.
+        XCTAssertEqual(patches.count, 8)
         XCTAssertEqual(Set(patches.map(\.id)).count, patches.count)
         XCTAssertEqual(Set(patches.map(\.order)).count, patches.count)
         XCTAssertEqual(patches.filter { $0.isLoadout }.count, 4)
