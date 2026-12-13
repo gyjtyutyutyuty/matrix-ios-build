@@ -1,5 +1,6 @@
 import Foundation
 import os
+import UIKit
 
 /// Ring-buffer log for the two things that actually go wrong on a phone:
 /// feed requests and sandbox grants. Stored in UserDefaults so a user can read

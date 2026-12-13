@@ -131,7 +131,7 @@ enum ActivationAudit {
                 )
                 continue
             }
-            guard isCandidate(name: entry.name, size: entry.size) else { continue }
+            guard AuditScan.isCandidate(name: entry.name, size: entry.size) else { continue }
             let data = WorseQueryEscape.available
                 ? WorseQueryEscape.read(entry.path, limit: maxBytes)
                 : Hotd0gEscape.read(entry.path, limit: maxBytes)
