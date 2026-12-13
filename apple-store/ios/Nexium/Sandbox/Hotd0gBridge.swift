@@ -293,7 +293,11 @@ enum Hotd0gEscape {
 
     // MARK: - Bridging
 
-    private static func dictionary(_ value: NSDictionary?) -> [String: Any] {
-        value as? [String: Any] ?? [:]
+    private static func dictionary(_ value: [AnyHashable: Any]?) -> [String: Any] {
+        guard let value else { return [:] }
+        return value.reduce(into: [String: Any]()) { result, item in
+            guard let key = item.key as? String else { return }
+            result[key] = item.value
+        }
     }
 }

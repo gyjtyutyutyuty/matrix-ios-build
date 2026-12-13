@@ -113,7 +113,7 @@ enum ActivationAudit {
                 )
                 continue
             }
-            guard isCandidate(name: entry.name, size: entry.size) else { continue }
+            guard AuditScan.isCandidate(name: entry.name, size: entry.size) else { continue }
             guard let data = Hotd0gEscape.read(entry.path, limit: maxBytes) else { continue }
             if AuditScan.contains(packageID, in: data) {
                 evidence.append(entry.path)
