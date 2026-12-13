@@ -44,35 +44,35 @@ jobs:
         env:
           INTEGRITY_KEY_B64: ${{ secrets.INTEGRITY_KEY_B64 }}
 
-      - name: Build (unsigned)
+      - name: Build development IPA (unsigned)
         run: |
           xcodebuild \
             -project Nexium.xcodeproj \
             -scheme Nexium \
-            -configuration Release \
+            -configuration Debug \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             NEXIUM_API_BASE="" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package unsigned IPA
+      - name: Package development IPA
         run: |
           set -euo pipefail
-          APP="build/DerivedData/Build/Products/Release-iphoneos/Nexium.app"
+          APP="build/DerivedData/Build/Products/Debug-iphoneos/Nexium.app"
           test -d "$APP"
-          rm -rf Payload Nexium-unsigned.ipa
+          rm -rf Payload Nexium-development-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/Nexium.app
-          ditto -c -k --sequesterRsrc --keepParent Payload Nexium-unsigned.ipa
-          shasum -a 256 Nexium-unsigned.ipa
-          ls -lh Nexium-unsigned.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload Nexium-development-unsigned.ipa
+          shasum -a 256 Nexium-development-unsigned.ipa
+          ls -lh Nexium-development-unsigned.ipa
 
-      - name: Upload unsigned IPA
+      - name: Upload development IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Nexium-unsigned-ipa
-          path: apple-store/ios/Nexium-unsigned.ipa
+          name: Nexium-development-unsigned-ipa
+          path: apple-store/ios/Nexium-development-unsigned.ipa
           if-no-files-found: error
 
       - name: Unit tests
