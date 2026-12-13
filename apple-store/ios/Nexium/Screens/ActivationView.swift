@@ -87,7 +87,7 @@ struct ActivationView: View {
             }
 
             HStack(spacing: 10) {
-                TextField("NEXM-XXXX-XXXX-XXXX", text: $state.keyInput)
+                TextField("NEXM-XXXXXX-XXXXXX-XXXXXX", text: $state.keyInput)
                     .font(Theme.mono(15))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -96,7 +96,7 @@ struct ActivationView: View {
                     .foregroundStyle(Theme.text)
                     .onChange(of: state.keyInput) { _, value in
                         let clean = value.uppercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
-                        if clean.count > 24 { state.keyInput = String(clean.prefix(24)) }
+                        if clean.count > 25 { state.keyInput = String(clean.prefix(25)) }
                         else if clean != value { state.keyInput = clean }
                         state.keyError = nil
                     }
@@ -141,7 +141,7 @@ struct ActivationView: View {
                 title: state.activating ? "Activando…" : "Activar key",
                 systemImage: state.activating ? nil : "lock.open.fill",
                 busy: state.activating,
-                enabled: state.keyInput.count >= 16
+                enabled: state.keyInput.count >= 25
             ) {
                 Task { await state.activate() }
             }
