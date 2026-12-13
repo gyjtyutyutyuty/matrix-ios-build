@@ -43,11 +43,11 @@ struct Wordmark: View {
         HStack(spacing: 10) {
             NexiumMark(size: compact ? 22 : 28)
             VStack(alignment: .leading, spacing: -2) {
-                Text("NEXIUM")
+                Text("MATRIX")
                     .font(Theme.display(compact ? 17 : 21))
                     .tracking(1.6)
                     .foregroundStyle(Theme.text)
-                Text("EXTERNAL")
+                Text("IOS")
                     .font(Theme.body(compact ? 8 : 9, weight: .semibold))
                     .tracking(3)
                     .foregroundStyle(Theme.textMuted)

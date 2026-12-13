@@ -19,7 +19,7 @@ struct SocialView: View {
                 }
             }
 
-            Text("Solo los canales de esta lista son oficiales. Cualquier otro perfil que use el nombre NEXIUM es falso.")
+            Text("Solo los canales de esta lista son oficiales. Cualquier otro perfil que use el nombre MATRIX IOS es falso.")
                 .font(Theme.body(10))
                 .foregroundStyle(Theme.textFaint)
                 .fixedSize(horizontal: false, vertical: true)
