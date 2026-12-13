@@ -496,10 +496,15 @@ async function handlePlayer(request, env) {
   try {
     const payload = await fetchPlayer(env, uid, region);
     await env.FEED.put(cacheKey, JSON.stringify({ at: Date.now() / 1000, payload }), {
-      expirationTtl: 120,
+      expirationTtl: 86400,
     });
     return envelope(200, payload, { signKey: mac });
   } catch (error) {
+    // Upstream throttles this Worker's egress IP. A stale snapshot is better
+    // than an empty stats screen, so keep serving the last good payload.
+    if (cached && cached.payload) {
+      return envelope(200, cached.payload, { signKey: mac, stale: true });
+    }
     return envelope(502, null, { message: `Datos no disponibles: ${error.message}`, signKey: mac });
   }
 }

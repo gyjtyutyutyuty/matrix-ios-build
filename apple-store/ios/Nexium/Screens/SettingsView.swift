@@ -303,7 +303,7 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
             } else if environment.escape.isAvailable {
-                Text("La prueba pide un token de escritura sobre el contenedor y lo reporta; worse_query primero, hotd0g después.")
+                Text("La prueba pide un token de escritura sobre el contenedor y lo reporta; worse_query es la única ruta.")
                     .font(Theme.body(10))
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -321,9 +321,6 @@ struct SettingsView: View {
             let route = WorseQueryEscape.probe()
             lines.append("worse_query · \(route.detail)")
             Diagnostics.log(.sandbox, "Prueba worse_query: \(route.detail)")
-
-            let hotd0g = Hotd0gEscape.probe()
-            lines.append("hotd0g · \(hotd0g.detail)")
 
             let destination = PatchInstaller.probeDestination(bundleID: "com.dts.freefiremax")
             lines.append("destino FF MAX · \(destination.detail)")

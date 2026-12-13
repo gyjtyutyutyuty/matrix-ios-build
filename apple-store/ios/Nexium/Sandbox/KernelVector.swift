@@ -116,11 +116,11 @@ enum KernelVectorCatalog {
 
         reports.append(
             VectorReport(
-                id: "hotd0g",
-                title: "Escape hotd0g",
+                id: "escape",
+                title: "Escape worse_query",
                 status: environment.escape.isAvailable
-                    ? .ready("\(environment.escape.label) · bookmark → fid → photos")
-                    : .unavailable("Fuera de iOS 15 – 27.3")
+                    ? .ready(environment.escape.label)
+                    : .unavailable("Firma sin App Group o iOS fuera de 17 – 27.x")
             )
         )
 

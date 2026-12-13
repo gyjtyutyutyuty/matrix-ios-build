@@ -262,27 +262,6 @@ enum PatchActivationStore {
             return .installed(installed)
         }
 
-        // hotd0g stays as the second route: it hands the package to a loader
-        // inbox when the App Group is missing or the query is refused.
-        if environment.escape.isAvailable {
-            let bundles = PatchTargets.bundles(for: patch)
-            let delivered = await Task.detached(priority: .userInitiated) {
-                Hotd0gDelivery.deliver(package: packageURL, bundles: bundles)
-            }.value
-
-            switch delivered {
-            case .success(let delivery):
-                // The file is in a loader inbox. Whether TryStore applies it
-                // is TryStore's step, so the state stays "entregado".
-                _ = LoaderBridge.handoffScheme().map {
-                    LoaderBridge.openImport(file: delivery.url, scheme: $0)
-                }
-                return .delivered(delivery.url)
-            case .failure(let error):
-                escapeNote = error.errorDescription
-            }
-        }
-
         // A verified package still reaches the user when every write is
         // refused: the share sheet is the fallback, not an error.
         return .share(packageURL, escapeNote)

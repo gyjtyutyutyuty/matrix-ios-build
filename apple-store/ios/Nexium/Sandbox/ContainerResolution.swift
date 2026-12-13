@@ -4,33 +4,27 @@ import Foundation
 enum EscapeCapability: Equatable {
     case none
     case worseQuery
-    case hotd0g
 
     var isAvailable: Bool {
         switch self {
         case .worseQuery: return WorseQueryEscape.available
-        case .hotd0g: return true
         case .none: return false
         }
     }
 
     var label: String {
         switch self {
-        case .worseQuery: return "worse_query · iOS 17 – 27.x"
-        case .hotd0g: return "hotd0g · iOS 15 – 27.3"
+        case .worseQuery: return "worse_query · iOS 17 · 27.x"
         case .none: return "sin ruta"
         }
     }
 
-    /// worse_query needs iOS 17+ and a signed App Group; it is the route we
-    /// always try first. hotd0g remains the fallback for older builds.
+    /// worse_query needs iOS 17+ and a signed App Group. There is no second
+    /// escape: when it is unavailable the package goes to the loader.
     static func forVersion(major: Int, minor: Int, patch: Int) -> EscapeCapability {
         if WorseQueryEscape.osSupported(major: major, minor: minor, patch: patch),
            WorseQueryEscape.available {
             return .worseQuery
-        }
-        if major >= 15, !(major == 27 && minor > 3), major <= 27 {
-            return .hotd0g
         }
         return .none
     }
@@ -62,8 +56,8 @@ struct AppContainerMatch {
     let evidence: String
 }
 
-/// Walks the app containers after worse_query (or hotd0g) granted the parent,
-/// matching by container identity, never by directory order.
+/// Walks the app containers after worse_query granted the parent, matching by
+/// container identity, never by directory order.
 enum AppContainerLocator {
     static let containerRoot = "/private/var/mobile/Containers"
     static let applicationRoot = "/private/var/mobile/Containers/Data/Application"
@@ -99,38 +93,20 @@ enum AppContainerLocator {
     }
 
     private static func walk(_ accept: (String) -> Bool) -> AppContainerMatch? {
-        let useWorseQuery = WorseQueryEscape.available
-        if useWorseQuery {
-            _ = WorseQueryEscape.grant(containerRoot)
-        } else {
-            _ = Hotd0gEscape.grant(containerRoot)
-        }
-
-        let listing: [(path: String, isDirectory: Bool)]
-        if useWorseQuery {
-            listing = WorseQueryEscape.list(applicationRoot).map { ($0.path, $0.isDirectory) }
-        } else {
-            listing = Hotd0gEscape.list(applicationRoot).map { ($0.path, $0.isDirectory) }
-        }
+        _ = WorseQueryEscape.grant(containerRoot)
+        let listing = WorseQueryEscape.list(applicationRoot).map { ($0.path, $0.isDirectory) }
         guard !listing.isEmpty else { return nil }
 
         for entry in listing where entry.isDirectory {
             let metadata = entry.path + "/" + ContainerMetadata.fileName
-            let data: Data?
-            if useWorseQuery {
-                data = WorseQueryEscape.read(metadata, limit: 64 * 1024)
-            } else {
-                data = Hotd0gEscape.read(metadata, limit: 64 * 1024)
-            }
-            guard let data, let identifier = ContainerMetadata.identifier(from: data) else {
+            guard
+                let data = WorseQueryEscape.read(metadata, limit: 64 * 1024),
+                let identifier = ContainerMetadata.identifier(from: data)
+            else {
                 continue
             }
             if accept(identifier) {
-                return AppContainerMatch(
-                    path: entry.path,
-                    identifier: identifier,
-                    evidence: useWorseQuery ? "worse_query" : "hotd0g"
-                )
+                return AppContainerMatch(path: entry.path, identifier: identifier, evidence: "worse_query")
             }
         }
         return nil

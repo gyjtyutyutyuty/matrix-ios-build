@@ -48,7 +48,7 @@ enum ActivationAudit {
     static let maxBytes = 256 * 1024
 
     /// Runs on a background task: every read goes through the active escape
-    /// (worse_query first, hotd0g second).
+    /// worse_query token.
     static func audit(packageID: String, deliveredPath: String) -> Result {
         let loader = AppContainerLocator.locateContaining(["trystore", "3105"])
         guard let loader else {
@@ -58,23 +58,12 @@ enum ActivationAudit {
             )
         }
 
-        let useWorseQuery = WorseQueryEscape.available
-        if useWorseQuery {
-            let handle = WorseQueryEscape.grant(loader.path)
-            guard handle >= 0 else {
-                return Result(
-                    verdict: .unreachable("worse_query no dio token sobre el cargador."),
-                    evidence: []
-                )
-            }
-        } else {
-            let grant = Hotd0gEscape.grant(loader.path)
-            guard grant.ok else {
-                return Result(
-                    verdict: .unreachable("Sin token sobre el cargador: \(grant.detail)"),
-                    evidence: []
-                )
-            }
+        let handle = WorseQueryEscape.grant(loader.path)
+        guard handle >= 0 else {
+            return Result(
+                verdict: .unreachable("worse_query no dio token sobre el cargador."),
+                evidence: []
+            )
         }
 
         var visited = 0
@@ -107,13 +96,7 @@ enum ActivationAudit {
         evidence: inout [String]
     ) {
         guard depth <= maxDepth, visited < maxFiles else { return }
-        let useWorseQuery = WorseQueryEscape.available
-        let entries: [(name: String, path: String, isDirectory: Bool, size: Int)]
-        if useWorseQuery {
-            entries = WorseQueryEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
-        } else {
-            entries = Hotd0gEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
-        }
+        let entries = WorseQueryEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
         guard !entries.isEmpty else { return }
 
         for entry in entries {
@@ -132,9 +115,7 @@ enum ActivationAudit {
                 continue
             }
             guard AuditScan.isCandidate(name: entry.name, size: entry.size) else { continue }
-            let data = WorseQueryEscape.available
-                ? WorseQueryEscape.read(entry.path, limit: maxBytes)
-                : Hotd0gEscape.read(entry.path, limit: maxBytes)
+            let data = WorseQueryEscape.read(entry.path, limit: maxBytes)
             guard let data else { continue }
             if AuditScan.contains(packageID, in: data) {
                 evidence.append(entry.path)
