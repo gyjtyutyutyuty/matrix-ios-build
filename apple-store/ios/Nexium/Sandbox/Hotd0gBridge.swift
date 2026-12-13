@@ -106,7 +106,7 @@ enum Hotd0gEscape {
 
         hd_set_logger { line in
             logLock.lock()
-            logLines.append(line)
+            logLines.append(line ?? "")
             if logLines.count > logLimit {
                 logLines.removeFirst(logLines.count - logLimit)
             }
