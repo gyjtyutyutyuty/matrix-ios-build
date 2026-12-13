@@ -91,15 +91,11 @@ enum SecurityCore {
                                        detail: integrity.failures.joined(separator: "; ")))
         }
 
+        // FairPlay state is reported, never scored: an unsigned build carries
+        // cryptid 0 by definition, and that is the only way this app ships.
         var cryptidNote: UInt32?
         if let cryptid = integrity.cryptid {
             cryptidNote = cryptid
-            #if !targetEnvironment(simulator)
-            if cryptid == 0 {
-                tamper.append(ThreatSignal(code: "binary.decrypted", weight: 30,
-                                           detail: "cryptid 0 on device build"))
-            }
-            #endif
         }
 
         var pinningNote = "unpinned"

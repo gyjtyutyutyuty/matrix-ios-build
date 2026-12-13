@@ -434,7 +434,9 @@ struct ActivationView: View {
             Text("Build \(BuildInfo.version) · iOS")
                 .font(Theme.mono(9, weight: .regular))
                 .foregroundStyle(Theme.textFaint)
-            Text("Token firmado · dispositivo ligado · integridad verificada")
+            Text(state.threat?.integrity.sealed == true
+                ? "Token firmado · dispositivo ligado · integridad verificada"
+                : "Token firmado · dispositivo ligado · build sin sellar")
                 .font(Theme.body(9))
                 .foregroundStyle(Theme.textFaint)
                 .multilineTextAlignment(.center)

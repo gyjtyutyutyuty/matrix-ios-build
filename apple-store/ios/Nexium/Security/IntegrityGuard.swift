@@ -48,14 +48,16 @@ enum IntegrityGuard {
             let signatureText = try? String(contentsOf: signatureURL, encoding: .utf8).trimmed(),
             let signature = Data(base64Encoded: signatureText)
         else {
-            // Debug builds ship unsealed on purpose. A release build that
-            // lost its manifest is a tamper signal, not a free pass.
-            let requiresSeal = !BuildInfo.isDebug
+            // No manifest means no seal was ever written: that is how direct
+            // installs (Sideloadly, AltStore, TrollStore) and debug builds
+            // ship. An absent proof cannot be treated as tamper evidence, or
+            // every unsigned install would lock itself out. Once a manifest
+            // exists, the checks below become authoritative again.
             return Report(
-                sealed: requiresSeal,
+                sealed: false,
                 manifestVerified: false,
                 textDigest: textSectionDigest(),
-                textMatches: !requiresSeal,
+                textMatches: true,
                 resourceFailures: [],
                 cryptid: cryptid()
             )

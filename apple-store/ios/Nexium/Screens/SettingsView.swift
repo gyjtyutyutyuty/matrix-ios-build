@@ -163,7 +163,7 @@ struct SettingsView: View {
                 )
                 diagCell(
                     label: "Firma",
-                    value: state.threat?.integrity.valid == true ? "Ed25519" : "Sin sello",
+                    value: state.threat?.integrity.sealed == true ? "Ed25519" : "Sin sello",
                     live: state.threat?.integrity.valid == true
                 )
                 diagCell(
@@ -546,7 +546,7 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 KeyRow(
                     label: "Integridad del binario",
-                    value: state.threat?.integrity.valid == true ? "Firmada" : "Sin sellar",
+                    value: state.threat?.integrity.sealed == true ? "Firmada" : "Sin sellar",
                     valueColor: state.threat?.integrity.valid == true ? Theme.success : Theme.textMuted
                 )
                 KeyRow(

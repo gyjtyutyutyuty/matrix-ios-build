@@ -46,6 +46,13 @@ jobs:
 
       - name: Build (unsigned)
         run: |
+          SEAL=0
+          if [ -f secrets/integrity_ed25519.key ]; then
+            python3 -m pip install --quiet cryptography \
+              || python3 -m pip install --quiet --break-system-packages cryptography
+            SEAL=1
+          fi
+          echo "integrity seal: $SEAL"
           xcodebuild \
             -project Nexium.xcodeproj \
             -scheme Nexium \
@@ -53,6 +60,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             NEXIUM_API_BASE="" \
+            NEXIUM_SEAL="$SEAL" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
