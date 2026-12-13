@@ -69,8 +69,10 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
-    <key>NexiumAPIBase</key>
-    <string>$(NEXIUM_API_BASE)</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>MATRIX IOS escucha «activar» para aplicar el parche seleccionado.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>MATRIX IOS convierte «activar» en la activación del parche seleccionado.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

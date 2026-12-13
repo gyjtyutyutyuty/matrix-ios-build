@@ -3,10 +3,11 @@ import Foundation
 
 /// Filesystem access after a grant from whichever backend is active.
 ///
-/// POSIX, not FileHandle: a sandbox extension token covers the descriptor
-/// returned by `open`, while Foundation's higher layers are the first thing a
-/// container extension refuses. `Data.write(.atomic)` is avoided for the same
-/// reason — its rename lands outside the token.
+/// POSIX only. A sandbox extension is consumed for a vnode, so `open`,
+/// `readdir` and `mkdirat` are the calls that carry the token. Foundation's
+/// path helpers re-resolve through its own layers and are the first thing a
+/// container extension refuses, which is why a directory with a valid token
+/// used to list as empty and every container lookup failed.
 enum SandboxFS {
     struct Entry {
         let name: String
@@ -16,33 +17,67 @@ enum SandboxFS {
     }
 
     static func isWritable(_ path: String) -> Bool {
-        access(normalised(path), W_OK) == 0
+        let clean = normalised(path)
+        var st = stat()
+        guard lstat(clean, &st) == 0 else { return false }
+        if isDirectory(st.st_mode) {
+            let fd = open(clean, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+            guard fd >= 0 else { return false }
+            defer { close(fd) }
+            return faccessat(fd, ".", W_OK, 0) == 0
+        }
+        return access(clean, W_OK) == 0
     }
 
     static func exists(_ path: String) -> Bool {
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: normalised(path), isDirectory: &isDirectory)
+        let clean = normalised(path)
+        var st = stat()
+        if lstat(clean, &st) == 0 { return true }
+        let fd = open(clean, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        close(fd)
+        return true
     }
 
     static func list(_ path: String) -> [Entry] {
         let clean = normalised(path)
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: clean) else {
+        let fd = open(clean, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard fd >= 0 else { return [] }
+        guard let dir = fdopendir(fd) else {
+            close(fd)
             return []
         }
-        return names.compactMap { name in
+        defer { closedir(dir) }
+
+        let handle = dirfd(dir)
+        var entries: [Entry] = []
+        while let raw = readdir(dir) {
+            var nameField = raw.pointee.d_name
+            let name = withUnsafePointer(to: &nameField) {
+                $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: nameField)) {
+                    String(cString: $0)
+                }
+            }
+            guard !name.isEmpty, name != ".", name != ".." else { continue }
+
+            var st = stat()
+            let hasStat = name.withCString { fstatat(handle, $0, &st, AT_SYMLINK_NOFOLLOW) } == 0
             let full = (clean as NSString).appendingPathComponent(name)
-            var isDirectory: ObjCBool = false
-            FileManager.default.fileExists(atPath: full, isDirectory: &isDirectory)
-            let attributes = try? FileManager.default.attributesOfItem(atPath: full)
-            let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
-            return Entry(name: name, path: full, isDirectory: isDirectory.boolValue, size: size)
+            entries.append(
+                Entry(
+                    name: name,
+                    path: full,
+                    isDirectory: hasStat && isDirectory(st.st_mode),
+                    size: hasStat ? Int(st.st_size) : 0
+                )
+            )
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return entries.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     static func read(_ path: String, limit: Int = 1 << 20) -> Data? {
         let clean = normalised(path)
-        let fd = open(clean, O_RDONLY)
+        let fd = open(clean, O_RDONLY | O_CLOEXEC)
         guard fd >= 0 else { return nil }
         defer { close(fd) }
 
@@ -68,12 +103,10 @@ enum SandboxFS {
     static func write(_ data: Data, to path: String) -> Bool {
         let clean = normalised(path)
         let parent = (clean as NSString).deletingLastPathComponent
-        if !parent.isEmpty {
-            _ = SandboxAccess.grant(parent)
-            try? FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
-        }
+        guard createDirectory(parent) else { return false }
+        _ = SandboxAccess.grant(parent)
 
-        let fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        let fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
         guard fd >= 0 else { return false }
         defer { close(fd) }
         guard !data.isEmpty else { return true }
@@ -93,19 +126,52 @@ enum SandboxFS {
         return true
     }
 
+    /// Walks from `/` with `mkdirat`, so a container extension is honoured at
+    /// every component instead of being re-checked by Foundation.
+    @discardableResult
+    static func createDirectory(_ path: String) -> Bool {
+        let clean = normalised(path)
+        guard clean != "/", !clean.isEmpty else { return true }
+
+        var st = stat()
+        if lstat(clean, &st) == 0 { return isDirectory(st.st_mode) }
+
+        var fd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+
+        for part in clean.split(separator: "/").map(String.init) {
+            var child = part.withCString {
+                openat(fd, $0, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+            }
+            if child < 0 {
+                let made = part.withCString { mkdirat(fd, $0, 0o755) }
+                if made != 0 && errno != EEXIST {
+                    close(fd)
+                    return false
+                }
+                child = part.withCString {
+                    openat(fd, $0, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+                }
+            }
+            close(fd)
+            guard child >= 0 else { return false }
+            fd = child
+        }
+        close(fd)
+        return true
+    }
+
     @discardableResult
     static func remove(_ path: String) -> Bool {
         let clean = normalised(path)
         let parent = (clean as NSString).deletingLastPathComponent
-        if !parent.isEmpty {
-            _ = SandboxAccess.grant(parent)
-        }
-        do {
-            try FileManager.default.removeItem(atPath: clean)
-            return true
-        } catch {
-            return false
-        }
+        _ = SandboxAccess.grant(parent)
+        if unlink(clean) == 0 { return true }
+        return rmdir(clean) == 0
+    }
+
+    private static func isDirectory(_ mode: mode_t) -> Bool {
+        (mode & mode_t(S_IFMT)) == mode_t(S_IFDIR)
     }
 
     private static func normalised(_ path: String) -> String {

@@ -8,6 +8,7 @@ enum EscapeCapability: Equatable {
     case none
 
     var isAvailable: Bool {
+        guard !SandboxAccess.isSimulator else { return false }
         switch self {
         case .kernel: return sandbox_access_is_active() == 1
         case .badQuery: return true
@@ -105,7 +106,7 @@ enum AppContainerLocator {
     }
 
     private static func walk(_ accept: (String) -> Bool) -> AppContainerMatch? {
-        let handle = SandboxAccess.grant(containerRoot)
+        let handle = SandboxAccess.grant(applicationRoot)
         defer { SandboxAccess.release(handle) }
         let listing = SandboxFS.list(applicationRoot)
         guard !listing.isEmpty else { return nil }

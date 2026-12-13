@@ -47,7 +47,6 @@ targets:
         MARKETING_VERSION: "2.0.0"
         CURRENT_PROJECT_VERSION: "17"
         TARGETED_DEVICE_FAMILY: "1"
-        NEXIUM_API_BASE: "https://nexium-edge.burgoajustin.workers.dev"
         SWIFT_EMIT_LOC_STRINGS: NO
         DEAD_CODE_STRIPPING: YES
         ENABLE_BITCODE: NO
@@ -82,6 +81,33 @@ targets:
       gatherCoverageData: false
       testTargets:
         - NexiumTests
+    dependencies:
+      - target: NexiumWidgets
+
+  NexiumWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NexiumWidgets
+        excludes:
+          - "Info.plist"
+    info:
+      path: NexiumWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: MATRIX IOS
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external.widgets
+        PRODUCT_NAME: NexiumWidgets
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "17"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
 
   NexiumTests:
     type: bundle.unit-test

@@ -123,7 +123,14 @@ enum PatchInstaller {
 
     static func probeDestination(bundleID: String) -> ProbeResult {
         guard let container = container(for: bundleID) else {
-            return ProbeResult(container: nil, writable: false, detail: "Contenedor de \(bundleID) no encontrado.")
+            let mapped = SandboxAccess.identifierPaths().count
+            let listing = SandboxFS.list(applicationRoot)
+            let readable = listing.filter(\.isDirectory).count
+            return ProbeResult(
+                container: nil,
+                writable: false,
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · Data/Application \(readable)/\(listing.count) carpetas."
+            )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
         let handle = SandboxAccess.grant(container)
@@ -198,13 +205,11 @@ enum PatchInstaller {
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
             _ = SandboxAccess.grant(parent)
-            do {
-                try FileManager.default.createDirectory(atPath: target, withIntermediateDirectories: true)
-                createdDirectories.append(target)
-            } catch {
+            guard SandboxFS.createDirectory(target) else {
                 rollback(manifest, folder: folder)
-                return .failure(.write(target, error.localizedDescription))
+                return .failure(.write(target, "no se pudo crear la carpeta"))
             }
+            createdDirectories.append(target)
         }
 
         var written: [String] = []
@@ -217,11 +222,9 @@ enum PatchInstaller {
             let parent = (target as NSString).deletingLastPathComponent
             _ = SandboxAccess.grant(parent)
 
-            do {
-                try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
-            } catch {
+            guard SandboxFS.createDirectory(parent) else {
                 rollback(manifest, folder: folder)
-                return .failure(.write(parent, error.localizedDescription))
+                return .failure(.write(parent, "no se pudo crear la carpeta"))
             }
 
             let existed = SandboxFS.exists(target)

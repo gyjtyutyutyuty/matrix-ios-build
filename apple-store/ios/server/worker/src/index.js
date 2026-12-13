@@ -496,7 +496,8 @@ async function handlePlayer(request, env) {
   try {
     const payload = await fetchPlayer(env, uid, region);
     await env.FEED.put(cacheKey, JSON.stringify({ at: Date.now() / 1000, payload }), {
-      expirationTtl: 86400,
+      // A stats-only snapshot must not pin the nickname to null for a day.
+      expirationTtl: payload.profile ? 86400 : 600,
     });
     return envelope(200, payload, { signKey: mac });
   } catch (error) {
@@ -509,7 +510,25 @@ async function handlePlayer(request, env) {
   }
 }
 
+// The provider enforces a per-key minimum interval (2 s) across every
+// endpoint. Serialise calls inside the isolate so profile and stats never
+// collide with each other, which is what produced the 429s.
+const UPSTREAM_MIN_INTERVAL = 2300;
+let upstreamGate = Promise.resolve();
+let upstreamLastAt = 0;
+
+function upstreamSlot() {
+  const run = upstreamGate.then(async () => {
+    const wait = UPSTREAM_MIN_INTERVAL - (Date.now() - upstreamLastAt);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    upstreamLastAt = Date.now();
+  });
+  upstreamGate = run.catch(() => {});
+  return run;
+}
+
 async function upstream(env, path, params) {
+  await upstreamSlot();
   const base = env.UPSTREAM_BASE || "https://siambhau69.eu.cc";
   const query = new URLSearchParams({ ...params, key: env.UPSTREAM_KEY || "" });
   const response = await fetch(`${base}${path}?${query}`, {
@@ -547,13 +566,33 @@ async function upstreamRetry(env, path, params, attempts = 3) {
   throw lastError;
 }
 
+async function fetchProfile(env, uid, region) {
+  const cacheKey = `pi:${uid}:${region}`;
+  const cached = await env.FEED.get(cacheKey, "json");
+  try {
+    const response = await upstreamRetry(env, "/freefireinfo/bhau", { uid, region }, 4);
+    const profile = await response.json();
+    await env.FEED.put(cacheKey, JSON.stringify(profile), { expirationTtl: 7 * 86400 });
+    return profile;
+  } catch (error) {
+    // The profile endpoint throttles harder than stats. A week-old nickname
+    // beats an empty screen, and the stats below still refresh.
+    if (cached) return cached;
+    throw error;
+  }
+}
+
 async function fetchPlayer(env, uid, region) {
-  const profileResponse = await upstreamRetry(env, "/freefireinfo/bhau", { uid, region }, 3);
-  const profile = await profileResponse.json();
-  const basic = profile.basicInfo || {};
-  const clan = profile.clanBasicInfo || {};
-  const pet = profile.petInfo || {};
-  const social = profile.socialInfo || {};
+  let profile = null;
+  try {
+    profile = await fetchProfile(env, uid, region);
+  } catch {
+    profile = null;
+  }
+  const basic = (profile && profile.basicInfo) || {};
+  const clan = (profile && profile.clanBasicInfo) || {};
+  const pet = (profile && profile.petInfo) || {};
+  const social = (profile && profile.socialInfo) || {};
 
   const career = { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0, damage: 0 };
   // Both upstream calls share one tight per-IP throttle. Backoff is the only
@@ -580,35 +619,43 @@ async function fetchPlayer(env, uid, region) {
     // profile only; career stays zeroed
   }
 
+  const shaped = profile
+    ? {
+        basic: {
+          nickname: basic.nickname ?? null,
+          accountId: basic.accountId ?? null,
+          region: basic.region ?? region,
+          level: numeric(basic.level),
+          exp: numeric(basic.exp),
+          liked: numeric(basic.liked),
+          rank: numeric(basic.rank),
+          rankingPoints: numeric(basic.rankingPoints),
+          csRank: numeric(basic.csRank),
+          csRankingPoints: numeric(basic.csRankingPoints),
+          title: numeric(basic.title),
+          badgeId: numeric(basic.badgeId),
+        },
+        clan: {
+          clanName: clan.clanName ?? null,
+          clanLevel: numeric(clan.clanLevel),
+          memberNum: numeric(clan.memberNum),
+          captainId: clan.captainId ?? null,
+        },
+        pet: { name: pet.name ?? null, level: numeric(pet.level), exp: numeric(pet.exp) },
+        social: { signature: social.signature ?? null, language: social.language ?? null },
+        credit: {
+          gold: numeric((profile.creditScoreInfo || {}).gold),
+          diamond: numeric((profile.diamondCostRes || {}).diamondCost),
+        },
+      }
+    : null;
+
+  if (!shaped && career.matches === 0 && career.kills === 0) {
+    throw new Error("upstream sin datos");
+  }
+
   return {
-    profile: {
-      basic: {
-        nickname: basic.nickname ?? null,
-        accountId: basic.accountId ?? null,
-        region: basic.region ?? region,
-        level: numeric(basic.level),
-        exp: numeric(basic.exp),
-        liked: numeric(basic.liked),
-        rank: numeric(basic.rank),
-        rankingPoints: numeric(basic.rankingPoints),
-        csRank: numeric(basic.csRank),
-        csRankingPoints: numeric(basic.csRankingPoints),
-        title: numeric(basic.title),
-        badgeId: numeric(basic.badgeId),
-      },
-      clan: {
-        clanName: clan.clanName ?? null,
-        clanLevel: numeric(clan.clanLevel),
-        memberNum: numeric(clan.memberNum),
-        captainId: clan.captainId ?? null,
-      },
-      pet: { name: pet.name ?? null, level: numeric(pet.level), exp: numeric(pet.exp) },
-      social: { signature: social.signature ?? null, language: social.language ?? null },
-      credit: {
-        gold: numeric((profile.creditScoreInfo || {}).gold),
-        diamond: numeric((profile.diamondCostRes || {}).diamondCost),
-      },
-    },
+    profile: shaped,
     career,
     rank_points: numeric(basic.rankingPoints) ?? 0,
     cs_points: numeric(basic.csRankingPoints) ?? 0,

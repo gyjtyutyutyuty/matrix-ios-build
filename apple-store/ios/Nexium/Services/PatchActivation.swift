@@ -80,7 +80,7 @@ enum PatchPackageError: LocalizedError {
         case .plist: return "Cabecera del paquete dañada."
         case .schema(let value): return "Esquema \(value) no soportado."
         case .payload: return "El paquete no contiene carga."
-        case .privatePayload: return "El paquete pide una clave que Nexium no tiene."
+        case .privatePayload: return "El paquete está sellado para el loader."
         case .decrypt: return "No se pudo descifrar la carga del paquete."
         case .digestMismatch: return "La carga no coincide con sus digests."
         case .invalidProject: return "El proyecto del paquete tiene rutas o ids inválidos."
@@ -227,12 +227,24 @@ enum PatchActivationStore {
             return .failed("El SHA-256 no coincide con el catálogo.")
         }
 
+        // Sealed packages carry no in-band content key: the loader owns it.
+        // Skip the escape entirely so the log says "sealed", not "the exploit
+        // failed", which was both wrong and noisy for six of the eight files.
+        var sealed = false
+        do {
+            _ = try PatchPayload.decode(packageURL)
+        } catch PatchPackageError.privatePayload {
+            sealed = true
+        } catch {
+            sealed = false
+        }
+
         // The escape is the primary route: run the chain for this build, then
         // decode the package and write each rule into the real destination
         // inside the target container. This is the same payload shape TryStore
         // applies, so the loader sees exactly the files it wrote itself.
         var escapeNote: String?
-        if SandboxAccess.isSupported {
+        if !sealed, SandboxAccess.isSupported {
             let ready = await Task.detached(priority: .userInitiated) {
                 SandboxAccess.isReady || SandboxAccess.activate()
             }.value
@@ -252,7 +264,10 @@ enum PatchActivationStore {
                     return .applied(report)
                 case .failure(let error):
                     escapeNote = error.errorDescription
-                    Diagnostics.log(.sandbox, "\(SandboxAccess.backend.title) falló: \(error.errorDescription ?? "sin detalle")")
+                    Diagnostics.log(
+                        .sandbox,
+                        "\(SandboxAccess.backend.title): sin escritura para \(patch.id) · \(error.errorDescription ?? "sin detalle")"
+                    )
                 }
             } else {
                 escapeNote = "La cadena \(SandboxAccess.backend.title) no activó en iOS \(environment.osVersion)."
@@ -275,6 +290,9 @@ enum PatchActivationStore {
 
         // A verified package still reaches the user when every write is
         // refused: the share sheet is the fallback, not an error.
+        if sealed {
+            return .share(packageURL, "Paquete sellado.")
+        }
         return .share(packageURL, escapeNote)
     }
 

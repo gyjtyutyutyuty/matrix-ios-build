@@ -35,24 +35,28 @@ enum PatchRunner {
             switch delivered {
             case .share(let url, let note):
                 share = url
-                let hint = note.map { " \($0)" } ?? ""
-                message = "\(patch.name) verificado.\(hint) Elige TryStore para importarlo."
-                Diagnostics.log(.patch, "\(patch.name): Share Sheet\(hint)")
+                let reason = note ?? "Sin acceso directo al contenedor."
+                message = "\(patch.name) listo. \(reason) Elige el cargador para importarlo."
+                Diagnostics.log(.patch, "\(patch.name): listo para el cargador · \(reason)")
             case .applied(let report):
                 success = true
                 message = "\(patch.name) aplicado en \(report.bundleID)."
                 Diagnostics.log(.patch, "\(patch.name) aplicado · \(report.files.count) archivo(s) · \(report.bundleID)")
+                VoiceFeedback.announce("Parche aplicado.")
             case .installed:
                 success = true
                 message = "\(patch.name) instalado en el contenedor del cargador."
                 Diagnostics.log(.patch, "\(patch.name) instalado en el contenedor del cargador.")
+                VoiceFeedback.announce("Parche aplicado.")
             case .delivered:
                 success = true
                 message = "\(patch.name) entregado al cargador."
                 Diagnostics.log(.patch, "\(patch.name) entregado al cargador.")
+                VoiceFeedback.announce("Parche aplicado.")
             case .failed(let detail):
                 message = detail
                 Diagnostics.log(.patch, "\(patch.name) falló: \(detail)")
+                VoiceFeedback.announce("No se pudo aplicar el parche.")
             }
 
             return Outcome(state: state, message: message, success: success, share: share)
@@ -104,10 +108,12 @@ enum PatchRunner {
             PatchActivationStore.save(stored)
             let message = "\(patch.name) restaurado · \(count) archivo(s) originales."
             Diagnostics.log(.patch, message)
+            VoiceFeedback.announce("Parche restaurado.")
             return Outcome(state: .idle, message: message, success: true, share: nil)
         case .failure(let error):
             let message = error.errorDescription ?? "No se pudo restaurar el parche."
             Diagnostics.log(.patch, "\(patch.name) restaurar falló: \(message)")
+            VoiceFeedback.announce("No se pudo restaurar el parche.")
             return Outcome(state: .failed(message), message: message, success: false, share: nil)
         }
     }

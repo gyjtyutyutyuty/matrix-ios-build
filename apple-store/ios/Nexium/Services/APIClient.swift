@@ -30,9 +30,9 @@ final class APIClient {
     private var seenNonces: [String] = []
 
     private init() {
-        let override = Bundle.main.infoDictionary?["NexiumAPIBase"] as? String
-        let host = (override?.isEmpty == false ? override! : "https://\(S.apiHost)")
-        base = URL(string: host) ?? URL(string: "https://\(S.apiHost)")!
+        // The host never ships as plaintext; `S.apiHost` is decoded from its
+        // salted literal in Obfs.swift.
+        base = URL(string: "https://\(S.apiHost)")!
         session = PinnedSessionDelegate.makeSession()
     }
 

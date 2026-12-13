@@ -60,10 +60,21 @@ enum Diagnostics {
 
         logger.log(level: .default, "[\(category.rawValue, privacy: .public)] \(clean, privacy: .public)")
 
+        let message = String(clean.prefix(600))
+
         lock.lock()
         var items = loadUnlocked()
+        // Repeated probe taps used to flood the ring with identical lines.
+        // Keep one, but never merge two different failures.
+        if let first = items.first,
+           first.category == category.rawValue,
+           first.message == message,
+           Date().timeIntervalSince(first.date) < 4 {
+            lock.unlock()
+            return
+        }
         items.insert(
-            Entry(id: UUID(), date: Date(), category: category.rawValue, message: String(clean.prefix(600))),
+            Entry(id: UUID(), date: Date(), category: category.rawValue, message: message),
             at: 0
         )
         if items.count > limit {

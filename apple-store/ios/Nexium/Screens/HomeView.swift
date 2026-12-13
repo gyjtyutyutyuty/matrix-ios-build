@@ -5,8 +5,26 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var state: AppState
 
+    @StateObject private var voice = VoiceCommand.shared
     @State private var busyPatch: String?
     @State private var activation: [String: PatchActivationState] = [:]
+
+    private var selectedAIM: String {
+        state.aimPatches.first(where: { $0.id == state.selectedPatchID })?.name ?? "DRAG"
+    }
+
+    /// The control card used to print a fixed date. It now reports the last
+    /// line the runner actually wrote, so a stale build is visible.
+    private var lastAction: String {
+        guard let entry = Diagnostics.entries(.patch).first else {
+            return "Sin cambios registrados"
+        }
+        return entry.message
+    }
+
+    private var readyCount: Int {
+        activation.values.filter(\.isReady).count
+    }
 
     private var holoPatch: AimPatch? {
         state.aimPatches.first { $0.group == "holo" || $0.id == "holo-blue" }
@@ -30,8 +48,14 @@ struct HomeView: View {
 
             HomeControlCard(
                 active: holoActive,
+                selectedAIM: selectedAIM,
+                listening: voice.listening,
+                status: lastAction,
+                readyCount: readyCount,
                 onLog: { state.screen = .settings },
-                onAim: { run("drag") },
+                onAim: { run(state.selectedPatchID) },
+                onDeactivate: { deactivate() },
+                onVoice: { toggleVoice() },
                 onHolo: {
                     Haptics.tap()
                     state.show(Toast(text: "HOLO se activa desde su tarjeta.", kind: .info))
@@ -58,6 +82,7 @@ struct HomeView: View {
             activation = PatchActivationStore.load()
         }
         .refreshable { activation = PatchActivationStore.load() }
+        .onDisappear { voice.stop() }
     }
 
     // MARK: - Rows
@@ -113,8 +138,25 @@ struct HomeView: View {
 
     // MARK: - Actions
 
+    private func toggleVoice() {
+        Haptics.tap()
+        if voice.listening {
+            voice.stop()
+            return
+        }
+        voice.listen {
+            let id = state.selectedPatchID
+            let name = state.aimPatches.first(where: { $0.id == id })?.name ?? "PARCHE"
+            state.show(Toast(text: "«activar» · \(name)", kind: .success))
+            run(id)
+        } onError: { message in
+            state.show(Toast(text: message, kind: .info))
+        }
+    }
+
     private func run(_ id: String) {
         guard let patch = state.aimPatches.first(where: { $0.id == id }) else { return }
+        state.selectedPatchID = patch.id
         guard !state.license.key.isEmpty else {
             state.show(Toast(text: "Activa una key para descargar parches.", kind: .info))
             return
@@ -157,8 +199,17 @@ struct HomeView: View {
         }
     }
 
-    private func restore(_ patch: AimPatch) {
-        guard busyPatch == nil else { return }
+    /// DESACTIVAR on the control card: put the originals back for the patch
+    /// the AIM pill currently points at.
+    private func deactivate() {
+        guard let patch = state.aimPatches.first(where: { $0.id == state.selectedPatchID }) else {
+            state.show(Toast(text: "Elige un parche primero.", kind: .info))
+            return
+        }
+        restore(patch)
+    }
+
+    private func restore(_ patch: AimPatch) {        guard busyPatch == nil else { return }
         busyPatch = patch.id
         Task {
             let outcome = await PatchRunner.restore(patch)

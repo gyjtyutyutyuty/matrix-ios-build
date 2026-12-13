@@ -264,26 +264,9 @@ enum ContentData {
         ),
     ]
 
+    /// Only the channel the owner actually runs. Everything else that used
+    /// this name was made up.
     static let socials: [SocialLink] = [
-        SocialLink(id: "telegram", label: "Telegram", handle: "@nexiumexternal", glyph: "paperplane"),
         SocialLink(id: "discord", label: "Discord", handle: "discord.gg/yMFt4Bm6y", glyph: "bubble"),
-        SocialLink(id: "youtube", label: "YouTube", handle: "@nexiumexternal", glyph: "play"),
-        SocialLink(id: "tiktok", label: "TikTok", handle: "@nexium.ext", glyph: "music"),
-        SocialLink(id: "instagram", label: "Instagram", handle: "@nexium.external", glyph: "camera"),
-        SocialLink(id: "whatsapp", label: "Soporte", handle: "+1 (000) 000-0000", glyph: "phone"),
-    ]
-
-    struct Plan: Identifiable, Hashable {
-        let name: String
-        let price: String
-        let detail: String
-        let highlight: Bool
-        var id: String { name }
-    }
-
-    static let plans: [Plan] = [
-        Plan(name: "Semanal", price: "1.99", detail: "7 días · 1 dispositivo", highlight: false),
-        Plan(name: "Mensual", price: "5.99", detail: "30 días · 1 dispositivo", highlight: true),
-        Plan(name: "Temporada", price: "14.99", detail: "90 días · renovación manual", highlight: false),
     ]
 }

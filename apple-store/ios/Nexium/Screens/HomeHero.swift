@@ -17,19 +17,12 @@ struct HomeHeroStage: View {
             ZStack {
                 stageBackground
 
-                ZStack {
-                    Image("BunnyPoster")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: height * 0.66)
-                        .shadow(color: .white.opacity(0.22), radius: 26)
-                        .offset(y: height * 0.02)
-
-                    // Real GLB from the web panel: drag to rotate, idle spin.
-                    BunnyStageView()
-                        .frame(height: height * 0.66)
-                        .offset(y: height * 0.02)
-                }
+                Image("BunnyPoster")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: height * 0.66)
+                    .shadow(color: .white.opacity(0.22), radius: 26)
+                    .offset(y: height * 0.02)
 
                 pedestal
                     .offset(y: height * 0.30)
@@ -274,8 +267,14 @@ struct HomeHeroStage: View {
 /// the four-step progress, straight from the panel's control card.
 struct HomeControlCard: View {
     var active: Bool
+    var selectedAIM: String = "DRAG"
+    var listening: Bool = false
+    var status: String = "Sin cambios registrados"
+    var readyCount: Int = 0
     var onLog: () -> Void
     var onAim: () -> Void
+    var onDeactivate: () -> Void
+    var onVoice: () -> Void
     var onHolo: () -> Void
 
     var body: some View {
@@ -310,7 +309,7 @@ struct HomeControlCard: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
-                tile(title: "AIM", value: "DRAG", symbol: "scope", action: onAim)
+                tile(title: "AIM", value: selectedAIM, symbol: "scope", action: onAim)
                 tile(title: "HOLO", value: "HOLO BLUE · NORMAL", symbol: "sparkles", action: onHolo)
             }
 
@@ -318,9 +317,11 @@ struct HomeControlCard: View {
                 Button(action: onAim) {
                     HStack(spacing: 6) {
                         Circle().fill(.black.opacity(0.65)).frame(width: 8, height: 8)
-                        Text("AIM · 40%")
+                        Text("AIM · \(selectedAIM)")
                             .font(Theme.mono(9, weight: .bold))
                             .tracking(0.8)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
@@ -329,28 +330,50 @@ struct HomeControlCard: View {
                 }
                 .buttonStyle(PressStyle())
 
-                Text("DESACTIVAR")
-                    .font(Theme.mono(8, weight: .bold))
-                    .tracking(0.8)
-                    .foregroundStyle(.white.opacity(0.3))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(Capsule().stroke(.white.opacity(0.10), lineWidth: 0.8))
+                Button(action: onDeactivate) {
+                    Text("DESACTIVAR")
+                        .font(Theme.mono(8, weight: .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(active ? Color.white.opacity(0.85) : Color.white.opacity(0.3))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(Capsule().stroke(active ? Color.white.opacity(0.28) : Color.white.opacity(0.10), lineWidth: 0.8))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Desactivar el parche seleccionado")
 
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Theme.surface))
+                Button(action: onVoice) {
+                    Image(systemName: listening ? "waveform" : "mic.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(listening ? .black : .white.opacity(0.55))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(listening ? Color.white : Theme.surface))
+                        .overlay(
+                            Circle()
+                                .stroke(.white.opacity(listening ? 0.5 : 0), lineWidth: 1)
+                                .scaleEffect(listening ? 1.35 : 1)
+                                .opacity(listening ? 0.8 : 0)
+                        )
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(listening ? "Escuchando «activar»" : "Activar por voz")
+            }
+
+            if listening {
+                Text("DI «ACTIVAR» O «ACTIVATE» · \(selectedAIM)")
+                    .font(Theme.mono(7.5, weight: .bold))
+                    .tracking(0.9)
+                    .foregroundStyle(.white.opacity(0.65))
             }
 
             HStack(spacing: 5) {
                 Image(systemName: "info.circle")
                     .font(.system(size: 9))
                 Text("ÚLTIMA ACCIÓN ·")
-                Text("Fondos actualizados").foregroundStyle(.white.opacity(0.62))
-                Spacer()
-                Text("05/12 · 08:17").foregroundStyle(.white.opacity(0.35))
+                Text(status).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text(readyCount == 0 ? "0 PARCHE(S)" : "\(readyCount) ACTIVO(S)")
+                    .foregroundStyle(.white.opacity(0.35))
             }
             .font(Theme.mono(7.5, weight: .medium))
             .tracking(0.6)
@@ -358,8 +381,8 @@ struct HomeControlCard: View {
 
             HStack(spacing: 0) {
                 step("Elegir", state: 1)
-                step("Preparar", state: 2)
-                step("Activar", state: 0)
+                step("Preparar", state: selectedAIM.isEmpty ? 0 : 2)
+                step("Activar", state: active ? 1 : 0)
                 step("Desactivar", state: 0)
             }
         }

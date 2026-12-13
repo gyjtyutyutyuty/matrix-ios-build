@@ -206,6 +206,7 @@ struct AimPatchPanel: View {
 
     private func download(_ patch: AimPatch) {
         guard busyID == nil else { return }
+        state.selectedPatchID = patch.id
         guard state.license.isActive else {
             patchError = "Activa una key para descargar parches."
             return

@@ -15,7 +15,7 @@ struct ActivationView: View {
                     blockedCard
                 } else {
                     keyCard
-                    plans
+                    community
                     support
                 }
                 footer
@@ -346,51 +346,90 @@ struct ActivationView: View {
         .animation(.easeOut(duration: 0.18), value: termsAccepted)
     }
 
-    private var plans: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Planes")
-            HStack(spacing: 10) {
-                ForEach(ContentData.plans) { plan in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(plan.name.uppercased())
-                            .font(Theme.body(9, weight: .heavy))
-                            .tracking(1.2)
-                            .foregroundStyle(plan.highlight ? Theme.ice : Theme.textMuted)
-                        HStack(alignment: .firstTextBaseline, spacing: 2) {
-                            Text("$")
-                                .font(Theme.body(10, weight: .semibold))
-                                .foregroundStyle(Theme.textMuted)
-                            Text(plan.price)
-                                .font(Theme.display(20))
-                                .foregroundStyle(Theme.text)
-                        }
-                        Text(plan.detail)
-                            .font(Theme.body(9))
-                            .foregroundStyle(Theme.textFaint)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(plan.highlight ? Theme.blue.opacity(0.16) : Theme.surface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(plan.highlight ? Theme.blue.opacity(0.5) : Theme.stroke, lineWidth: 1)
+    private var community: some View {
+        Button {
+            Haptics.tap()
+            guard let url = URL(string: "https://discord.gg/yMFt4Bm6y") else { return }
+            UIApplication.shared.open(url)
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.345, green: 0.396, blue: 0.949),
+                                    Color(red: 0.278, green: 0.310, blue: 0.780),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
-                    )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                        )
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(.white)
                 }
+                .frame(width: 48, height: 48)
+                .shadow(color: Color(red: 0.345, green: 0.396, blue: 0.949).opacity(0.35), radius: 14)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("COMUNIDAD")
+                        .font(Theme.body(8, weight: .heavy))
+                        .tracking(1.8)
+                        .foregroundStyle(Theme.textMuted)
+                    Text("Discord MATRIX IOS")
+                        .font(Theme.title(15))
+                        .foregroundStyle(Theme.text)
+                    Text("Soporte, avisos y drops antes que nadie.")
+                        .font(Theme.body(10))
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Theme.ice)
+                    .padding(9)
+                    .background(Circle().fill(Theme.surfaceStrong))
             }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.345, green: 0.396, blue: 0.949).opacity(0.18),
+                                Theme.surface,
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                            .stroke(Color(red: 0.345, green: 0.396, blue: 0.949).opacity(0.35), lineWidth: 1)
+                    )
+            )
         }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Abrir el Discord de MATRIX IOS")
     }
 
     private var support: some View {
         HStack(spacing: 10) {
-            GhostButton(title: "Soporte", systemImage: "paperplane.fill") {
-                state.show(Toast(text: "Soporte: @nexiumexternal en Telegram.", kind: .info))
+            GhostButton(title: "Discord", systemImage: "bubble.left.and.bubble.right.fill") {
+                if let url = URL(string: "https://discord.gg/yMFt4Bm6y") {
+                    UIApplication.shared.open(url)
+                }
             }
             GhostButton(title: "Cómo funciona", systemImage: "questionmark.circle") {
-                state.show(Toast(text: "Compra la key, actívala y abre el panel.", kind: .info))
+                state.show(Toast(text: "Pega tu key, acepta los términos y activa.", kind: .info))
             }
         }
     }

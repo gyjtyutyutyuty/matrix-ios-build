@@ -54,6 +54,12 @@ final class AppState: ObservableObject {
     @Published var pendingPatchID: String?
     @Published var presentedSheet: Screen?
 
+    /// The patch the voice command applies. It follows the last pill the user
+    /// picked and survives a relaunch.
+    @Published var selectedPatchID: String = UserDefaults.standard.string(forKey: "nexium.patch.selected") ?? "drag" {
+        didSet { UserDefaults.standard.set(selectedPatchID, forKey: "nexium.patch.selected") }
+    }
+
     // Gate
     @Published var ready = false
     @Published var unlocked = false
@@ -95,8 +101,7 @@ final class AppState: ObservableObject {
     }
 
     var socials: [SocialLink] {
-        if let list = feed?.socials, !list.isEmpty { return list }
-        return ContentData.socials
+        ContentData.socials
     }
 
     var aimPatches: [AimPatch] {
@@ -175,10 +180,15 @@ final class AppState: ObservableObject {
         guard url.scheme?.lowercased() == "nexium" else { return }
         let parts = url.pathComponents.filter { $0 != "/" }
         let identifier: String?
-        if url.host?.lowercased() == "patch" {
+        let host = url.host?.lowercased()
+        if host == "patch" {
             identifier = parts.first
+        } else if host == "restore" {
+            identifier = parts.first.map { "restore:" + $0 }
         } else if parts.first?.lowercased() == "patch" {
             identifier = parts.dropFirst().first
+        } else if parts.first?.lowercased() == "restore" {
+            identifier = parts.dropFirst().first.map { "restore:" + $0 }
         } else {
             identifier = nil
         }

@@ -81,6 +81,7 @@ struct StatsView: View {
         ScreenScroll(topPadding: 12) {
             header
             HUDStrip(left: "Enlace activo", right: "SINC \(syncTime) · \(region)")
+            playerNotice
             playerCard
             combatBlock
             rankDuo
@@ -96,6 +97,46 @@ struct StatsView: View {
                 uid: state.prefs.uid,
                 licenseKey: state.license.key
             )
+        }
+    }
+
+    // MARK: - Notice
+
+    @ViewBuilder
+    private var playerNotice: some View {
+        if let error = state.playerError {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text("SIN DATOS EN VIVO")
+                        .font(Theme.body(8, weight: .heavy))
+                        .tracking(1.5)
+                }
+                .foregroundStyle(Theme.danger)
+
+                Text(error)
+                    .font(Theme.body(11))
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                GhostButton(title: "Reintentar", systemImage: "arrow.clockwise") {
+                    Task { await state.refreshPlayer(force: true) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .nxCard(padding: 14)
+        } else if state.player == nil && state.playerLoading {
+            HStack(spacing: 9) {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(Theme.ice)
+                Text("Consultando Free Fire…")
+                    .font(Theme.body(11))
+                    .foregroundStyle(Theme.textMuted)
+                Spacer(minLength: 0)
+            }
+            .nxCard(padding: 14)
         }
     }
 
