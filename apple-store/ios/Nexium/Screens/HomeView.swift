@@ -4,10 +4,14 @@ import UIKit
 struct HomeView: View {
     @EnvironmentObject private var state: AppState
     @State private var banner: UIImage?
+    @State private var heroRotation = 0.0
 
     var body: some View {
         ScreenScroll(topPadding: 14) {
             topBar
+            threeDHero
+            activationStatus
+            patchesPreview
             if let notice = state.notice {
                 noticeCard(notice)
             }
@@ -19,6 +23,12 @@ struct HomeView: View {
         }
         .task { await state.refreshPlayer() }
         .refreshable { await state.refreshPlayer(force: true) }
+        .onAppear {
+            guard heroRotation == 0 else { return }
+            withAnimation(.linear(duration: 18).repeatForever(autoreverses: false)) {
+                heroRotation = 360
+            }
+        }
     }
 
     // MARK: - Top
@@ -40,6 +50,83 @@ struct HomeView: View {
             .padding(.vertical, 6)
             .background(Capsule().fill(Theme.surface))
             .overlay(Capsule().stroke(Theme.stroke, lineWidth: 1))
+        }
+    }
+
+    // MARK: - 3D hero and activation
+
+    private var threeDHero: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.blueDeep.opacity(0.52), Theme.baseElevated.opacity(0.9), Theme.blue.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Theme.ice.opacity(0.32), lineWidth: 1))
+            Circle().stroke(Theme.ice.opacity(0.18), lineWidth: 1).frame(width: 228, height: 228)
+                .rotation3DEffect(.degrees(66), axis: (x: 1, y: 0, z: 0)).rotationEffect(.degrees(heroRotation))
+            Circle().stroke(Theme.blue.opacity(0.34), lineWidth: 1).frame(width: 178, height: 178)
+                .rotation3DEffect(.degrees(70), axis: (x: 0, y: 1, z: 0)).rotationEffect(.degrees(-heroRotation * 1.25))
+            VStack(spacing: 7) {
+                ZStack {
+                    Circle().fill(Theme.blue.opacity(0.28)).frame(width: 132, height: 132).blur(radius: 18)
+                    Image("BunnyPoster").resizable().scaledToFill().frame(width: 112, height: 112)
+                        .clipShape(Circle()).overlay(Circle().stroke(Theme.ice.opacity(0.72), lineWidth: 1.5))
+                        .shadow(color: Theme.blue.opacity(0.48), radius: 22)
+                        .rotation3DEffect(.degrees(8), axis: (x: 0, y: 1, z: 0))
+                }
+                Text("NEXIUM CORE").font(Theme.body(10, weight: .heavy)).tracking(3).foregroundStyle(Theme.ice)
+                Text("CENTRO DE CONTROL").font(Theme.mono(9)).tracking(1.5).foregroundStyle(Theme.textMuted)
+            }
+        }
+        .frame(height: 255).clipped().shadow(color: Theme.blue.opacity(0.2), radius: 24, y: 12)
+    }
+
+    private var activationStatus: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.seal.fill").font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.success)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ACTIVACIÓN COMPLETA").font(Theme.body(10, weight: .heavy)).tracking(1.5).foregroundStyle(Theme.success)
+                Text(state.license.key.isEmpty ? "Licencia verificada" : state.license.key).font(Theme.mono(10)).foregroundStyle(Theme.textMuted).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 4)
+            Pill(text: state.license.plan.isEmpty ? "NEXIUM" : state.license.plan, tint: Theme.ice)
+        }
+        .padding(13)
+        .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.success.opacity(0.08)).overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Theme.success.opacity(0.25), lineWidth: 1)))
+    }
+
+    private var patchesPreview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                SectionHeader(title: "PATCHES")
+                Spacer()
+                Button("Ver todos") {
+                    Haptics.tap()
+                    state.presentedSheet = .agresivos
+                }
+                .font(Theme.body(10, weight: .bold))
+                .foregroundStyle(Theme.ice)
+            }
+            ForEach(Array(state.aimPatches.prefix(3))) { patch in
+                Button {
+                    Haptics.tap()
+                    state.presentedSheet = .agresivos
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "bolt.shield.fill")
+                            .foregroundStyle(Theme.ice)
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(Theme.blue.opacity(0.18)))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(patch.name).font(Theme.title(13)).foregroundStyle(Theme.text)
+                            Text(patch.subtitle).font(Theme.body(10)).foregroundStyle(Theme.textMuted).lineLimit(1)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.textFaint)
+                    }
+                    .padding(11)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
+                }
+                .buttonStyle(PressStyle())
+            }
         }
     }
 
