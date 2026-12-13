@@ -4,7 +4,7 @@
  * Replaces the Python license server for production:
  *   - Ed25519 license tokens bound to a device fingerprint
  *   - HMAC-signed request/response envelopes (same derivation as the app)
- *   - KV-backed license registry and a live content feed
+ *   - KV-backed legacy license registry plus global D1 Nexium keys
  *   - two decoy /api/v1 routes that look primary and are useless
  *
  * Deploy:
@@ -14,6 +14,7 @@
  *   wrangler secret put LICENSE_PRIVATE_KEY   # PKCS8 DER, base64
  *   wrangler secret put FEED_ADMIN_TOKEN
  *   wrangler secret put UPSTREAM_KEY          # optional player proxy
+ *   wrangler secret put NEXIUM_GLOBAL_KEY_SECRET
  *   wrangler deploy
  *
  * Update the feed without touching code:
@@ -218,6 +219,32 @@ async function keyForDevice(env, device) {
   return env.DEVICES.get(`d:${device}`);
 }
 
+async function globalKeyHash(env, key) {
+  const secret = String(env.NEXIUM_GLOBAL_KEY_SECRET || "");
+  if (!secret || !env.DB) return null;
+  return hex(await hmac(utf8(secret), utf8(key.trim().toUpperCase())));
+}
+
+async function readGlobalNexiumLicense(env, key) {
+  if (!env.DB || !/^NEXM-/i.test(key)) return null;
+  const keyHash = await globalKeyHash(env, key);
+  if (!keyHash) return null;
+  const row = await env.DB.prepare(
+    "SELECT g.id,g.status,g.expires_at,g.created_at,p.slug FROM global_keys g JOIN projects p ON p.id=g.project_id WHERE g.key_hash=?1 AND p.slug='nexium' LIMIT 1",
+  ).bind(keyHash).first();
+  if (!row) return null;
+  const local = await env.LICENSES.get(`k:${key}`, "json");
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    plan: "EXTERNAL",
+    device: local?.device || null,
+    issued: local?.issued || Number(row.created_at) || now,
+    expires: Number(row.expires_at),
+    revoked: row.status !== "active" || Number(row.expires_at) <= now,
+    globalId: Number(row.id),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // tokens
 
@@ -348,7 +375,7 @@ async function handleLicense(request, env) {
   }
 
   const mac = await deriveKey(device, key);
-  const entry = await readLicense(env, key);
+  const entry = (await readGlobalNexiumLicense(env, key)) || await readLicense(env, key);
   if (!entry) return envelope(404, null, { message: "Key inexistente.", signKey: mac });
   if (entry.revoked) return envelope(403, null, { message: "Key revocada.", signKey: mac });
 

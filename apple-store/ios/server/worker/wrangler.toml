@@ -22,6 +22,11 @@ id = "c0e0d015f4264e6b9112052131cd1191"
 binding = "FEED"
 id = "f04dea616d344a3382f2a4b3e263deb5"
 
+[[d1_databases]]
+binding = "DB"
+database_name = "jvztxnx-global-control"
+database_id = "206d4900-6e0f-476e-9f3c-aaf85fde952e"
+
 [vars]
 UPSTREAM_BASE = "https://siambhau69.eu.cc"
 

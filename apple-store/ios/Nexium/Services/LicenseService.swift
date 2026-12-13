@@ -185,7 +185,7 @@ final class LicenseService {
     }
 
     func isWellFormed(_ key: String) -> Bool {
-        let pattern = "^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+        let pattern = "^NEXM-[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$"
         return key.range(of: pattern, options: .regularExpression) != nil
     }
 }
