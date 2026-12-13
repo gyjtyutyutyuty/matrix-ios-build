@@ -1,0 +1,100 @@
+{
+  "version": "2026-12",
+  "updated": "2026-12-12",
+  "title": "Términos y Condiciones de uso",
+  "subtitle": "Aplicación de servicios y herramientas para Free Fire",
+  "intro": "Al adquirir, instalar o utilizar nuestra aplicación, el usuario declara que ha leído, comprendido y aceptado los siguientes términos y condiciones.",
+  "sections": [
+    {
+      "title": "1. Responsabilidad sobre las cuentas",
+      "items": [
+        "No nos hacemos responsables por bloqueos, suspensiones o baneos aplicados por Garena o Free Fire.",
+        "El usuario reconoce que Free Fire no permite el uso de herramientas externas no autorizadas.",
+        "No nos hacemos responsables por el uso de funciones agresivas en cuentas principales.",
+        "No garantizamos que una cuenta esté libre de sanciones, restricciones o detecciones.",
+        "El usuario asume los riesgos derivados del uso de herramientas no autorizadas."
+      ]
+    },
+    {
+      "title": "2. Blacklist y restricciones",
+      "items": [
+        "No nos hacemos responsables si una cuenta termina en Blacklist.",
+        "No garantizamos que nuestros productos eviten restricciones o sanciones.",
+        "No ofrecemos garantías de permanencia o seguridad absoluta de las cuentas."
+      ]
+    },
+    {
+      "title": "3. Compatibilidad y actualizaciones",
+      "items": [
+        "No nos hacemos responsables si el usuario elimina la aplicación.",
+        "Si el usuario actualiza su versión de iOS y esta deja de ser compatible con nuestro producto, no garantizamos su funcionamiento.",
+        "No nos hacemos responsables si el usuario activa las actualizaciones automáticas de software y esto ocasiona incompatibilidad.",
+        "Las actualizaciones de Free Fire o iOS pueden afectar el funcionamiento del producto.",
+        "No garantizamos compatibilidad inmediata con nuevas versiones del sistema operativo."
+      ]
+    },
+    {
+      "title": "4. Instalación y configuración",
+      "items": [
+        "No nos hacemos responsables por una activación incorrecta del método.",
+        "El usuario debe seguir correctamente las indicaciones proporcionadas.",
+        "No nos hacemos responsables por modificaciones realizadas por el usuario fuera de nuestras instrucciones.",
+        "No garantizamos el funcionamiento si el usuario altera configuraciones necesarias para el producto."
+      ]
+    },
+    {
+      "title": "5. Productos externos",
+      "items": [
+        "Nuestra responsabilidad se limita exclusivamente al producto adquirido directamente con nosotros.",
+        "No nos hacemos responsables por fallos, bloqueos o problemas ocasionados por productos de terceros.",
+        "No garantizamos compatibilidad con herramientas externas que no hayan sido proporcionadas por nosotros."
+      ]
+    },
+    {
+      "title": "6. Certificados y configuraciones",
+      "items": [
+        "No nos hacemos responsables si el usuario elimina, revoca o modifica su certificado.",
+        "No nos hacemos responsables por problemas ocasionados al modificar configuraciones del dispositivo.",
+        "La conservación de los elementos necesarios para utilizar el producto es responsabilidad del usuario."
+      ]
+    },
+    {
+      "title": "7. Estafas y seguridad del grupo",
+      "items": [
+        "No nos hacemos responsables por estafas realizadas por personas ajenas a la administración oficial.",
+        "Únicamente se reconocerán como canales oficiales aquellos identificados expresamente por la administración.",
+        "No recomendamos realizar pagos a intermediarios o personas que no estén autorizadas.",
+        "El usuario debe verificar la identidad de la persona con la que realiza cualquier transacción.",
+        "No nos hacemos responsables por acuerdos privados realizados entre miembros del grupo."
+      ]
+    },
+    {
+      "title": "8. Soporte técnico",
+      "items": [
+        "El soporte se limita a los productos adquiridos oficialmente.",
+        "No garantizamos soporte para dispositivos, versiones o configuraciones incompatibles.",
+        "Los tiempos de atención pueden variar según la disponibilidad de la administración.",
+        "No nos hacemos responsables por problemas ocasionados por modificaciones ajenas al producto."
+      ]
+    },
+    {
+      "title": "9. Uso del producto",
+      "items": [
+        "El usuario es responsable de conocer las condiciones y limitaciones del producto.",
+        "No se garantiza funcionamiento permanente.",
+        "El producto puede dejar de funcionar debido a actualizaciones de terceros.",
+        "No se garantiza que todas las funciones estén disponibles en todo momento."
+      ]
+    },
+    {
+      "title": "10. Aceptación de los términos",
+      "items": [
+        "Al utilizar nuestros servicios, el usuario confirma que ha leído y aceptado estas condiciones.",
+        "La administración se reserva el derecho de actualizar estos términos cuando sea necesario. Cualquier modificación será comunicada por los canales oficiales."
+      ]
+    }
+  ],
+  "important": "La adquisición y utilización del producto es voluntaria. El usuario debe evaluar los riesgos antes de utilizar herramientas externas en Free Fire.",
+  "consent": "He leído y acepto los Términos y Condiciones de uso.",
+  "lockHint": "Acepta los términos para pegar o escribir tu key."
+}

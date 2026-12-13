@@ -14,7 +14,7 @@
       "detail": "El asistente prioriza la cabeza. El paquete más directo del loadout.",
       "group": "loadout",
       "badge": "LOADOUT",
-      "file": "head.TRYSTORE",
+      "file": "head.NEXIUM",
       "size": 48213,
       "sha256": "bb221c6acb3ccde9d2684023cc194f00131a7d2bdd2fc2e8c7e97e32de46a175",
       "packageID": "668D6990-D407-439F-8846-2AC6E03498BA",
@@ -22,7 +22,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-10-30T01:04:54.592Z",
       "order": 1,
-      "download": "patches/aim/head.TRYSTORE"
+      "download": "patches/aim/head.NEXIUM"
     },
     {
       "id": "neck",
@@ -32,7 +32,7 @@
       "detail": "Corrige al cuello y sube solo en el remate. Transición más suave que HEAD.",
       "group": "loadout",
       "badge": "LOADOUT",
-      "file": "neck.TRYSTORE",
+      "file": "neck.NEXIUM",
       "size": 48213,
       "sha256": "34b893184320e377b83a20d4daf32b6b2bfae922955c329d2acc0af04e0c0506",
       "packageID": "74028F92-DE35-43F0-8E40-423D10EE3D42",
@@ -40,7 +40,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-02T20:40:34.196Z",
       "order": 2,
-      "download": "patches/aim/neck.TRYSTORE"
+      "download": "patches/aim/neck.NEXIUM"
     },
     {
       "id": "drag",
@@ -50,7 +50,7 @@
       "detail": "Seguimiento con arrastre sobre el pecho, pensado para ráfagas y recoil bajo.",
       "group": "loadout",
       "badge": "LOADOUT",
-      "file": "drag.TRYSTORE",
+      "file": "drag.NEXIUM",
       "size": 48220,
       "sha256": "91c6b919cecc6132ca84e668efaa788022ef6de8375348035efdd0342ff51daa",
       "packageID": "6E3DE2CA-1F8D-435F-A366-7692994D0094",
@@ -58,7 +58,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-11T05:06:46.755Z",
       "order": 3,
-      "download": "patches/aim/drag.TRYSTORE"
+      "download": "patches/aim/drag.NEXIUM"
     },
     {
       "id": "pecho",
@@ -68,7 +68,7 @@
       "detail": "Anclaje estable al pecho. El paquete de media distancia del loadout.",
       "group": "loadout",
       "badge": "LOADOUT",
-      "file": "pecho.TRYSTORE",
+      "file": "pecho.NEXIUM",
       "size": 48221,
       "sha256": "d8e26ab52fcd26b3609496dc868eebfb86f987a58973b582c764be8170d19f13",
       "packageID": "6A510E8A-A467-48D3-B81D-7B6E482FEFCB",
@@ -76,7 +76,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-02T20:40:34.196Z",
       "order": 4,
-      "download": "patches/aim/pecho.TRYSTORE"
+      "download": "patches/aim/pecho.NEXIUM"
     },
     {
       "id": "pecho3105",
@@ -86,7 +86,7 @@
       "detail": "Versión 3105 del anclaje al pecho. Se conserva por compatibilidad.",
       "group": "legacy",
       "badge": "3105",
-      "file": "pecho3105.TRYSTORE",
+      "file": "pecho3105.NEXIUM",
       "size": 47649,
       "sha256": "f3483cbe69ea2349993581371429e996446a3c81845e64931e12a3da0f015997",
       "packageID": "68F2ACB2-2464-4CC3-ABFA-30D29077A81B",
@@ -94,7 +94,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-04T01:29:57.677Z",
       "order": 5,
-      "download": "patches/aim/pecho3105.TRYSTORE"
+      "download": "patches/aim/pecho3105.NEXIUM"
     },
     {
       "id": "cuello3105",
@@ -104,7 +104,7 @@
       "detail": "Versión 3105 del anclaje al cuello. Se conserva por compatibilidad.",
       "group": "legacy",
       "badge": "3105",
-      "file": "cuello3105.TRYSTORE",
+      "file": "cuello3105.NEXIUM",
       "size": 47650,
       "sha256": "3bceab1d67e67af5efc8006c73a53d3f7315400783089d9d253f23e66c3b75a0",
       "packageID": "0F13736C-D7A2-4E02-AC21-40DFC8463F89",
@@ -112,7 +112,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-04T01:29:57.677Z",
       "order": 6,
-      "download": "patches/aim/cuello3105.TRYSTORE"
+      "download": "patches/aim/cuello3105.NEXIUM"
     },
     {
       "id": "cuello-drag",
@@ -122,7 +122,7 @@
       "detail": "Combina corrección al cuello con arrastre. El paquete mixto del catálogo.",
       "group": "legacy",
       "badge": "MIX",
-      "file": "cuello-drag.TRYSTORE",
+      "file": "cuello-drag.NEXIUM",
       "size": 48151,
       "sha256": "5b6319e548588b0996176e59a7ef07a1746f703a2d57f100fef0bd1cf3593e46",
       "packageID": "730F4929-EAF2-47D8-8EC1-39210322E46F",
@@ -130,7 +130,7 @@
       "bundle": "com.dts.freefiremax",
       "version": "2026-11-14T18:12:52.652Z",
       "order": 7,
-      "download": "patches/aim/cuello-drag.TRYSTORE"
+      "download": "patches/aim/cuello-drag.NEXIUM"
     }
   ]
 }

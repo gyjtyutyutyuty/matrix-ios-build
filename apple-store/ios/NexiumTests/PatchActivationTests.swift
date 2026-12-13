@@ -63,7 +63,7 @@ final class PatchActivationTests: XCTestCase {
     }
 
     func testTruncatedFileIsRejected() throws {
-        let url = folder.appendingPathComponent("short.TRYSTORE")
+        let url = folder.appendingPathComponent("short.NEXIUM")
         try Data("3105".utf8).write(to: url)
         XCTAssertThrowsError(try PatchPackage.inspect(url)) { error in
             guard let packageError = error as? PatchPackageError, case .truncated = packageError else {
@@ -73,7 +73,7 @@ final class PatchActivationTests: XCTestCase {
     }
 
     @MainActor
-    func testNonTryStoreFileIsRefused() async throws {
+    func testNonNexiumFileIsRefused() async throws {
         let url = folder.appendingPathComponent("head.zip")
         try Data([0x00]).write(to: url)
 
@@ -108,8 +108,9 @@ final class PatchActivationTests: XCTestCase {
         let cases: [PatchActivationState] = [
             .idle,
             .verified,
-            .installed("/tmp/a.TRYSTORE"),
-            .delivered("/tmp/b.TRYSTORE"),
+            .applied("/tmp/a.NEXIUM"),
+            .installed("/tmp/a.NEXIUM"),
+            .delivered("/tmp/b.NEXIUM"),
             .active("/tmp/c.plist"),
             .failed("Cabecera dañada"),
         ]
@@ -160,7 +161,7 @@ final class PatchActivationTests: XCTestCase {
         var data = Data(magic.utf8)
         data.append(body)
 
-        let url = folder.appendingPathComponent("fixture.TRYSTORE")
+        let url = folder.appendingPathComponent("fixture.NEXIUM")
         try data.write(to: url)
         return url
     }
@@ -197,7 +198,7 @@ final class PatchActivationTests: XCTestCase {
             detail: "",
             group: "loadout",
             badge: "LOADOUT",
-            file: "fixture.TRYSTORE",
+            file: "fixture.NEXIUM",
             size: 48213,
             sha256: hash,
             packageID: "00000000-0000-0000-0000-000000000000",

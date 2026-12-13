@@ -142,6 +142,43 @@ wrangler kv key put --namespace-id <LICENSES_ID> "k:NEXM-..." \
 
 `NEXM-DEMO-2026-0001` is seeded automatically on first read.
 
+### API minting
+
+```bash
+ADMIN=$(cat ../../secrets/feed_admin.token)
+
+# mint one 30-day EXTERNAL key
+curl -X POST https://nexium-edge.burgoajustin.workers.dev/api/v2/admin/key \
+  -H "X-Nexium-Admin: $ADMIN" -H "Content-Type: application/json" \
+  -d '{"days":30,"plan":"EXTERNAL","count":1}'
+
+# revoke / unbind
+curl -X POST https://nexium-edge.burgoajustin.workers.dev/api/v2/admin/revoke \
+  -H "X-Nexium-Admin: $ADMIN" -d '{"key":"NEXM-XXXX-XXXX-XXXX"}'
+curl -X POST https://nexium-edge.burgoajustin.workers.dev/api/v2/admin/unbind \
+  -H "X-Nexium-Admin: $ADMIN" -d '{"key":"NEXM-XXXX-XXXX-XXXX"}'
+```
+
+`count` is clamped to 50, `days` to 3650, and the plan must exist in `PLANS`.
+Each key is stored as `k:<KEY>` with `device`/`udid` null until activation.
+
+### Telegram bot
+
+```bash
+wrangler secret put TELEGRAM_BOT_TOKEN --config wrangler.toml --name nexium-edge
+wrangler secret put TELEGRAM_ADMIN_IDS --config wrangler.toml --name nexium-edge
+wrangler secret put TELEGRAM_WEBHOOK_SECRET --config wrangler.toml --name nexium-edge
+
+curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d "url=https://nexium-edge.burgoajustin.workers.dev/api/v2/telegram" \
+  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+```
+
+Commands: `/key [días] [plan] [cantidad]`, `/info KEY`, `/revoke KEY`,
+`/unbind KEY`, `/stats`, `/id`. Unlisted ids get "No autorizado." and nothing
+else. The webhook refuses any request without the secret header, so the path can
+stay public.
+
 ## 4b. Client user agent
 
 Cloudflare's browser check answers `403 error code: 1010` to clients that look

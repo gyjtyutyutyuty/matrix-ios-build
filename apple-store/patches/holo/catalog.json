@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "project": "nexium",
+  "source": "trystore",
+  "target": "Free Fire",
+  "bundle": "com.dts.freefireth",
+  "updatedAt": "2026-12-13T00:00:00.000Z",
+  "patches": [
+    {
+      "id": "holo-blue",
+      "name": "HOLO BLUE",
+      "project": "Holo Blue",
+      "subtitle": "Skin holográfica azul",
+      "detail": "Cristal azul sobre el arma con el núcleo magenta intacto. Shaders de Free Fire, no AIM.",
+      "group": "holo",
+      "badge": "HOLO",
+      "file": "holo-blue.NEXIUM",
+      "size": 1487191,
+      "sha256": "d242e7820c28f97d015f3ad1125f42569d7233acbf405b709971f47e7d59b9ed",
+      "packageID": "488CB31C-C128-4CA7-86E2-8EE279083ADF",
+      "target": "Free Fire",
+      "bundle": "com.dts.freefireth",
+      "version": "2026-12-13T00:00:00.000Z",
+      "order": 1,
+      "download": "patches/holo/holo-blue.NEXIUM"
+    }
+  ]
+}

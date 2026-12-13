@@ -1,0 +1,106 @@
+import Foundation
+
+/// One activation path for every surface: the pill grid, the HOLO card, a
+/// deep link and the Atajos intent all call this so the state, the log and the
+/// package handling cannot drift apart.
+@MainActor
+enum PatchRunner {
+    struct Outcome {
+        let state: PatchActivationState
+        let message: String
+        let success: Bool
+        let share: URL?
+    }
+
+    static func run(_ patch: AimPatch, licenseKey: String) async -> Outcome {
+        guard !licenseKey.isEmpty else {
+            return Outcome(state: .failed("Sin key"), message: "Activa una key para descargar parches.", success: false, share: nil)
+        }
+
+        let environment = RuntimeEnvironment.probe()
+
+        do {
+            let url = try await PatchService.shared.package(for: patch, licenseKey: licenseKey)
+            let delivered = await PatchActivationStore.activate(patch, packageURL: url, environment: environment)
+            let state = PatchActivationStore.state(for: delivered)
+
+            var stored = PatchActivationStore.load()
+            stored[PatchActivationStore.slot(patch)] = state
+            PatchActivationStore.save(stored)
+
+            let message: String
+            var share: URL?
+            var success = false
+
+            switch delivered {
+            case .share(let url, let note):
+                share = url
+                let hint = note.map { " \($0)" } ?? ""
+                message = "\(patch.name) verificado.\(hint) Elige TryStore para importarlo."
+                Diagnostics.log(.patch, "\(patch.name): Share Sheet\(hint)")
+            case .applied(let report):
+                success = true
+                message = "\(patch.name) aplicado en \(report.bundleID)."
+                Diagnostics.log(.patch, "\(patch.name) aplicado · \(report.files.count) archivo(s) · \(report.bundleID)")
+            case .installed:
+                success = true
+                message = "\(patch.name) instalado en el contenedor del cargador."
+                Diagnostics.log(.patch, "\(patch.name) instalado en el contenedor del cargador.")
+            case .delivered:
+                success = true
+                message = "\(patch.name) entregado al cargador."
+                Diagnostics.log(.patch, "\(patch.name) entregado al cargador.")
+            case .failed(let detail):
+                message = detail
+                Diagnostics.log(.patch, "\(patch.name) falló: \(detail)")
+            }
+
+            return Outcome(state: state, message: message, success: success, share: share)
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? "No se pudo descargar el parche."
+            Diagnostics.log(.patch, "\(patch.name) descarga falló: \(message)")
+            return Outcome(state: .failed(message), message: message, success: false, share: nil)
+        }
+    }
+
+    static func audit(_ patch: AimPatch) async -> String {
+        let path = PatchActivationStore.load()[PatchActivationStore.slot(patch)]?.evidencePath ?? ""
+        let result = await Task.detached(priority: .userInitiated) {
+            ActivationAudit.audit(packageID: patch.packageID, deliveredPath: path)
+        }.value
+
+        if case .applied(let evidence) = result.verdict {
+            var stored = PatchActivationStore.load()
+            stored[PatchActivationStore.slot(patch)] = .active(evidence)
+            PatchActivationStore.save(stored)
+            Haptics.success()
+            return "\(patch.name) activo: el cargador registró el paquete."
+        }
+        Haptics.tap()
+        return result.summary
+    }
+}
+
+/// Deep links and the Atajos intent park their request here so the app can pick
+/// it up after launch or foregrounding, without a global UI reference.
+enum PendingPatchStore {
+    private static let key = "nexium.patch.pending"
+    static let changed = Notification.Name("nexium.patch.pending")
+
+    static func enqueue(_ id: String) {
+        UserDefaults.standard.set(id, forKey: key)
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+
+    static func take() -> String? {
+        guard let value = UserDefaults.standard.string(forKey: key), !value.isEmpty else {
+            return nil
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        return value
+    }
+
+    static func peek() -> String? {
+        UserDefaults.standard.string(forKey: key)
+    }
+}

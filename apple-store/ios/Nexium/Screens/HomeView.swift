@@ -12,6 +12,8 @@ struct HomeView: View {
                 noticeCard(notice)
             }
             heroCard
+            AimPatchPanel()
+            HoloPatchCard()
             rankStrip
             quickGrid
             featured
@@ -214,7 +216,7 @@ struct HomeView: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             actionTile(title: "Panel", detail: "Cuenta y recursos", symbol: "square.grid.2x2.fill", screen: .panel)
             actionTile(title: "Stats", detail: "Rango y carrera", symbol: "chart.bar.fill", screen: .stats)
-            actionTile(title: "Tienda", detail: "Diamantes y pases", symbol: "bag.fill", screen: .store)
+            actionTile(title: "Tienda", detail: "Próximamente", symbol: "bag.fill", screen: .store)
             actionTile(title: "Tutoriales", detail: "Sensibilidad y rush", symbol: "play.rectangle.fill", screen: .tutoriales)
         }
     }
@@ -305,7 +307,7 @@ struct HomeView: View {
 
     private var shortcuts: some View {
         VStack(spacing: 10) {
-            shortcutRow(title: "Agresivos", detail: "Parches .TRYSTORE y sensibilidad", symbol: "flame.fill", screen: .agresivos)
+            shortcutRow(title: "Agresivos", detail: "Próximamente · parches en Inicio", symbol: "flame.fill", screen: .agresivos)
             shortcutRow(title: "Social", detail: "Comunidad y soporte", symbol: "bubble.left.and.bubble.right.fill", screen: .social)
         }
     }

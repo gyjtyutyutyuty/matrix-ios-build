@@ -20,6 +20,7 @@ struct NexiumApp: App {
 
 struct RootView: View {
     @EnvironmentObject private var state: AppState
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
@@ -47,6 +48,14 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.35), value: state.ready)
         .animation(.easeInOut(duration: 0.35), value: state.unlocked)
         .animation(.easeInOut(duration: 0.35), value: state.updateRequired)
+        .onOpenURL { state.handleURL($0) }
+        .onAppear { state.consumePendingPatch() }
+        .onReceive(NotificationCenter.default.publisher(for: PendingPatchStore.changed)) { _ in
+            state.consumePendingPatch()
+        }
+        .onChange(of: phase) { _, next in
+            if next == .active { state.consumePendingPatch() }
+        }
     }
 }
 

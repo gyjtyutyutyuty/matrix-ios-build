@@ -16,7 +16,7 @@ enum PatchDigest {
     }
 }
 
-/// Structural checks for a `.TRYSTORE` container.
+/// Structural checks for a `.NEXIUM` container.
 ///
 /// Magic is `3105PATCH\0`, then a binary plist with `schemaVersion`,
 /// `packageID` and an AES-wrapped payload. Nexium verifies structure and hash;
@@ -68,6 +68,10 @@ enum PatchPackageError: LocalizedError {
     case plist
     case schema(Int)
     case payload
+    case privatePayload
+    case decrypt
+    case digestMismatch
+    case invalidProject
 
     var errorDescription: String? {
         switch self {
@@ -76,6 +80,10 @@ enum PatchPackageError: LocalizedError {
         case .plist: return "Cabecera del paquete dañada."
         case .schema(let value): return "Esquema \(value) no soportado."
         case .payload: return "El paquete no contiene carga."
+        case .privatePayload: return "El paquete pide una clave que Nexium no tiene."
+        case .decrypt: return "No se pudo descifrar la carga del paquete."
+        case .digestMismatch: return "La carga no coincide con sus digests."
+        case .invalidProject: return "El proyecto del paquete tiene rutas o ids inválidos."
         }
     }
 }
@@ -83,6 +91,7 @@ enum PatchPackageError: LocalizedError {
 enum PatchActivationState: Equatable {
     case idle
     case verified
+    case applied(String)
     case installed(String)
     case delivered(String)
     case active(String)
@@ -92,6 +101,7 @@ enum PatchActivationState: Equatable {
         switch self {
         case .idle: return "SIN VERIFICAR"
         case .verified: return "VERIFICADO"
+        case .applied: return "APLICADO"
         case .installed: return "INSTALADO"
         case .delivered: return "ENTREGADO"
         case .active: return "ACTIVO"
@@ -101,7 +111,7 @@ enum PatchActivationState: Equatable {
 
     var detail: String? {
         switch self {
-        case .installed(let path), .delivered(let path), .active(let path):
+        case .applied(let path), .installed(let path), .delivered(let path), .active(let path):
             return (path as NSString).lastPathComponent
         case .failed(let message):
             return message
@@ -112,7 +122,7 @@ enum PatchActivationState: Equatable {
 
     var isReady: Bool {
         switch self {
-        case .installed, .delivered, .active: return true
+        case .applied, .installed, .delivered, .active: return true
         default: return false
         }
     }
@@ -128,7 +138,7 @@ enum PatchActivationState: Equatable {
 
     var evidencePath: String? {
         switch self {
-        case .installed(let path), .delivered(let path), .active(let path): return path
+        case .applied(let path), .installed(let path), .delivered(let path), .active(let path): return path
         default: return nil
         }
     }
@@ -137,6 +147,7 @@ enum PatchActivationState: Equatable {
         switch self {
         case .idle: return "idle"
         case .verified: return "verified"
+        case .applied(let path): return "applied|\(path)"
         case .installed(let path): return "installed|\(path)"
         case .delivered(let path): return "delivered|\(path)"
         case .active(let path): return "active|\(path)"
@@ -150,6 +161,7 @@ enum PatchActivationState: Equatable {
         let tail = parts.count > 1 ? String(parts[1]) : ""
         switch head {
         case "verified": self = .verified
+        case "applied": self = .applied(tail)
         case "installed": self = .installed(tail)
         case "delivered": self = .delivered(tail)
         case "active": self = .active(tail)
@@ -166,6 +178,7 @@ enum PatchActivationState: Equatable {
 enum PatchActivationStore {
     enum Outcome {
         case share(URL, String?)
+        case applied(PatchInstaller.Report)
         case installed(URL)
         case delivered(URL)
         case failed(String)
@@ -196,8 +209,9 @@ enum PatchActivationStore {
         packageURL: URL,
         environment: RuntimeEnvironment
     ) async -> Outcome {
-        guard packageURL.pathExtension.uppercased() == "TRYSTORE" else {
-            return .failed("El archivo no es un paquete .TRYSTORE.")
+        let ext = packageURL.pathExtension.uppercased()
+        guard ext == "NEXIUM" || ext == "TRYSTORE" else {
+            return .failed("El archivo no es un paquete .NEXIUM.")
         }
 
         do {
@@ -224,13 +238,36 @@ enum PatchActivationStore {
             return .installed(installed)
         }
 
-        // iOS 15 – 27.3 without a jailbreak: hotd0g resolves the container
-        // bookmark through VoiceShortcuts and writes the package himself.
+        // worse_query is the primary route: decode the package and write each
+        // rule into the real destination inside the target container. This is
+        // the same payload shape TryStore applies, so the loader sees exactly
+        // the files it wrote itself.
         var escapeNote: String?
+        if WorseQueryEscape.available {
+            let bundles = PatchTargets.bundles(for: patch)
+            let installed = await Task.detached(priority: .userInitiated) {
+                PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
+            }.value
+
+            switch installed {
+            case .success(let report):
+                Diagnostics.log(
+                    .sandbox,
+                    "worse_query aplicó \(report.project): \(report.files.count) archivo(s) en \(report.bundleID)"
+                )
+                return .applied(report)
+            case .failure(let error):
+                escapeNote = error.errorDescription
+                Diagnostics.log(.sandbox, "worse_query falló: \(error.errorDescription ?? "sin detalle")")
+            }
+        }
+
+        // hotd0g stays as the second route: it hands the package to a loader
+        // inbox when the App Group is missing or the query is refused.
         if environment.escape.isAvailable {
-            let bundle = patch.bundle
+            let bundles = PatchTargets.bundles(for: patch)
             let delivered = await Task.detached(priority: .userInitiated) {
-                Hotd0gDelivery.deliver(package: packageURL, bundles: [bundle])
+                Hotd0gDelivery.deliver(package: packageURL, bundles: bundles)
             }.value
 
             switch delivered {
@@ -254,11 +291,14 @@ enum PatchActivationStore {
     static func state(for outcome: Outcome) -> PatchActivationState {
         switch outcome {
         case .share: return .verified
+        case .applied(let report):
+            return .applied(report.files.first ?? report.container)
         case .installed(let url): return .installed(url.path)
         case .delivered(let url): return .delivered(url.path)
         case .failed(let message): return .failed(message)
         }
-    }}
+    }
+}
 
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]

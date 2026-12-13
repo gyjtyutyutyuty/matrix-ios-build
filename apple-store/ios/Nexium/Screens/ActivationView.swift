@@ -4,6 +4,7 @@ import UIKit
 struct ActivationView: View {
     @EnvironmentObject private var state: AppState
     @FocusState private var focused: Bool
+    @State private var termsAccepted = Terms.Store.isAccepted
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -86,6 +87,8 @@ struct ActivationView: View {
                 Pill(text: "Ed25519", tint: Theme.blue)
             }
 
+            termsCard
+
             HStack(spacing: 10) {
                 TextField("NEXM-XXXX-XXXX-XXXX", text: $state.keyInput)
                     .font(Theme.mono(15))
@@ -94,6 +97,8 @@ struct ActivationView: View {
                     .keyboardType(.asciiCapable)
                     .focused($focused)
                     .foregroundStyle(Theme.text)
+                    .disabled(!termsAccepted)
+                    .opacity(termsAccepted ? 1 : 0.45)
                     .onChange(of: state.keyInput) { _, value in
                         let clean = value.uppercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
                         if clean.count > 24 { state.keyInput = String(clean.prefix(24)) }
@@ -102,6 +107,7 @@ struct ActivationView: View {
                     }
 
                 Button {
+                    guard termsAccepted else { return }
                     if let pasted = UIPasteboard.general.string {
                         state.keyInput = pasted.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
                         Haptics.tap()
@@ -114,6 +120,8 @@ struct ActivationView: View {
                         .background(Circle().fill(Theme.surfaceStrong))
                 }
                 .buttonStyle(PressStyle())
+                .disabled(!termsAccepted)
+                .opacity(termsAccepted ? 1 : 0.4)
             }
             .padding(12)
             .background(
@@ -137,16 +145,211 @@ struct ActivationView: View {
                 .transition(.opacity)
             }
 
+            VStack(alignment: .leading, spacing: 8) {
+                Text("UDID DEL IPHONE")
+                    .font(Theme.body(9, weight: .heavy))
+                    .tracking(1.6)
+                    .foregroundStyle(Theme.textMuted)
+
+                HStack(spacing: 10) {
+                    TextField("UDID del dispositivo", text: $state.udidInput)
+                        .font(Theme.mono(12))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .keyboardType(.asciiCapable)
+                        .foregroundStyle(Theme.text)
+                        .onChange(of: state.udidInput) { _, value in
+                            let clean = DeviceIdentity.normalizeUDID(value)
+                            if clean != value { state.udidInput = clean }
+                            state.keyError = nil
+                        }
+
+                    Button {
+                        if let pasted = UIPasteboard.general.string {
+                            state.udidInput = DeviceIdentity.normalizeUDID(pasted)
+                            Haptics.tap()
+                        }
+                    } label: {
+                        Image(systemName: "doc.on.clipboard")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.ice)
+                            .padding(10)
+                            .background(Circle().fill(Theme.surfaceStrong))
+                    }
+                    .buttonStyle(PressStyle())
+
+                    Button {
+                        state.udidInput = DeviceIdentity.udid
+                        Haptics.tap()
+                    } label: {
+                        Text("Este")
+                            .font(Theme.body(11, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(Theme.surfaceStrong))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color.black.opacity(0.35))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(
+                                    DeviceIdentity.isValidUDID(state.udidInput)
+                                        ? Theme.stroke
+                                        : Theme.danger.opacity(0.7),
+                                    lineWidth: 1
+                                )
+                        )
+                )
+
+                Text("iOS no expone el UDID de hardware a las apps: usa el de este dispositivo o pega el tuyo. La key queda ligada a key + dispositivo + UDID.")
+                    .font(Theme.body(10))
+                    .foregroundStyle(Theme.textFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             PrimaryButton(
-                title: state.activating ? "Activando…" : "Activar key",
-                systemImage: state.activating ? nil : "lock.open.fill",
+                title: state.activating
+                    ? "Activando…"
+                    : (termsAccepted ? "Activar key" : "Acepta los términos"),
+                systemImage: state.activating ? nil : (termsAccepted ? "lock.open.fill" : "lock.fill"),
                 busy: state.activating,
-                enabled: state.keyInput.count >= 16
+                enabled: termsAccepted
+                    && state.keyInput.count >= 16
+                    && DeviceIdentity.isValidUDID(state.udidInput)
             ) {
                 Task { await state.activate() }
             }
         }
         .nxCard()
+    }
+
+    // MARK: - Terms
+
+    private var termsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(Terms.title.uppercased())
+                    .font(Theme.body(9, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(Theme.textMuted)
+                Spacer()
+                Text("v\(Terms.version)")
+                    .font(Theme.mono(9))
+                    .foregroundStyle(Theme.textFaint)
+            }
+
+            Text(Terms.subtitle)
+                .font(Theme.body(10))
+                .foregroundStyle(Theme.textFaint)
+
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 11) {
+                    Text(Terms.intro)
+                        .font(Theme.body(11))
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    ForEach(Terms.sections) { section in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(section.title.uppercased())
+                                .font(Theme.body(9, weight: .heavy))
+                                .tracking(0.8)
+                                .foregroundStyle(Theme.text.opacity(0.86))
+
+                            ForEach(section.items, id: \.self) { item in
+                                HStack(alignment: .top, spacing: 6) {
+                                    Circle()
+                                        .fill(Theme.textFaint)
+                                        .frame(width: 3, height: 3)
+                                        .padding(.top, 6)
+                                    Text(item)
+                                        .font(Theme.body(10.5))
+                                        .foregroundStyle(Theme.textFaint)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+
+                    Text(Terms.important)
+                        .font(Theme.body(10))
+                        .foregroundStyle(Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Theme.surfaceStrong.opacity(0.6))
+                        )
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(maxHeight: 176)
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.black.opacity(0.35))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Theme.stroke, lineWidth: 1)
+                    )
+            )
+
+            Button {
+                termsAccepted.toggle()
+                Terms.Store.set(termsAccepted)
+                Haptics.tap()
+                if termsAccepted { focused = true }
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(termsAccepted ? AnyShapeStyle(Theme.chromeGradient) : AnyShapeStyle(Theme.surfaceStrong))
+                        .frame(width: 19, height: 19)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(termsAccepted ? Color.clear : Theme.stroke, lineWidth: 1)
+                        )
+                        .overlay(
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundStyle(Theme.base)
+                                .opacity(termsAccepted ? 1 : 0)
+                        )
+
+                    Text(Terms.consent)
+                        .font(Theme.body(11.5, weight: termsAccepted ? .semibold : .regular))
+                        .foregroundStyle(termsAccepted ? Theme.text : Theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(termsAccepted ? [.isSelected] : [])
+
+            if !termsAccepted {
+                Text(Terms.lockHint)
+                    .font(Theme.body(10))
+                    .foregroundStyle(Theme.textFaint)
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.black.opacity(0.22))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(termsAccepted ? Theme.stroke : Theme.stroke.opacity(0.7), lineWidth: 1)
+                )
+        )
+        .animation(.easeOut(duration: 0.18), value: termsAccepted)
     }
 
     private var plans: some View {

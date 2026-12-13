@@ -51,16 +51,24 @@ final class FeedService {
                 let signature = CryptoBox.base64urlDecode(header),
                 CryptoBox.verifyEd25519(signature: signature, message: data, publicKey: Keys.license)
             else {
+                Diagnostics.log(.feed, "Feed sin firma válida; se usa la copia local.")
                 return cached()
             }
 
-            let decoded = try JSONDecoder().decode(RemoteFeed.self, from: data)
+            let decoded: RemoteFeed
+            do {
+                decoded = try JSONDecoder().decode(RemoteFeed.self, from: data)
+            } catch {
+                Diagnostics.log(.feed, "Feed no decodifica: \(error.localizedDescription)")
+                return cached()
+            }
             if let existing = cached(), decoded.revision < existing.revision {
                 return existing
             }
             persist(data: data, signature: header)
             return decoded
         } catch {
+            Diagnostics.log(.feed, "Feed no responde: \(error.localizedDescription)")
             return cached()
         }
     }

@@ -16,7 +16,7 @@ final class LicenseService {
 
     // MARK: - Public flows
 
-    func activate(key: String, threat: ThreatReport) async throws -> LicenseSnapshot {
+    func activate(key: String, udid: String, threat: ThreatReport) async throws -> LicenseSnapshot {
         guard !threat.isBlocking else { throw APIError.blocked }
 
         let normalized = normalize(key)
@@ -24,6 +24,7 @@ final class LicenseService {
             "action": "activate",
             "key": normalized,
             "device": DeviceIdentity.fingerprint,
+            "udid": DeviceIdentity.normalizeUDID(udid),
             "model": DeviceIdentity.model,
             "build": BuildInfo.version,
             "attestation": threat.encoded,
@@ -39,11 +40,12 @@ final class LicenseService {
         return try persist(payload: payload, requestedKey: normalized)
     }
 
-    func release(key: String) async throws -> LicenseSnapshot {
+    func release(key: String, udid: String) async throws -> LicenseSnapshot {
         let body = try JSONSerialization.data(withJSONObject: [
             "action": "release",
             "key": normalize(key),
             "device": DeviceIdentity.fingerprint,
+            "udid": DeviceIdentity.normalizeUDID(udid),
         ])
         let payload: LicensePayload = try await client.request(
             path: S.licensePath,
@@ -56,11 +58,12 @@ final class LicenseService {
         return snapshot(from: payload, fallbackKey: normalize(key))
     }
 
-    func renew(key: String) async throws -> LicenseSnapshot {
+    func renew(key: String, udid: String) async throws -> LicenseSnapshot {
         let body = try JSONSerialization.data(withJSONObject: [
             "action": "renew",
             "key": normalize(key),
             "device": DeviceIdentity.fingerprint,
+            "udid": DeviceIdentity.normalizeUDID(udid),
             "build": BuildInfo.version,
         ])
         let payload: LicensePayload = try await client.request(
@@ -72,11 +75,12 @@ final class LicenseService {
         return try persist(payload: payload, requestedKey: normalize(key))
     }
 
-    func verify(key: String) async throws -> LicenseSnapshot {
+    func verify(key: String, udid: String) async throws -> LicenseSnapshot {
         let body = try JSONSerialization.data(withJSONObject: [
             "action": "verify",
             "key": normalize(key),
             "device": DeviceIdentity.fingerprint,
+            "udid": DeviceIdentity.normalizeUDID(udid),
         ])
         let payload: LicensePayload = try await client.request(
             path: S.licensePath,

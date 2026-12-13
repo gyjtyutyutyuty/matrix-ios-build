@@ -51,12 +51,14 @@ enum Screen: String, CaseIterable, Identifiable {
 final class AppState: ObservableObject {
     // Navigation
     @Published var screen: Screen = .home
+    @Published var pendingPatchID: String?
     @Published var presentedSheet: Screen?
 
     // Gate
     @Published var ready = false
     @Published var unlocked = false
     @Published var keyInput = ""
+    @Published var udidInput = DeviceIdentity.udid
     @Published var keyError: String?
     @Published var activating = false
     @Published var license: LicenseSnapshot = .empty
@@ -98,10 +100,18 @@ final class AppState: ObservableObject {
     }
 
     var aimPatches: [AimPatch] {
+        let base: [AimPatch]
         if let list = feed?.patches, !list.isEmpty {
-            return list.sorted { $0.order < $1.order }
+            base = list
+        } else {
+            base = ContentData.aimPatches
         }
-        return ContentData.aimPatches.sorted { $0.order < $1.order }
+        // The HOLO card ships with the build until the feed publishes it.
+        var merged = base
+        if !merged.contains(where: { $0.id == "holo-blue" }) {
+            merged += ContentData.aimPatches.filter { $0.id == "holo-blue" }
+        }
+        return merged.sorted { $0.order < $1.order }
     }
 
     var updateRequired: Bool {
@@ -147,6 +157,36 @@ final class AppState: ObservableObject {
 
     // MARK: - Boot
 
+    /// Deep link `nexium://patch/<id>` and the Atajos intent both land here.
+    func requestPatch(_ id: String) {
+        let clean = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !clean.isEmpty else { return }
+        screen = .home
+        pendingPatchID = clean
+    }
+
+    func consumePendingPatch() {
+        if let id = PendingPatchStore.take() {
+            requestPatch(id)
+        }
+    }
+
+    func handleURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "nexium" else { return }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        let identifier: String?
+        if url.host?.lowercased() == "patch" {
+            identifier = parts.first
+        } else if parts.first?.lowercased() == "patch" {
+            identifier = parts.dropFirst().first
+        } else {
+            identifier = nil
+        }
+        if let identifier {
+            requestPatch(identifier)
+        }
+    }
+
     func boot() {
         guard bootTask == nil else { return }
         bootTask = Task { [weak self] in
@@ -158,6 +198,8 @@ final class AppState: ObservableObject {
         AntiDebug.denyAttach()
         PrologueGuard.capture()
         DeviceIdentity.markInstallOnce()
+        Diagnostics.markLaunch()
+        _ = WorseQueryEscape.recover()
 
         // Feed first: the gate itself can be closed remotely by minBuild.
         if let cached = feedService.cached() {
@@ -211,12 +253,33 @@ final class AppState: ObservableObject {
 
     func activate() async {
         guard !activating else { return }
+
+        // Hard gate: no key is read, normalized or sent before consent.
+        guard Terms.Store.isAccepted else {
+            keyError = Terms.lockHint
+            Haptics.error()
+            return
+        }
+
         let key = licenseService.normalize(keyInput)
         guard licenseService.isWellFormed(key) else {
             keyError = "La key no tiene el formato correcto."
             Haptics.error()
             return
         }
+
+        let udid = DeviceIdentity.normalizeUDID(udidInput)
+        guard DeviceIdentity.isValidUDID(udid) else {
+            keyError = "El UDID no es válido: 8 a 64 caracteres alfanuméricos."
+            Haptics.error()
+            return
+        }
+        guard DeviceIdentity.setUDID(udid) else {
+            keyError = "No se pudo guardar el UDID."
+            Haptics.error()
+            return
+        }
+        udidInput = udid
 
         guard let threat, !threat.isBlocking else {
             keyError = "Entorno no verificado. No se puede activar."
@@ -229,12 +292,13 @@ final class AppState: ObservableObject {
         defer { activating = false }
 
         do {
-            let snapshot = try await licenseService.activate(key: key, threat: threat)
+            let snapshot = try await licenseService.activate(key: key, udid: udid, threat: threat)
             license = snapshot
             if snapshot.isActive {
                 unlocked = true
                 keyInput = ""
                 Haptics.success()
+                Diagnostics.log(.license, "Key activa · \(snapshot.plan) · \(snapshot.daysLeft) días")
                 show(Toast(text: "Bienvenido a NEXIUM.", kind: .success))
                 await refreshPlayer(force: true)
             } else {
@@ -245,6 +309,7 @@ final class AppState: ObservableObject {
             }
         } catch {
             keyError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            Diagnostics.log(.license, "Activación falló: \(keyError ?? "sin detalle")")
             Haptics.error()
         }
     }
@@ -253,12 +318,13 @@ final class AppState: ObservableObject {
         let key = licenseService.currentKey(fallback: license.key)
         guard !key.isEmpty else { return }
         do {
-            let snapshot = try await licenseService.verify(key: key)
+            let snapshot = try await licenseService.verify(key: key, udid: DeviceIdentity.udid)
             license = snapshot
             if !snapshot.isActive {
                 unlocked = false
             }
         } catch {
+            Diagnostics.log(.license, "Verificación falló: \(error.localizedDescription)")
             if !quiet {
                 show(Toast(text: "No se pudo verificar la licencia.", kind: .error))
             }
@@ -269,12 +335,13 @@ final class AppState: ObservableObject {
         let key = licenseService.currentKey(fallback: license.key)
         guard !key.isEmpty else { return }
         do {
-            _ = try await licenseService.release(key: key)
+            _ = try await licenseService.release(key: key, udid: DeviceIdentity.udid)
             license = .empty
             unlocked = false
             screen = .home
             show(Toast(text: "Key liberada de este dispositivo.", kind: .info))
         } catch {
+            Diagnostics.log(.license, "Liberar falló: \(error.localizedDescription)")
             show(Toast(text: (error as? LocalizedError)?.errorDescription ?? "No se pudo liberar.", kind: .error))
         }
     }
@@ -283,11 +350,12 @@ final class AppState: ObservableObject {
         let key = licenseService.currentKey(fallback: license.key)
         guard !key.isEmpty else { return }
         do {
-            let snapshot = try await licenseService.renew(key: key)
+            let snapshot = try await licenseService.renew(key: key, udid: DeviceIdentity.udid)
             license = snapshot
             show(Toast(text: "Licencia renovada \(snapshot.daysLeft) días.", kind: .success))
             Haptics.success()
         } catch {
+            Diagnostics.log(.license, "Renovar falló: \(error.localizedDescription)")
             show(Toast(text: (error as? LocalizedError)?.errorDescription ?? "No se pudo renovar.", kind: .error))
         }
     }

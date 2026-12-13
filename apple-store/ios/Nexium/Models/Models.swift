@@ -153,7 +153,7 @@ struct RankTier: Identifiable, Hashable {
 
 // MARK: - Patches
 
-/// A TryStore `.TRYSTORE` package, imported from the TryStore aim catalogue.
+/// A TryStore `.NEXIUM` package, imported from the TryStore aim catalogue.
 ///
 /// The binary is not bundled in the IPA: the worker serves it after the usual
 /// request signature, and the client verifies `sha256` before handing the file

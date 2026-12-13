@@ -35,16 +35,24 @@ const PLANS = {
   EXTERNAL: ["panel", "store", "stats", "social", "tutorials", "patches"],
 };
 
+// Key + UDID are the binding pair. The app cannot read the hardware UDID
+// without MDM, so it sends the identifierForVendor UUID or a value the user
+// pasted; the shape check accepts both UUIDs and the 24/40 hex forms.
+const UDID_RE = /^[A-Za-z0-9-]{8,64}$/;
+const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MINT_MAX_DAYS = 3650;
+
 // TryStore aim packages, imported into NEXIUM. The id is stable; the file is
 // what the client writes to disk after verifying the feed hash.
 const PATCH_FILES = {
-  "head": "head.TRYSTORE",
-  "neck": "neck.TRYSTORE",
-  "drag": "drag.TRYSTORE",
-  "pecho": "pecho.TRYSTORE",
-  "pecho3105": "pecho3105.TRYSTORE",
-  "cuello3105": "cuello3105.TRYSTORE",
-  "cuello-drag": "cuello-drag.TRYSTORE",
+  "head": "head.NEXIUM",
+  "neck": "neck.NEXIUM",
+  "drag": "drag.NEXIUM",
+  "pecho": "pecho.NEXIUM",
+  "pecho3105": "pecho3105.NEXIUM",
+  "cuello3105": "cuello3105.NEXIUM",
+  "cuello-drag": "cuello-drag.NEXIUM",
+  "holo-blue": "holo-blue.NEXIUM",
 };
 
 const PEPPER = new Uint8Array([
@@ -228,6 +236,7 @@ async function issueToken(env, key, entry, device) {
   const payload = {
     key: key.toUpperCase(),
     device,
+    udid: entry.udid || "",
     plan: entry.plan,
     iat: now,
     exp: Math.floor(entry.expires),
@@ -246,6 +255,7 @@ async function decoyToken() {
   const payload = {
     key: DEMO_KEY,
     device: "decoy",
+    udid: "decoy",
     plan: "EXTERNAL",
     iat: now,
     exp: now + 86400,
@@ -334,8 +344,12 @@ async function handleLicense(request, env) {
   const action = String(parsed.action || "").toLowerCase();
   const key = String(parsed.key || "").toUpperCase().trim();
   const device = String(parsed.device || "").trim();
+  const udid = String(parsed.udid || "").toUpperCase().trim();
 
   if (!key || !device) return envelope(400, null, { message: "Key y dispositivo son obligatorios." });
+  if (!UDID_RE.test(udid)) {
+    return envelope(400, null, { message: "UDID obligatorio: 8 a 64 caracteres alfanuméricos." });
+  }
   if (!["activate", "verify", "renew", "release"].includes(action)) {
     return envelope(400, null, { message: "Acción desconocida." });
   }
@@ -362,8 +376,12 @@ async function handleLicense(request, env) {
     if (entry.device && entry.device !== device && key !== DEMO_KEY) {
       return envelope(409, null, { message: "Key activa en otro dispositivo.", signKey: mac });
     }
+    if (entry.udid && entry.udid !== udid && key !== DEMO_KEY) {
+      return envelope(409, null, { message: "Key ligada a otro UDID.", signKey: mac });
+    }
     const previousDevice = entry.device;
     entry.device = device;
+    entry.udid = udid;
     entry.issued = entry.issued || now;
     if (entry.expires <= now) entry.expires = now + DEMO_DAYS * 86400;
     await writeLicense(env, key, entry, previousDevice);
@@ -372,6 +390,7 @@ async function handleLicense(request, env) {
       state: "active",
       token,
       key,
+      udid,
       plan: entry.plan,
       expires: Math.floor(entry.expires),
       features: payload.features,
@@ -383,9 +402,20 @@ async function handleLicense(request, env) {
     return envelope(409, null, { message: "Key activa en otro dispositivo.", signKey: mac });
   }
 
+  if (entry.udid && entry.udid !== udid) {
+    return envelope(409, null, { message: "UDID distinto al de la activación.", signKey: mac });
+  }
+
+  // Licenses minted before UDID binding adopt it on the first signed call.
+  if (!entry.udid) {
+    entry.udid = udid;
+    await writeLicense(env, key, entry, entry.device);
+  }
+
   if (action === "release") {
     const previousDevice = entry.device;
     entry.device = null;
+    entry.udid = null;
     await writeLicense(env, key, entry, previousDevice);
     return envelope(200, {
       state: "unbound",
@@ -728,6 +758,256 @@ async function handleAttest(request, env) {
   return envelope(200, { received: true });
 }
 
+// ---------------------------------------------------------------------------
+// key minting
+
+function mintKeyString() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let body = "";
+  for (let i = 0; i < 12; i++) {
+    if (i === 4 || i === 8) body += "-";
+    body += KEY_ALPHABET[bytes[i] % KEY_ALPHABET.length];
+  }
+  return `NEXM-${body}`;
+}
+
+async function mintLicense(env, { days = 30, plan = "EXTERNAL", source = "admin", owner = "" } = {}) {
+  const planName = String(plan || "EXTERNAL").toUpperCase();
+  if (!PLANS[planName]) throw new Error("Plan inexistente.");
+  const span = Math.min(MINT_MAX_DAYS, Math.max(1, Number.parseInt(days, 10) || 30));
+  const now = Math.floor(Date.now() / 1000);
+
+  let key = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = mintKeyString();
+    if (!(await env.LICENSES.get(`k:${candidate}`))) {
+      key = candidate;
+      break;
+    }
+  }
+  if (!key) throw new Error("No se pudo reservar una key.");
+
+  const entry = {
+    plan: planName,
+    device: null,
+    udid: null,
+    issued: now,
+    expires: now + span * 86400,
+    revoked: false,
+    source,
+    owner: String(owner || "").slice(0, 64),
+  };
+  await env.LICENSES.put(`k:${key}`, JSON.stringify(entry));
+  return { key, plan: planName, days: span, expires: entry.expires };
+}
+
+async function handleAdminMint(request, env) {
+  const token = request.headers.get("X-Nexium-Admin") || "";
+  const expected = env.FEED_ADMIN_TOKEN || "";
+  if (!expected || !timingSafeEqual(utf8(token), utf8(expected))) {
+    return envelope(401, null, { message: "Admin token inválido." });
+  }
+
+  let body = {};
+  try {
+    body = (await request.json()) || {};
+  } catch {
+    body = {};
+  }
+
+  const count = Math.min(50, Math.max(1, Number.parseInt(body.count, 10) || 1));
+  const keys = [];
+  try {
+    for (let i = 0; i < count; i++) {
+      keys.push(await mintLicense(env, { days: body.days, plan: body.plan, source: "admin" }));
+    }
+  } catch (error) {
+    return envelope(400, null, { message: error.message || "No se pudo generar la key." });
+  }
+  return envelope(200, { keys });
+}
+
+async function handleAdminRevoke(request, env) {
+  const token = request.headers.get("X-Nexium-Admin") || "";
+  const expected = env.FEED_ADMIN_TOKEN || "";
+  if (!expected || !timingSafeEqual(utf8(token), utf8(expected))) {
+    return envelope(401, null, { message: "Admin token inválido." });
+  }
+  let body = {};
+  try {
+    body = (await request.json()) || {};
+  } catch {
+    body = {};
+  }
+  const key = String(body.key || "").toUpperCase().trim();
+  const entry = key ? await readLicense(env, key) : null;
+  if (!entry) return envelope(404, null, { message: "Key inexistente." });
+  entry.revoked = true;
+  await writeLicense(env, key, entry, entry.device);
+  return envelope(200, { key, revoked: true });
+}
+
+// ---------------------------------------------------------------------------
+// Telegram bot
+
+const TG_HELP = [
+  "NEXIUM · generador de keys",
+  "",
+  "/key [días] [plan] [cantidad]  — crea keys (por defecto 30 días, EXTERNAL, 1)",
+  "/info NEXM-XXXX-XXXX-XXXX     — estado de una key",
+  "/revoke NEXM-XXXX-XXXX-XXXX   — revoca",
+  "/unbind NEXM-XXXX-XXXX-XXXX   — libera dispositivo y UDID",
+  "/stats                        — cuántas keys hay",
+  "/id                           — tu id de Telegram",
+].join("\n");
+
+async function telegramSend(env, chatID, text) {
+  if (!env.TELEGRAM_BOT_TOKEN) return;
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatID, text, disable_web_page_preview: true }),
+  });
+}
+
+function telegramAdmins(env) {
+  return String(env.TELEGRAM_ADMIN_IDS || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function formatKeyReply(minted) {
+  const expires = new Date(minted.expires * 1000).toISOString().slice(0, 10);
+  return [
+    "KEY NEXIUM",
+    minted.key,
+    `Plan: ${minted.plan}`,
+    `Días: ${minted.days}`,
+    `Vence: ${expires}`,
+    "",
+    "Se liga al primer dispositivo + UDID que la active.",
+  ].join("\n");
+}
+
+async function handleTelegram(request, env) {
+  const secret = env.TELEGRAM_WEBHOOK_SECRET || "";
+  const presented = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (!secret || !timingSafeEqual(utf8(presented), utf8(secret))) {
+    return envelope(401, null, { message: "Webhook no autorizado." });
+  }
+  if (!env.TELEGRAM_BOT_TOKEN) {
+    return envelope(503, null, { message: "Falta TELEGRAM_BOT_TOKEN." });
+  }
+
+  let update;
+  try {
+    update = await request.json();
+  } catch {
+    return envelope(200, { ok: true });
+  }
+
+  const message = update?.message || update?.edited_message;
+  const text = String(message?.text || "").trim();
+  const chatID = message?.chat?.id;
+  if (!chatID || !text) return envelope(200, { ok: true });
+
+  const from = String(message?.from?.id || "");
+  if (!telegramAdmins(env).includes(from)) {
+    await telegramSend(env, chatID, "No autorizado.");
+    return envelope(200, { ok: true });
+  }
+
+  const parts = text.split(/\s+/);
+  const command = parts[0].toLowerCase().split("@")[0];
+  const args = parts.slice(1);
+
+  if (command === "/start" || command === "/help") {
+    await telegramSend(env, chatID, TG_HELP);
+    return envelope(200, { ok: true });
+  }
+
+  if (command === "/id") {
+    await telegramSend(env, chatID, `chat: ${chatID}\nfrom: ${from}`);
+    return envelope(200, { ok: true });
+  }
+
+  if (command === "/key" || command === "/genkey") {
+    const days = Number.parseInt(args[0], 10) || 30;
+    const plan = (args[1] || "EXTERNAL").toUpperCase();
+    const count = Math.min(5, Math.max(1, Number.parseInt(args[2], 10) || 1));
+    try {
+      for (let i = 0; i < count; i++) {
+        const minted = await mintLicense(env, {
+          days,
+          plan,
+          source: "telegram",
+          owner: from,
+        });
+        await telegramSend(env, chatID, formatKeyReply(minted));
+      }
+    } catch (error) {
+      await telegramSend(env, chatID, error.message || "No se pudo generar la key.");
+    }
+    return envelope(200, { ok: true });
+  }
+
+  if (command === "/info" || command === "/revoke" || command === "/unbind") {
+    const key = String(args[0] || "").toUpperCase();
+    if (!/^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+      await telegramSend(env, chatID, "Formato: /" + command.slice(1) + " NEXM-XXXX-XXXX-XXXX");
+      return envelope(200, { ok: true });
+    }
+    const entry = await readLicense(env, key);
+    if (!entry) {
+      await telegramSend(env, chatID, "Key inexistente.");
+      return envelope(200, { ok: true });
+    }
+
+    if (command === "/revoke") {
+      entry.revoked = true;
+      await writeLicense(env, key, entry, entry.device);
+      await telegramSend(env, chatID, `${key} revocada.`);
+      return envelope(200, { ok: true });
+    }
+
+    if (command === "/unbind") {
+      const previous = entry.device;
+      entry.device = null;
+      entry.udid = null;
+      await writeLicense(env, key, entry, previous);
+      await telegramSend(env, chatID, `${key} liberada: sin dispositivo ni UDID.`);
+      return envelope(200, { ok: true });
+    }
+
+    const expires = new Date(Number(entry.expires) * 1000).toISOString().slice(0, 10);
+    await telegramSend(env, chatID, [
+      key,
+      `Plan: ${entry.plan}`,
+      `Estado: ${entry.revoked ? "revocada" : entry.device ? "activa" : "sin activar"}`,
+      `Dispositivo: ${entry.device || "-"}`,
+      `UDID: ${entry.udid || "-"}`,
+      `Vence: ${expires}`,
+    ].join("\n"));
+    return envelope(200, { ok: true });
+  }
+
+  if (command === "/stats") {
+    let cursor;
+    let total = 0;
+    do {
+      const page = await env.LICENSES.list({ prefix: "k:", cursor, limit: 1000 });
+      total += page.keys.length;
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor && total < 10000);
+    await telegramSend(env, chatID, `Keys registradas: ${total}${total >= 10000 ? "+" : ""}`);
+    return envelope(200, { ok: true });
+  }
+
+  await telegramSend(env, chatID, TG_HELP);
+  return envelope(200, { ok: true });
+}
+
 async function handleCurtain(request, path) {
   if (path === "/api/v1/status") {
     return jsonResponse(200, JSON.stringify({
@@ -821,6 +1101,15 @@ export default {
     }
     if (path === "/api/v2/attest" && request.method === "POST") {
       return handleAttest(request, env);
+    }
+    if (path === "/api/v2/admin/key" && request.method === "POST") {
+      return handleAdminMint(request, env);
+    }
+    if (path === "/api/v2/admin/revoke" && request.method === "POST") {
+      return handleAdminRevoke(request, env);
+    }
+    if (path === "/api/v2/telegram" && request.method === "POST") {
+      return handleTelegram(request, env);
     }
 
     return envelope(404, null, { message: "Ruta no encontrada." });

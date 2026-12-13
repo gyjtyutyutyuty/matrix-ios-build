@@ -1,6 +1,6 @@
 import Foundation
 
-/// Downloads TryStore `.TRYSTORE` packages through the edge.
+/// Downloads TryStore `.NEXIUM` packages through the edge.
 ///
 /// The binary is authenticated twice: the request carries the usual HMAC
 /// envelope, and the response must hash to the `sha256` pinned in the feed.

@@ -17,7 +17,7 @@ final class AimPatchTests: XCTestCase {
             XCTAssertEqual(patch.sha256.count, 64, patch.id)
             XCTAssertTrue(patch.sha256.allSatisfy { $0.isHexDigit }, patch.id)
             XCTAssertGreaterThan(patch.size, 0, patch.id)
-            XCTAssertTrue(patch.file.hasSuffix(".TRYSTORE"), patch.id)
+            XCTAssertTrue(patch.file.hasSuffix(".NEXIUM"), patch.id)
         }
     }
 
@@ -30,7 +30,7 @@ final class AimPatchTests: XCTestCase {
             detail: "",
             group: "loadout",
             badge: "LOADOUT",
-            file: "fixture.TRYSTORE",
+            file: "fixture.NEXIUM",
             size: 48213,
             sha256: String(repeating: "a", count: 64),
             packageID: "00000000-0000-0000-0000-000000000000",
@@ -46,7 +46,7 @@ final class AimPatchTests: XCTestCase {
     func testFeedPayloadDecodes() throws {
         let json = """
         {"revision":1,"patches":[{"id":"head","name":"HEAD","project":"HEAD","subtitle":"s",
-        "detail":"d","group":"loadout","badge":"LOADOUT","file":"head.TRYSTORE",
+        "detail":"d","group":"loadout","badge":"LOADOUT","file":"head.NEXIUM",
         "size":48213,"sha256":"bb221c6acb3ccde9d2684023cc194f00131a7d2bdd2fc2e8c7e97e32de46a175",
         "packageID":"668D6990-D407-439F-8846-2AC6E03498BA","target":"Free Fire MAX",
         "bundle":"com.dts.freefiremax","version":"2026-10-30T01:04:54.592Z","order":1}]}

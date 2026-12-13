@@ -2,7 +2,7 @@ import Foundation
 
 /// Looks for proof that a loader actually registered a delivered package.
 ///
-/// Nexium cannot decrypt a `.TRYSTORE` payload: `wrappedContentKey` is a
+/// Nexium cannot decrypt a `.NEXIUM` payload: `wrappedContentKey` is a
 /// 60-byte sealed box and the private key belongs to the loader. So the only
 /// honest upgrade from "entregado" to "activo" is a record the loader itself
 /// wrote after applying it. This scans a bounded set of loader files for the
@@ -47,7 +47,8 @@ enum ActivationAudit {
     static let maxFiles = 300
     static let maxBytes = 256 * 1024
 
-    /// Runs on a background task: every read goes through the hotd0g token.
+    /// Runs on a background task: every read goes through the active escape
+    /// (worse_query first, hotd0g second).
     static func audit(packageID: String, deliveredPath: String) -> Result {
         let loader = AppContainerLocator.locateContaining(["trystore", "3105"])
         guard let loader else {
@@ -57,12 +58,23 @@ enum ActivationAudit {
             )
         }
 
-        let grant = Hotd0gEscape.grant(loader.path)
-        guard grant.ok else {
-            return Result(
-                verdict: .unreachable("Sin token sobre el cargador: \(grant.detail)"),
-                evidence: []
-            )
+        let useWorseQuery = WorseQueryEscape.available
+        if useWorseQuery {
+            let handle = WorseQueryEscape.grant(loader.path)
+            guard handle >= 0 else {
+                return Result(
+                    verdict: .unreachable("worse_query no dio token sobre el cargador."),
+                    evidence: []
+                )
+            }
+        } else {
+            let grant = Hotd0gEscape.grant(loader.path)
+            guard grant.ok else {
+                return Result(
+                    verdict: .unreachable("Sin token sobre el cargador: \(grant.detail)"),
+                    evidence: []
+                )
+            }
         }
 
         var visited = 0
@@ -95,7 +107,13 @@ enum ActivationAudit {
         evidence: inout [String]
     ) {
         guard depth <= maxDepth, visited < maxFiles else { return }
-        let entries = Hotd0gEscape.list(directory)
+        let useWorseQuery = WorseQueryEscape.available
+        let entries: [(name: String, path: String, isDirectory: Bool, size: Int)]
+        if useWorseQuery {
+            entries = WorseQueryEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
+        } else {
+            entries = Hotd0gEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
+        }
         guard !entries.isEmpty else { return }
 
         for entry in entries {
@@ -114,7 +132,10 @@ enum ActivationAudit {
                 continue
             }
             guard isCandidate(name: entry.name, size: entry.size) else { continue }
-            guard let data = Hotd0gEscape.read(entry.path, limit: maxBytes) else { continue }
+            let data = WorseQueryEscape.available
+                ? WorseQueryEscape.read(entry.path, limit: maxBytes)
+                : Hotd0gEscape.read(entry.path, limit: maxBytes)
+            guard let data else { continue }
             if AuditScan.contains(packageID, in: data) {
                 evidence.append(entry.path)
             }
@@ -126,7 +147,7 @@ enum ActivationAudit {
 enum AuditScan {
     static func isCandidate(name: String, size: Int) -> Bool {
         let lower = name.lowercased()
-        if lower.hasSuffix(".trystore") { return false }
+        if lower.hasSuffix(".nexium") || lower.hasSuffix(".trystore") { return false }
         if lower.hasSuffix(".png") || lower.hasSuffix(".jpg") || lower.hasSuffix(".mp4") {
             return false
         }

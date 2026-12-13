@@ -100,9 +100,10 @@ final class EscapeRouteTests: XCTestCase {
     }
 
     func testAuditCandidateFilter() {
-        XCTAssertFalse(AuditScan.isCandidate(name: "head.TRYSTORE", size: 48_213))
+        XCTAssertFalse(AuditScan.isCandidate(name: "head.NEXIUM", size: 48_213))
         XCTAssertFalse(AuditScan.isCandidate(name: "shot.png", size: 1_024))
         XCTAssertFalse(AuditScan.isCandidate(name: "big.plist", size: ActivationAudit.maxBytes + 1))
         XCTAssertTrue(AuditScan.isCandidate(name: "com.trystore.state.plist", size: 4_096))
+        XCTAssertFalse(AuditScan.isCandidate(name: "legacy.trystore", size: 4_096))
     }
 }

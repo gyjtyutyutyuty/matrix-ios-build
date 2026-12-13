@@ -31,6 +31,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import ssl
 import sys
@@ -75,6 +76,12 @@ DEMO_KEY = "NEXM-DEMO-2026-0001"
 DEMO_DAYS = 90
 RENEW_DAYS = 30
 PLANS = {"EXTERNAL": ["panel", "store", "stats", "social", "tutorials", "patches"]}
+
+# Key + UDID are the binding pair; see the worker for the same rule.
+UDID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+KEY_RE = re.compile(r"^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$")
+KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+MINT_MAX_DAYS = 3650
 
 
 # ---------------------------------------------------------------------------
@@ -155,11 +162,49 @@ class State:
             self.registry[DEMO_KEY] = {
                 "plan": "EXTERNAL",
                 "device": None,
+                "udid": None,
                 "issued": now,
                 "expires": now + DEMO_DAYS * 86_400,
                 "revoked": False,
             }
             self.save()
+
+    def admin_token(self) -> str:
+        value = os.environ.get("NEXIUM_ADMIN_TOKEN", "").strip()
+        if value:
+            return value
+        path = SECRETS / "feed_admin.token"
+        if path.exists():
+            return path.read_text(encoding="utf-8").strip()
+        return ""
+
+    def mint(self, days: int, plan: str, source: str, owner: str) -> dict:
+        plan_name = str(plan or "EXTERNAL").upper()
+        if plan_name not in PLANS:
+            raise ValueError("Plan inexistente.")
+        span = min(MINT_MAX_DAYS, max(1, int(days or 30)))
+        now = int(time.time())
+
+        with self.lock:
+            for _ in range(5):
+                body = "".join(secrets.choice(KEY_ALPHABET) for _ in range(12))
+                key = "NEXM-" + "-".join(body[i:i + 4] for i in (0, 4, 8))
+                if key in self.registry:
+                    continue
+                entry = {
+                    "plan": plan_name,
+                    "device": None,
+                    "udid": None,
+                    "issued": now,
+                    "expires": now + span * 86_400,
+                    "revoked": False,
+                    "source": source,
+                    "owner": str(owner or "")[:64],
+                }
+                self.registry[key] = entry
+                self.save()
+                return {"key": key, "plan": plan_name, "days": span, "expires": entry["expires"]}
+        raise RuntimeError("No se pudo reservar una key.")
 
     def key_for_device(self, device: str) -> str | None:
         with self.lock:
@@ -198,6 +243,7 @@ class State:
         payload = {
             "key": key.upper(),
             "device": device,
+            "udid": str(entry.get("udid") or ""),
             "plan": entry["plan"],
             "iat": int(time.time()),
             "exp": int(entry["expires"]),
@@ -464,6 +510,21 @@ class Handler(BaseHTTPRequestHandler):
             self._envelope(200, {"status": "ok", "uptime": now - STATE.start})
             return
 
+        # Admin surface mirrors the worker 1:1 so the smoke test passes against
+        # whichever instance it points at.
+        if path == "/api/v2/admin/key" and method == "POST":
+            self._admin_mint()
+            return
+        if path == "/api/v2/admin/revoke" and method == "POST":
+            self._admin_revoke()
+            return
+        if path == "/api/v2/admin/unbind" and method == "POST":
+            self._admin_unbind()
+            return
+        if path == "/api/v2/telegram" and method == "POST":
+            self._telegram()
+            return
+
         if path.startswith("/api/v1/"):
             self._curtain(path, method)
             return
@@ -487,6 +548,206 @@ class Handler(BaseHTTPRequestHandler):
 
         self._envelope(404, None, message="Ruta no encontrada.")
 
+    # -- admin + telegram ------------------------------------------------
+
+    TG_HELP = (
+        "NEXIUM · generador de keys\n\n"
+        "/key [días] [plan] [cantidad]  — crea keys (30 días, EXTERNAL, 1)\n"
+        "/info NEXM-XXXX-XXXX-XXXX     — estado de una key\n"
+        "/revoke NEXM-XXXX-XXXX-XXXX   — revoca\n"
+        "/unbind NEXM-XXXX-XXXX-XXXX   — libera dispositivo y UDID\n"
+        "/stats                        — cuántas keys hay\n"
+        "/id                           — tu id de Telegram"
+    )
+
+    def _admin_ok(self) -> bool:
+        expected = STATE.admin_token()
+        presented = self.headers.get("X-Nexium-Admin") or ""
+        return bool(expected) and hmac.compare_digest(presented, expected)
+
+    def _admin_body(self) -> dict:
+        try:
+            return json.loads(self._read_body() or b"{}")
+        except (json.JSONDecodeError, TypeError):
+            return {}
+
+    def _admin_mint(self) -> None:
+        if not self._admin_ok():
+            self._envelope(401, None, message="Admin token inválido.")
+            return
+        body = self._admin_body()
+        try:
+            count = min(50, max(1, int(body.get("count", 1) or 1)))
+        except (TypeError, ValueError):
+            count = 1
+        keys = []
+        try:
+            for _ in range(count):
+                keys.append(STATE.mint(
+                    body.get("days", 30),
+                    body.get("plan", "EXTERNAL"),
+                    "admin",
+                    "",
+                ))
+        except (ValueError, RuntimeError) as error:
+            self._envelope(400, None, message=str(error) or "No se pudo generar la key.")
+            return
+        self._envelope(200, {"keys": keys})
+
+    def _admin_lookup(self, action: str) -> tuple[str, dict | None]:
+        body = self._admin_body()
+        key = str(body.get("key", "")).upper().strip()
+        if not key:
+            self._envelope(400, None, message="Key obligatoria.")
+            return key, None
+        with STATE.lock:
+            entry = STATE.registry.get(key)
+        if entry is None:
+            self._envelope(404, None, message="Key inexistente.")
+            return key, None
+        return key, entry
+
+    def _admin_revoke(self) -> None:
+        if not self._admin_ok():
+            self._envelope(401, None, message="Admin token inválido.")
+            return
+        key, entry = self._admin_lookup("revoke")
+        if entry is None:
+            return
+        with STATE.lock:
+            entry["revoked"] = True
+            STATE.registry[key] = entry
+            STATE.save()
+        self._envelope(200, {"key": key, "revoked": True})
+
+    def _admin_unbind(self) -> None:
+        if not self._admin_ok():
+            self._envelope(401, None, message="Admin token inválido.")
+            return
+        key, entry = self._admin_lookup("unbind")
+        if entry is None:
+            return
+        with STATE.lock:
+            entry["device"] = None
+            entry["udid"] = None
+            STATE.registry[key] = entry
+            STATE.save()
+        self._envelope(200, {"key": key, "unbound": True, "revoked": bool(entry.get("revoked"))})
+
+    def _telegram_send(self, chat_id: object, text: str) -> None:
+        token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        if not token:
+            return
+        payload = json.dumps({"chat_id": chat_id, "text": text}).encode()
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            urllib.request.urlopen(request, timeout=10).read()
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+
+    def _telegram(self) -> None:
+        expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+        presented = self.headers.get("X-Telegram-Bot-Api-Secret-Token") or ""
+        if not expected or not hmac.compare_digest(presented, expected):
+            self._envelope(401, None, message="Webhook no autorizado.")
+            return
+
+        try:
+            update = json.loads(self._read_body() or b"{}")
+        except (json.JSONDecodeError, TypeError):
+            self._envelope(200, {"ok": True})
+            return
+
+        message = update.get("message") or update.get("edited_message") or {}
+        text = str(message.get("text", "")).strip()
+        chat_id = (message.get("chat") or {}).get("id")
+        author = str((message.get("from") or {}).get("id", ""))
+        if not chat_id or not text:
+            self._envelope(200, {"ok": True})
+            return
+
+        admins = {
+            item.strip()
+            for item in os.environ.get("TELEGRAM_ADMIN_IDS", "").split(",")
+            if item.strip()
+        }
+        if author not in admins:
+            self._telegram_send(chat_id, "No autorizado.")
+            self._envelope(200, {"ok": True})
+            return
+
+        parts = text.split()
+        command = parts[0].lower().split("@")[0]
+        args = parts[1:]
+
+        if command in {"/start", "/help"}:
+            self._telegram_send(chat_id, self.TG_HELP)
+        elif command == "/id":
+            self._telegram_send(chat_id, f"chat: {chat_id}\nfrom: {author}")
+        elif command in {"/key", "/genkey"}:
+            try:
+                days = int(args[0]) if args else 30
+            except ValueError:
+                days = 30
+            plan = (args[1] if len(args) > 1 else "EXTERNAL").upper()
+            try:
+                count = min(5, max(1, int(args[2]))) if len(args) > 2 else 1
+            except ValueError:
+                count = 1
+            lines = []
+            try:
+                for _ in range(count):
+                    minted = STATE.mint(days, plan, "telegram", author)
+                    lines.append(
+                        f"{minted['key']}\n{minted['plan']} · {minted['days']} días"
+                    )
+            except (ValueError, RuntimeError) as error:
+                self._telegram_send(chat_id, str(error) or "No se pudo generar la key.")
+                self._envelope(200, {"ok": True})
+                return
+            self._telegram_send(chat_id, "\n\n".join(lines))
+        elif command in {"/info", "/revoke", "/unbind"}:
+            key = args[0].upper() if args else ""
+            with STATE.lock:
+                entry = STATE.registry.get(key)
+            if entry is None:
+                self._telegram_send(chat_id, "Key inexistente.")
+            elif command == "/info":
+                state = "revocada" if entry.get("revoked") else "activa"
+                span = max(0, int((entry["expires"] - time.time()) / 86_400))
+                self._telegram_send(
+                    chat_id,
+                    f"{key}\n{state} · {entry.get('plan', 'EXTERNAL')} · {span} días\n"
+                    f"device: {entry.get('device') or 'libre'}\nudid: {entry.get('udid') or 'libre'}",
+                )
+            elif command == "/revoke":
+                with STATE.lock:
+                    entry["revoked"] = True
+                    STATE.registry[key] = entry
+                    STATE.save()
+                self._telegram_send(chat_id, f"{key} revocada.")
+            else:
+                with STATE.lock:
+                    entry["device"] = None
+                    entry["udid"] = None
+                    STATE.registry[key] = entry
+                    STATE.save()
+                self._telegram_send(chat_id, f"{key} liberada.")
+        elif command == "/stats":
+            with STATE.lock:
+                total = len(STATE.registry)
+                active = sum(1 for entry in STATE.registry.values() if not entry.get("revoked"))
+            self._telegram_send(chat_id, f"{active} activas de {total} keys.")
+        else:
+            self._telegram_send(chat_id, self.TG_HELP)
+
+        self._envelope(200, {"ok": True})
+
     # -- real endpoints ---------------------------------------------------
 
     def _license(self) -> None:
@@ -500,9 +761,13 @@ class Handler(BaseHTTPRequestHandler):
         action = str(parsed.get("action", "")).lower()
         key = str(parsed.get("key", "")).upper().strip()
         device = str(parsed.get("device", "")).strip()
+        udid = str(parsed.get("udid", "")).upper().strip()
 
         if not key or not device:
             self._envelope(400, None, message="Key y dispositivo son obligatorios.")
+            return
+        if not UDID_RE.match(udid):
+            self._envelope(400, None, message="UDID obligatorio: 8 a 64 caracteres alfanuméricos.")
             return
         if action not in {"activate", "verify", "renew", "release"}:
             self._envelope(400, None, message="Acción desconocida.")
@@ -535,13 +800,19 @@ class Handler(BaseHTTPRequestHandler):
         label = key.replace("NEXM-", "")
 
         if action == "activate":
-            if entry.get("device") and entry["device"] != device:
+            if entry.get("device") and entry["device"] != device and key != DEMO_KEY:
                 self._envelope(409, None, message="Key activa en otro dispositivo.", sign_key=mac)
+                return
+            if entry.get("udid") and entry["udid"] != udid and key != DEMO_KEY:
+                self._envelope(409, None, message="Key ligada a otro UDID.", sign_key=mac)
                 return
             with STATE.lock:
                 entry["device"] = device
+                entry["udid"] = udid
                 entry.setdefault("issued", now)
-                if entry["expires"] <= now:
+                # Only the demo credential self-extends; a real key that lapsed
+                # stays lapsed until it is renewed or minted again.
+                if entry["expires"] <= now and key == DEMO_KEY:
                     entry["expires"] = now + DEMO_DAYS * 86_400
                 STATE.registry[key] = entry
                 STATE.save()
@@ -550,6 +821,7 @@ class Handler(BaseHTTPRequestHandler):
                 "state": "active",
                 "token": token,
                 "key": key,
+                "udid": udid,
                 "plan": entry["plan"],
                 "expires": int(entry["expires"]),
                 "features": payload["features"],
@@ -562,9 +834,20 @@ class Handler(BaseHTTPRequestHandler):
             self._envelope(409, None, message="Key activa en otro dispositivo.", sign_key=mac)
             return
 
+        if entry.get("udid") and entry["udid"] != udid:
+            self._envelope(409, None, message="UDID distinto al de la activación.", sign_key=mac)
+            return
+
+        # Licenses minted before UDID binding adopt it on the first signed call.
+        if not entry.get("udid"):
+            with STATE.lock:
+                entry["udid"] = udid
+                STATE.save()
+
         if action == "release":
             with STATE.lock:
                 entry["device"] = None
+                entry["udid"] = None
                 STATE.save()
             self._envelope(200, {"state": "unbound", "key": key, "plan": entry["plan"],
                                  "expires": int(entry["expires"]), "features": []}, sign_key=mac)

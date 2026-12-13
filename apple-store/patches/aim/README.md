@@ -1,18 +1,18 @@
 # TryStore aim patches
 
-Seven `.TRYSTORE` packages imported from the TryStore aim catalogue. They are
+Seven `.NEXIUM` packages imported from the TryStore aim catalogue. They are
 targeted at **Free Fire MAX** (`com.dts.freefiremax`) only; the version field
 records the TryStore publish timestamp, not an app version.
 
 | id | file | group | size | sha256 (first 8) |
 | --- | --- | --- | --- | --- |
-| head | head.TRYSTORE | loadout | 48213 | bb221c6a |
-| neck | neck.TRYSTORE | loadout | 48213 | 34b89318 |
-| drag | drag.TRYSTORE | loadout | 48220 | 91c6b919 |
-| pecho | pecho.TRYSTORE | loadout | 48221 | d8e26ab5 |
-| pecho3105 | pecho3105.TRYSTORE | legacy | 47649 | f3483cbe |
-| cuello3105 | cuello3105.TRYSTORE | legacy | 47650 | 3bceab1d |
-| cuello-drag | cuello-drag.TRYSTORE | legacy | 48151 | 5b6319e5 |
+| head | head.NEXIUM | loadout | 48213 | bb221c6a |
+| neck | neck.NEXIUM | loadout | 48213 | 34b89318 |
+| drag | drag.NEXIUM | loadout | 48220 | 91c6b919 |
+| pecho | pecho.NEXIUM | loadout | 48221 | d8e26ab5 |
+| pecho3105 | pecho3105.NEXIUM | legacy | 47649 | f3483cbe |
+| cuello3105 | cuello3105.NEXIUM | legacy | 47650 | 3bceab1d |
+| cuello-drag | cuello-drag.NEXIUM | legacy | 48151 | 5b6319e5 |
 
 `catalog.json` is the source of truth. The web panel links these files directly;
 the iOS app requests them from the worker (`GET /api/v2/patch/<id>`), which

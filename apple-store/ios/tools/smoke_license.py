@@ -34,6 +34,8 @@ PEPPER = bytes([
 ])
 DEMO = "NEXM-DEMO-2026-0001"
 DEVICE = "smoke-device-0001"
+UDID = "SMOKE-UDID-0001"
+UDID_ALT = "SMOKE-UDID-0002"
 USER_AGENT = "Nexium/2.0.0 CFNetwork/1498.700.2 Darwin/23.6.0"
 
 
@@ -69,6 +71,10 @@ def sign(method: str, path: str, body: bytes, key: str, device: str = DEVICE) ->
         "X-Nexium-Build": "2.0.0(17)",
         "Content-Type": "application/json",
     }
+
+
+def license_body(action: str, key: str = DEMO, device: str = DEVICE, udid: str = UDID) -> dict:
+    return {"action": action, "key": key, "device": device, "udid": udid}
 
 
 def call(base: str, method: str, path: str, body: dict | None, key: str, signed: bool,
@@ -117,12 +123,19 @@ def fetch_patch(base: str, patch_id: str, key: str, device: str) -> tuple[int, b
 
 
 def check_patches(base: str, key: str, device: str) -> None:
-    catalog_path = ROOT.parent / "patches" / "aim" / "catalog.json"
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    patches = catalog.get("patches") or []
-    check("patch catalogue present", bool(patches))
+    catalogs = [
+        (ROOT.parent / "patches" / "aim" / "catalog.json", "patch catalogue present"),
+        (ROOT.parent / "patches" / "holo" / "catalog.json", "holo catalogue present"),
+    ]
 
-    status, _ = fetch_patch(base, patches[0]["id"], key, device)
+    jobs = []
+    for catalog_path, label in catalogs:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        patches = catalog.get("patches") or []
+        check(label, bool(patches))
+        jobs.append((catalog_path, patches))
+
+    status, _ = fetch_patch(base, jobs[0][1][0]["id"], key, device)
     if status == 404:
         # The local reference server has no patch route; it is only served by
         # the worker out of KV.
@@ -130,12 +143,18 @@ def check_patches(base: str, key: str, device: str) -> None:
         return
 
     failures = []
-    for patch in patches:
-        status, blob = fetch_patch(base, patch["id"], key, device)
-        local = (catalog_path.parent / patch["file"]).read_bytes()
-        digest = hashlib.sha256(blob).hexdigest()
-        if not (status == 200 and blob == local and digest == patch["sha256"]):
-            failures.append(f"{patch['id']}:{status}:{digest[:12]}")
+    for catalog_path, patches in jobs:
+        for patch in patches:
+            status, blob = fetch_patch(base, patch["id"], key, device)
+            for _ in range(3):
+                if status == 200:
+                    break
+                time.sleep(1.5)
+                status, blob = fetch_patch(base, patch["id"], key, device)
+            local = (catalog_path.parent / patch["file"]).read_bytes()
+            digest = hashlib.sha256(blob).hexdigest()
+            if not (status == 200 and blob == local and digest == patch["sha256"]):
+                failures.append(f"{patch['id']}:{status}:{digest[:12]}")
     check("patch packages match catalogue", not failures, " ".join(failures))
 
 
@@ -156,11 +175,11 @@ def main(argv: list[str]) -> None:
     ).public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
     # 1. unsigned request is refused
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "activate", "key": DEMO, "device": DEVICE}, DEMO, False, False)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("activate"), DEMO, False, False)
     check("unsigned request refused", status == 401, f"{status} {body}")
 
     # 2. activation
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "activate", "key": DEMO, "device": DEVICE}, DEMO, True, True)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("activate"), DEMO, True, True)
     check("activate 200", status == 200, f"{status} {body}")
     data = body.get("data") or {}
     check("state active", data.get("state") == "active", str(data))
@@ -174,12 +193,13 @@ def main(argv: list[str]) -> None:
     ed25519.Ed25519PublicKey.from_public_bytes(public).verify(signature, payload)
     claims = json.loads(payload)
     check("token device bound", claims["device"] == DEVICE)
+    check("token udid bound", claims.get("udid") == UDID, str(claims.get("udid")))
     check("token key matches", claims["key"] == DEMO)
     check("token features", claims["features"] == ["panel", "store", "stats", "social", "tutorials", "patches"])
 
     # 4. replay of the same request is refused
-    replay_headers = sign("POST", "/api/v2/license", json.dumps({"action": "verify", "key": DEMO, "device": DEVICE}, separators=(",", ":")).encode(), DEMO)
-    raw = json.dumps({"action": "verify", "key": DEMO, "device": DEVICE}, separators=(",", ":")).encode()
+    replay_headers = sign("POST", "/api/v2/license", json.dumps(license_body("verify"), separators=(",", ":")).encode(), DEMO)
+    raw = json.dumps(license_body("verify"), separators=(",", ":")).encode()
     for _ in range(2):
         request = urllib.request.Request(base + "/api/v2/license", data=raw, method="POST")
         request.add_header("User-Agent", USER_AGENT)
@@ -193,37 +213,78 @@ def main(argv: list[str]) -> None:
     check("nonce replay refused", last == 401, str(last))
 
     # 5. verify + renew
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "verify", "key": DEMO, "device": DEVICE}, DEMO, True, True)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("verify"), DEMO, True, True)
     check("verify 200", status == 200 and (body.get("data") or {}).get("state") == "active", f"{status} {body}")
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "renew", "key": DEMO, "device": DEVICE}, DEMO, True, True)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("renew"), DEMO, True, True)
     check("renew 200", status == 200, f"{status} {body}")
 
     # 6. wrong key
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "activate", "key": "NEXM-XXXX-XXXX-XXXX", "device": DEVICE}, "NEXM-XXXX-XXXX-XXXX", True, False)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("activate", key="NEXM-XXXX-XXXX-XXXX"), "NEXM-XXXX-XXXX-XXXX", True, False)
     check("unknown key refused", status == 404, f"{status} {body}")
+
+    # 6b. UDID is mandatory and shaped
+    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "verify", "key": DEMO, "device": DEVICE}, DEMO, True, False)
+    check("missing udid refused", status == 400, f"{status} {body}")
+
+    # 6c. player + patch packages run before any rebind: Cloudflare KV indexes
+    # are eventually consistent, and a rebind rewrites d:<device>.
+    status, body, _ = call(base, "GET", "/api/v2/player?uid=2579249340&region=BD", None, DEMO, True, True)
+    print("   player status", status, (body.get("message") or "ok")[:60])
+    check_patches(base, DEMO, DEVICE)
 
     # 7. device binding. The demo key is the single credential allowed to rebind
     # (a reinstall must not brick the public demo); every real key is locked to
     # its first device by the same branch, guarded by `key !== DEMO_KEY`.
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "activate", "key": DEMO, "device": "another-device"}, DEMO, True, False, "another-device")
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("activate", device="another-device", udid=UDID_ALT), DEMO, True, False, "another-device")
     rebind_token = (body.get("data") or {}).get("token", "")
     check("demo rebind allowed", status == 200 and rebind_token.count(".") == 1, f"{status} {body}")
     claims = json.loads(b64u_decode(rebind_token.split(".")[0])) if rebind_token else {}
     check("rebind token bound to new device", claims.get("device") == "another-device", str(claims))
+    check("rebind token bound to new udid", claims.get("udid") == UDID_ALT, str(claims.get("udid")))
     # hand the demo key back so the remaining checks run as the smoke device
-    call(base, "POST", "/api/v2/license", {"action": "activate", "key": DEMO, "device": DEVICE}, DEMO, True, False)
+    call(base, "POST", "/api/v2/license", license_body("activate"), DEMO, True, False)
 
-    # 8. player endpoint
-    status, body, _ = call(base, "GET", "/api/v2/player?uid=2579249340&region=BD", None, DEMO, True, True)
-    print("   player status", status, (body.get("message") or "ok")[:60])
+    # 7b. mint -> UDID lock -> revoke, when the admin token is available
+    admin_file = ROOT / "secrets" / "feed_admin.token"
+    if admin_file.exists():
+        admin = admin_file.read_text(encoding="utf-8").strip()
 
-    # 9. patch packages (worker only; the local reference server has no route)
-    check_patches(base, DEMO, DEVICE)
+        def admin_post(path: str, payload: dict) -> tuple[int, dict]:
+            raw = json.dumps(payload, separators=(",", ":")).encode()
+            request = urllib.request.Request(base + path, data=raw, method="POST")
+            request.add_header("User-Agent", USER_AGENT)
+            request.add_header("Content-Type", "application/json")
+            request.add_header("X-Nexium-Admin", admin)
+            try:
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    return response.status, json.loads(response.read())
+            except urllib.error.HTTPError as error:
+                return error.code, json.loads(error.read() or b"{}")
+
+        status, body = admin_post("/api/v2/admin/key", {"days": 1, "plan": "EXTERNAL", "count": 1})
+        minted = ((body.get("data") or {}).get("keys") or [{}])[0].get("key", "")
+        check("admin mint 200", status == 200 and bool(minted), f"{status} {body}")
+
+        status, body, _ = call(base, "POST", "/api/v2/license", license_body("activate", key=minted), minted, True, True)
+        check("minted key activates", status == 200, f"{status} {body}")
+
+        status, body, _ = call(base, "POST", "/api/v2/license", license_body("verify", key=minted, udid=UDID_ALT), minted, True, False)
+        check("udid lock refuses another udid", status == 409, f"{status} {body}")
+
+        status, body, _ = call(base, "POST", "/api/v2/license", license_body("verify", key=minted), minted, True, True)
+        check("udid lock accepts original", status == 200, f"{status} {body}")
+
+        status, body = admin_post("/api/v2/admin/revoke", {"key": minted})
+        check("admin revoke 200", status == 200, f"{status} {body}")
+        status, body, _ = call(base, "POST", "/api/v2/license", license_body("verify", key=minted), minted, True, False)
+        check("revoked key refused", status == 403, f"{status} {body}")
+    else:
+        print("   admin token absent, mint/udid-lock checks skipped")
 
     # 10. decoy surface
     status, body, _ = call(base, "GET", "/api/v1/player", None, DEMO, False, False)
     check("decoy player answers", status == 200 and body.get("ok") is True, str(status))
-    status, body, _ = call(base, "POST", "/api/v1/license", {"action": "activate", "key": DEMO, "device": DEVICE}, DEMO, False, False)
+    status, body, _ = call(base, "POST", "/api/v1/license", license_body("activate"), DEMO, False, False)
     decoy = (body.get("data") or {}).get("token", "")
     check("decoy returns a token", decoy.count(".") == 1)
     try:
@@ -237,7 +298,7 @@ def main(argv: list[str]) -> None:
     check("decoy token rejected by pinned key", not valid)
 
     # 11. release
-    status, body, _ = call(base, "POST", "/api/v2/license", {"action": "release", "key": DEMO, "device": DEVICE}, DEMO, True, True)
+    status, body, _ = call(base, "POST", "/api/v2/license", license_body("release"), DEMO, True, True)
     check("release 200", status == 200 and (body.get("data") or {}).get("state") == "unbound", f"{status} {body}")
 
     print("\nall protocol checks passed")

@@ -23,3 +23,7 @@ apple-store/ios/Nexium.xcodeproj/
 apple-store/ios/**/xcuserdata/
 apple-store/ios/**/*.xcuserstate
 apple-store/ios/server/worker/node_modules/
+
+# Free Fire API key (never committed)
+kernal/build/ffapi.env
+kernal/build/*.key

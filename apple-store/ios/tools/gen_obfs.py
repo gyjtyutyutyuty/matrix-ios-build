@@ -8,6 +8,7 @@ checked in, the plaintext table lives only in this script.
 
 from __future__ import annotations
 
+import hashlib
 import io
 from pathlib import Path
 
@@ -36,6 +37,7 @@ STRINGS: dict[str, str] = {
     "keychainService": "com.nexium.external.vault",
     "keychainLicense": "license.token",
     "keychainDevice": "device.ident",
+    "keychainUDID": "device.udid",
     "keychainClock": "clock.marker",
     "keychainVerdict": "security.verdict",
     "keychainInstall": "install.marker",
@@ -133,10 +135,10 @@ def main() -> None:
         "enum S {",
     ]
 
-    for index, (name, value) in enumerate(sorted(STRINGS.items())):
-        salt = (0x41 + index * 37) & 0xFF
-        if salt == 0:
-            salt = 1
+    for name, value in sorted(STRINGS.items()):
+        # Salt comes from the name, not the row index: adding a literal must
+        # not shift every salt below it and churn the generated file.
+        salt = hashlib.sha256(name.encode()).digest()[0] or 1
         payload = seal(value, salt)
         body = ", ".join(f"0x{byte:02X}" for byte in payload)
         lines.append(

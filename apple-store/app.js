@@ -11,6 +11,8 @@
   const DEVICE_STORE = "apple-store-device";
   const PREFS_STORE = "apple-store-prefs";
   const LICENSE_STORE = "apple-store-license";
+  const UDID_STORE = "apple-store-udid";
+  const TERMS_STORE = "apple-store-terms";
   const DEMO_KEY = "NEXM-DEMO-2026-0001";
   const KEY_RE = /^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
   const OFFLINE_GRACE = 72 * 60 * 60 * 1000;
@@ -29,6 +31,31 @@
   const scrim = $("#scrim");
   const toastEl = $("#toast");
   const toastText = $("#toast-text");
+
+  /* Consent gate, hoisted: key insertion is refused until the terms of the
+     rendered version are accepted on this device. */
+  function termsVersion() {
+    const gate = document.querySelector("#terms-gate");
+    return gate?.dataset.termsVersion || "";
+  }
+
+  function termsAccepted() {
+    const version = termsVersion();
+    if (!version) return true;
+    try {
+      return localStorage.getItem(TERMS_STORE) === version;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function termsBlocked() {
+    if (termsAccepted()) return false;
+    showKeyError("Acepta los términos y condiciones primero.");
+    document.querySelector("#terms-gate")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    haptic();
+    return true;
+  }
 
   let activated = false;
   let currentView = null;
@@ -78,6 +105,27 @@
       return id;
     } catch (error) {
       return "dev-sin-storage";
+    }
+  }
+
+  function ensureUDID() {
+    try {
+      const stored = localStorage.getItem(UDID_STORE);
+      if (stored && /^[A-Z0-9-]{8,64}$/.test(stored)) return stored;
+      const seed = ensureDeviceId().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const value = seed.length >= 8 ? seed.slice(0, 64) : `WEB-${seed}-0001`;
+      localStorage.setItem(UDID_STORE, value);
+      return value;
+    } catch (error) {
+      return "WEB-SIN-STORAGE-0001";
+    }
+  }
+
+  function writeUDID(value) {
+    try {
+      localStorage.setItem(UDID_STORE, value);
+    } catch (error) {
+      /* storage is optional */
     }
   }
 
@@ -312,12 +360,13 @@
   async function readLicense(key) {
     try {
       const response = await fetch(
-        `/api/license?key=${encodeURIComponent(key)}&device=${encodeURIComponent(deviceId)}`,
+        `/api/license?key=${encodeURIComponent(key)}&device=${encodeURIComponent(deviceId)}&udid=${encodeURIComponent(ensureUDID())}`,
         { headers: { Accept: "application/json" }, cache: "no-store" }
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return { ...(await response.json()), online: true };
     } catch (error) {
+      logEvent("feed", `Licencia: ${error.message || "sin respuesta"}`);
       return { status: "offline", online: false };
     }
   }
@@ -374,10 +423,17 @@
       const response = await fetch("/api/license", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action, key, device: deviceId, label: deviceLabel() }),
+        body: JSON.stringify({
+          action,
+          key,
+          device: deviceId,
+          udid: ensureUDID(),
+          label: deviceLabel(),
+        }),
       });
       return { ...(await response.json()), online: true };
     } catch (error) {
+      logEvent("feed", `Key: ${error.message || "servidor sin conexión"}`);
       return { ok: false, status: "offline", online: false, detail: "Servidor sin conexión." };
     }
   }
@@ -457,6 +513,7 @@
 
     if (target === "settings") {
       syncSettingsPlayer(readPlayer() || { uid: playerUid, region: playerRegion });
+      renderLogs();
     }
 
     if (target === "model") {
@@ -703,6 +760,7 @@
 
     if (!state.online) {
       showKeyError("Sin conexión. No se pudo verificar la key.");
+      logEvent("key", "Sin conexión al verificar la key.");
       return;
     }
 
@@ -714,6 +772,7 @@
       } else {
         showKeyError("Key no reconocida. Revisa los 12 caracteres.");
       }
+      logEvent("key", `Activación rechazada · ${state.status || "desconocido"}`);
       renderLicense();
       return;
     }
@@ -740,6 +799,12 @@
   function resumeFromShortcut() {
     const stored = readKey();
     if (!stored || activated) return;
+    // Atajos writes the key straight into storage: consent still comes first.
+    if (!termsAccepted()) {
+      show("activate", { silent: true });
+      termsBlocked();
+      return;
+    }
     const key = normalizeKey(stored);
     if (!KEY_RE.test(key)) return;
     applyKey(key);
@@ -1165,6 +1230,7 @@
         renderPlayer(data);
         if (options.toast) toast(`Jugador cargado · ${data.name}`);
       } catch (error) {
+        logEvent("feed", `Jugador: ${error.message || "sin respuesta"}`);
         const cached = readPlayer();
         if (cached) renderPlayer(cached);
         const sheet = $("#player-sheet");
@@ -1607,6 +1673,8 @@
     bindPlayer();
     bindPlayerControls();
     bindSettings();
+    bindLogs();
+    renderLogs();
 
     const params = new URLSearchParams(location.search);
     const preview = params.get("screen");
@@ -1616,6 +1684,11 @@
       if (preview === "activate") {
         activated = false;
         document.documentElement.dataset.activated = "false";
+        show("activate", { silent: true });
+        return;
+      }
+      // Preview jumps still respect consent: no key, no shell.
+      if (!termsAccepted()) {
         show("activate", { silent: true });
         return;
       }
@@ -1758,6 +1831,110 @@
   const form = $("#activate-form");
   const keyInput = $("#key-input");
 
+  /* terms gate --------------------------------------------------------
+     Nothing touches the key field until the terms are accepted. The
+     acceptance is versioned, so editing terms.json re-asks every device. */
+  const termsGate = $("#terms-gate");
+  const termsCheck = $("#terms-check");
+  const TERMS_VERSION = termsGate?.dataset.termsVersion || "";
+  const keyField = $("#key-field");
+  const activateCard = document.querySelector(".activate__card");
+
+  function applyTermsGate(accepted) {
+    [
+      keyInput,
+      $("#key-paste"),
+      $("#udid-input"),
+      $("#udid-paste"),
+      $("#udid-self"),
+      $("#activate-btn"),
+      $("#demo-key"),
+      $("#shortcut-open"),
+    ].forEach((node) => {
+      if (node) node.disabled = !accepted;
+    });
+    keyField?.classList.toggle("is-locked", !accepted);
+    activateCard?.classList.toggle("is-unlocked", accepted);
+    if (termsCheck) termsCheck.checked = accepted;
+    if (termsGate) termsGate.dataset.accepted = accepted ? "true" : "false";
+    const hint = $("#terms-hint");
+    if (hint) {
+      hint.textContent = accepted
+        ? "Términos aceptados. Ya puedes pegar o escribir tu key."
+        : hint.dataset.locked || hint.textContent;
+    }
+  }
+
+  function acceptTerms(accepted) {
+    try {
+      if (accepted) localStorage.setItem(TERMS_STORE, TERMS_VERSION);
+      else localStorage.removeItem(TERMS_STORE);
+    } catch (error) {
+      /* private mode: the gate still holds for this session */
+    }
+    applyTermsGate(accepted);
+    if (accepted) {
+      keyInput?.focus();
+      toast("Términos aceptados.");
+    }
+  }
+
+  const termsHint = $("#terms-hint");
+  if (termsHint) termsHint.dataset.locked = termsHint.textContent;
+
+  if (termsCheck) {
+    termsCheck.addEventListener("change", () => acceptTerms(termsCheck.checked));
+  }
+
+  applyTermsGate(termsAccepted());
+
+  const udidInput = $("#udid-input");
+  if (udidInput) {
+    udidInput.value = ensureUDID();
+    udidInput.addEventListener("input", () => {
+      const clean = udidInput.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 64);
+      if (clean !== udidInput.value) udidInput.value = clean;
+      clearKeyError();
+    });
+  }
+
+  const udidPaste = $("#udid-paste");
+  if (udidPaste && udidInput) {
+    udidPaste.addEventListener("click", async () => {
+      if (termsBlocked()) return;
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          udidInput.value = text.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 64);
+          clearKeyError();
+          toast("UDID pegado.");
+        }
+      } catch (error) {
+        udidInput.focus();
+        toast("Mant?n pulsado el campo para pegar.");
+      }
+    });
+  }
+
+  const udidSelf = $("#udid-self");
+  if (udidSelf && udidInput) {
+    udidSelf.addEventListener("click", () => {
+      if (termsBlocked()) return;
+      udidInput.value = ensureUDID();
+      clearKeyError();
+      toast("UDID de este navegador.");
+    });
+  }
+
+  if (keyInput) {
+    keyInput.addEventListener("paste", (event) => {
+      if (!termsAccepted()) {
+        event.preventDefault();
+        termsBlocked();
+      }
+    });
+  }
+
   if (keyInput) {
     keyInput.addEventListener("input", () => {
       const formatted = formatTyping(keyInput.value);
@@ -1772,6 +1949,7 @@
   const paste = $("#key-paste");
   if (paste) {
     paste.addEventListener("click", async () => {
+      if (termsBlocked()) return;
       try {
         const text = await navigator.clipboard.readText();
         if (keyInput && text) {
@@ -1790,6 +1968,7 @@
   if (form && keyInput) {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (termsBlocked()) return;
       const key = normalizeKey(keyInput.value);
 
       if (!KEY_RE.test(key)) {
@@ -1797,6 +1976,14 @@
         keyInput.focus();
         return;
       }
+
+      const udid = udidInput ? udidInput.value.trim().toUpperCase() : ensureUDID();
+      if (!/^[A-Z0-9-]{8,64}$/.test(udid)) {
+        showKeyError("El UDID no es v?lido: 8 a 64 caracteres alfanum?ricos.");
+        udidInput?.focus();
+        return;
+      }
+      writeUDID(udid);
 
       clearKeyError();
       submitKey(key);
@@ -1806,6 +1993,7 @@
   const demo = $("#demo-key");
   if (demo && keyInput) {
     demo.addEventListener("click", () => {
+      if (termsBlocked()) return;
       keyInput.value = DEMO_KEY;
       clearKeyError();
       keyInput.focus();
@@ -1814,7 +2002,12 @@
   }
 
   const shortcutOpen = $("#shortcut-open");
-  if (shortcutOpen) shortcutOpen.addEventListener("click", () => openSheet("shortcut-sheet"));
+  if (shortcutOpen) {
+    shortcutOpen.addEventListener("click", () => {
+      if (termsBlocked()) return;
+      openSheet("shortcut-sheet");
+    });
+  }
 
   const shortcutDone = $("#shortcut-done");
   if (shortcutDone) {
@@ -1844,6 +2037,301 @@
       }
     });
   }
+
+  /* ── registro · Ajustes ───────────────────────────────── */
+
+  const LOG_STORE = "apple-store-logs";
+  const LOG_LIMIT = 120;
+
+  function readLogs() {
+    try {
+      const raw = localStorage.getItem(LOG_STORE);
+      const data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data.filter((item) => item && item.message) : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeLogs(list) {
+    try {
+      localStorage.setItem(LOG_STORE, JSON.stringify(list.slice(0, LOG_LIMIT)));
+    } catch (error) {
+      /* private mode: the entry still lives for this session */
+    }
+  }
+
+  function logEvent(channel, message) {
+    if (!message) return;
+    const list = readLogs();
+    const kind = String(channel || "app").toLowerCase();
+    const text = String(message).slice(0, 240);
+    const last = list[0];
+    if (last && last.channel === kind && last.message === text && Date.now() - last.at < 60_000) {
+      return;
+    }
+    list.unshift({ at: Date.now(), channel: kind, message: text });
+    writeLogs(list);
+  }
+
+  function fmtLogTime(stamp) {
+    try {
+      return new Date(stamp).toLocaleTimeString("es-ES", { hour12: false });
+    } catch (error) {
+      return "--:--";
+    }
+  }
+
+  function renderLogs() {
+    const host = $("#logs-list");
+    if (!host) return;
+    const list = readLogs();
+    const count = $("#logs-count");
+    if (count) count.textContent = `${list.length} EVENTO${list.length === 1 ? "" : "S"}`;
+    host.textContent = "";
+    list.slice(0, 6).forEach((entry) => {
+      const row = document.createElement("li");
+      row.className = "logs-row";
+      const channel = document.createElement("span");
+      channel.className = "logs-row__ch";
+      channel.textContent = entry.channel;
+      const body = document.createElement("span");
+      body.className = "logs-row__msg";
+      const time = document.createElement("time");
+      time.dateTime = new Date(entry.at).toISOString();
+      time.textContent = fmtLogTime(entry.at);
+      body.append(time, document.createTextNode(entry.message));
+      row.append(channel, body);
+      host.append(row);
+    });
+    const empty = $("#logs-empty");
+    if (empty) empty.hidden = list.length > 0;
+  }
+
+  function bindLogs() {
+    const copy = $("#logs-copy");
+    if (copy) {
+      copy.addEventListener("click", async () => {
+        const list = readLogs();
+        if (!list.length) {
+          toast("Sin eventos.");
+          return;
+        }
+        const text = list
+          .map((entry) => `${new Date(entry.at).toISOString()} [${entry.channel}] ${entry.message}`)
+          .join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Registro copiado.");
+        } catch (error) {
+          toast("No se pudo copiar.");
+        }
+      });
+    }
+    const clear = $("#logs-clear");
+    if (clear) {
+      clear.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(LOG_STORE);
+        } catch (error) {
+          /* nothing to clear */
+        }
+        renderLogs();
+        toast("Registro limpio.");
+      });
+    }
+  }
+
+  /* ── parches · activación desde Inicio ────────────────── */
+
+  const PATCH_STORE = "apple-store-patches";
+  const PATCH_STATE = { head: "CABEZA", neck: "CUELLO", drag: "DRAG", pecho: "PECHO", "holo-blue": "HOLO BLUE" };
+  let patchCatalog = null;
+
+  function readPatches() {
+    try {
+      const raw = localStorage.getItem(PATCH_STORE);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" ? data : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function writePatch(id) {
+    const data = readPatches();
+    const now = Date.now();
+    data[id] = now;
+    data.last = id;
+    try {
+      localStorage.setItem(PATCH_STORE, JSON.stringify(data));
+    } catch (error) {
+      /* private mode: the tile still shows ready for this session */
+    }
+    return data;
+  }
+
+  function patchPill(id) {
+    return document.querySelector(`.patch-pill[data-patch-activate="${id}"]`);
+  }
+
+  function paintPatches() {
+    const data = readPatches();
+    const last = data.last;
+    Object.keys(PATCH_STATE).forEach((id) => {
+      const pill = patchPill(id);
+      if (!pill) return;
+      pill.classList.toggle("is-ready", Boolean(data[id]));
+      pill.classList.toggle("is-armed", Boolean(data[id]) && id === last);
+    });
+    const badge = $("#holo-badge");
+    if (badge) {
+      badge.innerHTML = data["holo-blue"] ? "ACTIVADO<br>EN EL JUEGO" : "LISTO PARA<br>ACTIVAR";
+    }
+  }
+
+  async function loadPatchCatalog() {
+    const sources = ["patches/aim/catalog.json", "patches/holo/catalog.json"];
+    const merged = new Map();
+    for (const source of sources) {
+      try {
+        const res = await fetch(source, { cache: "no-store" });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (!Array.isArray(data?.patches)) continue;
+        data.patches.forEach((patch) => {
+          if (patch && patch.id) merged.set(patch.id, patch);
+        });
+      } catch (error) {
+        logEvent("patch", `Catálogo ${source}: ${error.message || "sin respuesta"}`);
+      }
+    }
+    if (merged.size) patchCatalog = merged;
+  }
+
+  function downloadPatch(patch, id) {
+    const file = patch?.file || `${id}.NEXIUM`;
+    const href = patch?.download || `patches/aim/${file}`;
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = file;
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  function openPatchSheet(id) {
+    const patch = patchCatalog?.get(id);
+    const name = patch?.name || PATCH_STATE[id] || id.toUpperCase();
+    const file = patch?.file || `${id}.NEXIUM`;
+    const hash = patch?.sha256 || "";
+
+    const setName = $("#patch-sheet-name");
+    const setFile = $("#patch-sheet-file");
+    const setFile2 = $("#patch-sheet-file-2");
+    const setHash = $("#patch-sheet-hash");
+    const setState = $("#patch-sheet-state");
+
+    if (setName) setName.textContent = name;
+    if (setFile) setFile.textContent = file;
+    if (setFile2) setFile2.textContent = file;
+    if (setHash) setHash.textContent = hash ? `${hash.slice(0, 16)}…` : "hash del catálogo en línea";
+    if (setState) setState.textContent = "LISTO";
+
+    const again = $("#patch-sheet-again");
+    if (again) {
+      again.onclick = () => {
+        downloadPatch(patchCatalog?.get(id), id);
+        toast("Descargando de nuevo.");
+      };
+    }
+
+    openSheet("patch-sheet");
+  }
+
+  function activatePatch(id) {
+    if (!PATCH_STATE[id]) return;
+    if (!activated) {
+      toast("Activa tu key para usar parches.");
+      show("activate");
+      return;
+    }
+    if (["invalid", "expired", "device_mismatch"].includes(license.status)) {
+      toast("La key no está activa en este dispositivo.");
+      return;
+    }
+
+    const pill = patchPill(id);
+    if (pill?.classList.contains("is-busy")) return;
+    pill?.classList.add("is-busy");
+    downloadPatch(patchCatalog?.get(id), id);
+    writePatch(id);
+    paintPatches();
+    window.setTimeout(() => pill?.classList.remove("is-busy"), 700);
+    logEvent("patch", `${PATCH_STATE[id]} listo · ${(patchCatalog?.get(id)?.file) || `${id}.NEXIUM`}`);
+    openPatchSheet(id);
+    haptic();
+  }
+
+  function focusPatches() {
+    const hud = $("#patch-hud");
+    const hero = $(".home-hero");
+    if (hud) {
+      hud.classList.remove("is-pulsing");
+      void hud.offsetWidth;
+      hud.classList.add("is-pulsing");
+      window.setTimeout(() => hud.classList.remove("is-pulsing"), 2000);
+    }
+    hero?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!activated) {
+      toast("Activa tu key para usar parches.");
+      show("activate");
+    }
+  }
+
+  function openPatchShortcut(id) {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const deepLink = `nexium://patch/${encodeURIComponent(id)}`;
+    if (!isIOS) {
+      navigator.clipboard?.writeText(deepLink);
+      toast("Enlace nexium:// copiado. Ábrelo en Atajos.");
+      return;
+    }
+    // A one-time Shortcut named NEXIUM receives the id and opens the app.
+    const shortcut = `shortcuts://run-shortcut?name=NEXIUM&input=text&text=${encodeURIComponent(id)}`;
+    window.location.href = shortcut;
+    logEvent("patch", `Atajos · ${id}`);
+  }
+
+  document.addEventListener("click", (event) => {
+    const activator = event.target.closest("[data-patch-activate]");
+    if (activator) {
+      event.preventDefault();
+      activatePatch(activator.dataset.patchActivate);
+      return;
+    }
+    const sheet = event.target.closest("[data-patch-sheet]");
+    if (sheet) {
+      event.preventDefault();
+      openPatchSheet(sheet.dataset.patchSheet);
+      return;
+    }
+    const shortcut = event.target.closest("[data-patch-shortcut]");
+    if (shortcut) {
+      event.preventDefault();
+      openPatchShortcut(shortcut.dataset.patchShortcut);
+      return;
+    }
+    const focus = event.target.closest("[data-patch-focus]");
+    if (focus) {
+      focusPatches();
+    }
+  });
+
+  loadPatchCatalog().then(paintPatches);
+  paintPatches();
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) resumeFromShortcut();

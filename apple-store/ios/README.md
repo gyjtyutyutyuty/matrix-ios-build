@@ -12,7 +12,7 @@ Nexium/
   Design/                    tokens, components, plexus field
   Models/                    domain types, remote feed
   Screens/                   activation, home, panel, stats, store,
-                             agresivos (parches .TRYSTORE), social,
+                             agresivos (parches .NEXIUM), social,
                              tutoriales, noticias, settings
   Services/                  API client, license, player, feed, patches,
                              patch activation, prefs, haptics
@@ -36,7 +36,7 @@ secrets/                     private keys (gitignored)
 | API | `https://nexium-edge.burgoajustin.workers.dev` |
 | Worker | `nexium-edge` (Cloudflare, account `123b886dfd42c0e25bea9cfbe19564d2`) |
 | Feed | signed, verified against the pinned key |
-| Patches | 7 `.TRYSTORE` packages served at `/api/v2/patch/<id>` |
+| Patches | 8 `.NEXIUM` packages (7 AIM + HOLO BLUE) served at `/api/v2/patch/<id>` |
 
 `NEXIUM_API_BASE` in `project.yml` already points there and `Obfs.apiHost`
 carries the same host as a fallback, so a build with no flags talks to the edge.
@@ -67,6 +67,28 @@ upstream throttles aggressively (30 req/min per IP, shared by Worker egress),
 so the worker retries the stats call with exponential backoff; a cold fetch
 takes a few seconds, warm reads are instant.
 
+### Manual, deeplink and Atajos
+
+Every surface calls `PatchRunner`; there is no second copy of the delivery
+logic.
+
+- **Manual:** the AIM pills on Inicio and the **ACTIVAR** button on the HOLO
+  BLUE card.
+- **Deep link:** `nexium://patch/<id>` (`head`, `neck`, `drag`, `pecho`,
+  `holo-blue`) parks the id and opens Inicio; `AimPatchPanel` runs it with the
+  live license.
+- **Atajos:** the app exposes the `Activar parche NEXIUM` intent with a patch
+  picker (`PatchIntents.swift`). It opens the app and hands over the same id.
+  The web card's **ATAJOS** button calls
+  `shortcuts://run-shortcut?name=NEXIUM&input=text&text=<id>`; a one-time
+  Shortcut that opens `nexium://patch/[Entrada]` is enough.
+
+`HOLO BLUE` targets `com.dts.freefireth` (Free Fire normal). `PatchTargets`
+resolves the package's own bundle first, then the other Free Fire flavour, so a
+device with only MAX still receives the shader rule. The card image ships in
+`Assets.xcassets/HoloBlue` and is the blue holo colourway, not the old gold
+placeholder.
+
 ## Patch pipeline
 
 `AgresivosView` no longer stops at the share sheet. A tap on **Activar** runs:
@@ -78,36 +100,74 @@ takes a few seconds, warm reads are instant.
    are schema 1) and a non-empty `encryptedPayload`.
 3. `RuntimeEnvironment.probe` measures the actual host: OS version, jailbreak
    artefacts, `/var/jb`, loader schemes and a real write outside the container.
-   It also records the sandbox route for this OS: `hotd0g` on iOS 15.0 – 27.3,
-   `none` outside that range.
+   It also records the sandbox route: `worse_query` on iOS 17.0 – 27.x when the
+   App Group is signed in, `hotd0g` on iOS 15.0 – 27.3, `none` outside that range.
 4. `PatchActivationStore` delivers the verified file:
    - jailbreak or loader already granting write access → copy into
      `Documents/Inbox` and open `trystore://import?path=…`;
-   - stock iOS 15 – 27.3 → `Hotd0gDelivery` grants the container through
+   - `worse_query` available → `PatchInstaller` decodes the package and writes
+     every rule straight into the destination container, verifying each file by
+     SHA-256 after the write (state `APLICADO`);
+   - `hotd0g` available → `Hotd0gDelivery` grants the container through
      VoiceShortcuts and writes the package into the first reachable inbox
      (TryStore `Documents/Inbox`, then `/var/mobile/Documents/TryStore`, then
-     Free Fire MAX `Documents/TryStore`), re-reads it and compares SHA-256;
+     the target game's `Documents/TryStore`, resolving `com.dts.freefireth`
+     before `com.dts.freefiremax` for a package that ships its own bundle),
+     re-reads it and compares SHA-256 (state `ENTREGADO`);
    - every write refused → present the share sheet with the verified file.
 
 Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
-instead of inheriting the old state. The UI shows `VERIFICADO`, `INSTALADO`,
-`ENTREGADO`, `ACTIVO` or the exact failure.
+instead of inheriting the old state. The UI shows `VERIFICADO`, `APLICADO`,
+`INSTALADO`, `ENTREGADO`, `ACTIVO` or the exact failure.
 
-`ACTIVO` is earned, never assumed. The payload is sealed for the loader —
-`wrappedContentKey` is a 60-byte box and the private key is not in the app — so
-**Comprobar** runs `ActivationAudit`: a bounded scan (300 entries, 256 KB per
-file, depth 3) of the TryStore container for a file that names the package
-UUID. Only a hit upgrades the pill to `ACTIVO`. A missing record leaves it at
-`ENTREGADO` with the reason, and a package still sitting in the inbox reports
-that the loader has not taken it yet.
+A `worse_query` write is its own proof: the bytes are in the destination and the
+hash was read back. A hotd0g delivery is not — `ACTIVO` is earned, never
+assumed. The payload is sealed for the loader (`wrappedContentKey` is a 60-byte
+box and the private key is not in the app), so **Comprobar** runs
+`ActivationAudit`: a bounded scan (300 entries, 256 KB per file, depth 3) of the
+TryStore container for a file that names the package UUID. Only a hit upgrades
+the pill to `ACTIVO`. A missing record leaves it at `ENTREGADO` with the reason,
+and a package still sitting in the inbox reports that the loader has not taken
+it yet.
 
-`SettingsView` exposes the same probe as the **Entorno** card, plus a **Probar
-escape** button that connects to VoiceShortcuts and asks for a write token on
-`/private/var/mobile/Containers`, and the vector catalog: sandbox extension,
-loader hand-off, hotd0g, external dylib (`Documents/Vectors`, must export
-`nexium_vector_ready`) and the iOS 27 kernel row. No public iOS 27 kernel
-primitive ships in this build; the row states that plainly instead of inventing
-an exploit. The sandbox route is a public userspace escape, not a kernel bug.
+`SettingsView` exposes the same probe as the **Entorno** card: **Probar escape**
+runs the worse_query query first, then hotd0g, and reports both lines. The
+vector catalog lists sandbox extension, loader hand-off, hotd0g, worse_query,
+external dylib (`Documents/Vectors`, must export `nexium_vector_ready`) and the
+iOS 27 kernel row. No public iOS 27 kernel primitive ships in this build; the
+row states that plainly instead of inventing an exploit. The sandbox route is a
+public userspace escape, not a kernel bug.
+
+### Logs in Ajustes
+
+`Diagnostics` is a 300-entry ring buffer in `UserDefaults`, written by
+`FeedService` (fetch/signature/decode failures), `LicenseService` flows,
+`PatchActivationStore` and `PatchInstaller`. Ajustes shows the last three
+events, **Abrir registro** opens `LogsView` with per-channel filters, copy and
+clear. Nothing leaves the device.
+
+`Diagnostics.markLaunch()` logs the build and iOS version at boot, so a crash is
+never confused with a newer session.
+
+### Sandbox escape (worse_query)
+
+`Nexium/Sandbox/worse_query/` vendors the public worse_query escape (Taj C /
+forcequitOS, GPL-3.0-or-later). The process is signed with an App Group,
+worse_query resolves that group's container bookmark, swaps `Library/Caches` for
+a controlled pointer and asks `container_query` for paths outside the sandbox.
+The returned `sandbox_extension_consume` token is a real grant; every later
+POSIX call against that path succeeds. `worse_query_recover()` heals an
+interrupted swap on every launch.
+
+Requirements and limits:
+
+| Item | Detail |
+|---|---|
+| OS range | iOS 17.0 – 27.x |
+| Entitlements | `com.apple.security.application-groups` = `group.com.nexium.external`, declared in `Nexium/Resources/Nexium.entitlements` |
+| Provisioning | the App Group must exist on the team and be enabled for `com.nexium.external`; without it `worse_query_available()` is false and the pipeline falls back to hotd0g |
+| Reach | `/private/var/mobile/Containers` and the loader inboxes |
+| Persistence | tokens cached per process (LRU 192), dropped on teardown |
 
 ### Sandbox escape (hotd0g)
 
@@ -180,6 +240,34 @@ python -c "..."        # see tools/export_worker_secret.py for the format
 Regenerating a key invalidates every issued token and every sealed build. Do it
 only on a leak, and rotate both sides in the same release.
 
+### Minting and revocation
+
+The edge is the only key authority. `POST /api/v2/admin/key` with
+`X-Nexium-Admin: $FEED_ADMIN_TOKEN` mints `{ keys: [{ key, plan, days, expires }] }`;
+`POST /api/v2/admin/revoke` and `POST /api/v2/admin/unbind` take `{ "key": … }`.
+`license_server.py` mirrors all three so the smoke test exercises the same paths
+locally.
+
+The Telegram bot talks to `POST /api/v2/telegram`, guarded by
+`X-Telegram-Bot-Api-Secret-Token`. Commands: `/key [días] [plan] [cantidad]`,
+`/info`, `/revoke`, `/unbind`, `/stats`, `/id`. Only ids listed in
+`TELEGRAM_ADMIN_IDS` are answered.
+
+Worker secrets:
+
+```bash
+wrangler secret put FEED_ADMIN_TOKEN
+wrangler secret put TELEGRAM_BOT_TOKEN
+wrangler secret put TELEGRAM_ADMIN_IDS       # "111,222"
+wrangler secret put TELEGRAM_WEBHOOK_SECRET
+curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d "url=https://nexium-edge.burgoajustin.workers.dev/api/v2/telegram" \
+  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+```
+
+A key binds to `device` + `udid` on activation. `NEXM-DEMO-2026-0001` may rebind;
+a real key stays locked until it is revoked or unbound.
+
 ## Sealing
 
 Run after the binary and resources are final, before codesign:
@@ -230,8 +318,10 @@ python tools/smoke_license.py --base http://127.0.0.1:8789
 ```
 
 The smoke test mirrors the Swift client byte for byte: HKDF derivation, signing
-string, envelopes, token verification and the decoys. Run it after any change
-to `RequestSigner`, `CryptoBox` or the pepper.
+string, envelopes, token verification and the decoys. It also covers the UDID
+binding, the missing-UDID refusal and — when `secrets/feed_admin.token` exists —
+mint → UDID lock → revoke. Run it after any change to `RequestSigner`,
+`CryptoBox` or the pepper.
 
 ## Known limits
 

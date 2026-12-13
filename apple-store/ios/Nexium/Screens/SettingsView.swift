@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var vectors: [VectorReport] = []
     @State private var escapeProbe: String?
     @State private var probingEscape = false
+    @State private var showingLogs = false
 
     var body: some View {
         ScreenScroll(topPadding: 14) {
@@ -25,6 +26,7 @@ struct SettingsView: View {
             licenseCard
             licenseActions
             diagnostics
+            logsCard
             environmentCard
             accountCard
             preferences
@@ -53,6 +55,12 @@ struct SettingsView: View {
             Button("Cancelar", role: .cancel) {}
         } message: {
             Text("La key queda libre para activarse en otro equipo.")
+        }
+        .sheet(isPresented: $showingLogs) {
+            LogsView()
+                .presentationDetents([.large])
+                .presentationBackground(Theme.base.opacity(0.98))
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -167,6 +175,56 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Logs
+
+    private var logsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HUDHead(title: "Registro", meta: "\(Diagnostics.entries.count) eventos")
+
+            let recent = Array(Diagnostics.entries.prefix(3))
+            if recent.isEmpty {
+                Text("Sin errores de feed ni de sandbox.")
+                    .font(Theme.body(11))
+                    .foregroundStyle(Theme.textFaint)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(recent) { entry in
+                        HStack(alignment: .top, spacing: 8) {
+                            Circle()
+                                .fill(entry.kind == .feed || entry.kind == .sandbox ? Theme.danger : Theme.ice)
+                                .frame(width: 4, height: 4)
+                                .padding(.top, 5)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.kind.title.uppercased())
+                                    .font(Theme.body(8, weight: .heavy))
+                                    .tracking(1)
+                                    .foregroundStyle(Theme.textFaint)
+                                Text(entry.message)
+                                    .font(Theme.mono(9, weight: .regular))
+                                    .foregroundStyle(Theme.textMuted)
+                                    .lineLimit(2)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                GhostButton(title: "Abrir registro", systemImage: "doc.text.magnifyingglass") {
+                    Haptics.tap()
+                    showingLogs = true
+                }
+                GhostButton(title: "Copiar", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = Diagnostics.text
+                    Haptics.success()
+                }
+                .disabled(Diagnostics.entries.isEmpty)
+            }
+        }
+        .hudPanel()
+    }
+
     // MARK: - Runtime environment
 
     private var environmentCard: some View {
@@ -245,7 +303,7 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
             } else if environment.escape.isAvailable {
-                Text("hotd0g abre el contenedor vía VoiceShortcuts; la prueba pide un token de escritura y lo reporta.")
+                Text("La prueba pide un token de escritura sobre el contenedor y lo reporta; worse_query primero, hotd0g después.")
                     .font(Theme.body(10))
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -258,9 +316,17 @@ struct SettingsView: View {
         probingEscape = true
         escapeProbe = nil
         Task.detached(priority: .userInitiated) {
-            let probe = Hotd0gEscape.probe()
+            var lines: [String] = []
+
+            let route = WorseQueryEscape.probe()
+            lines.append("worse_query · \(route.detail)")
+            Diagnostics.log(.sandbox, "Prueba worse_query: \(route.detail)")
+
+            let hotd0g = Hotd0gEscape.probe()
+            lines.append("hotd0g · \(hotd0g.detail)")
+
             await MainActor.run {
-                escapeProbe = probe.detail
+                escapeProbe = lines.joined(separator: "\n")
                 probingEscape = false
             }
         }
