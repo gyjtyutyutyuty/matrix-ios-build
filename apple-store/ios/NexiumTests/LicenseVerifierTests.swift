@@ -39,10 +39,10 @@ final class LicenseVerifierTests: XCTestCase {
 
     func testKeyNormalisation() {
         let service = LicenseService.shared
-        XCTAssertEqual(service.normalize(" nexm-abcd-efgh-ijkl "), "NEXM-ABCD-EFGH-IJKL")
-        XCTAssertTrue(service.isWellFormed("NEXM-ABCD-EFGH-IJKL"))
+        XCTAssertEqual(service.normalize(" nexm-abcdef-ghijkl-mnopqr "), "NEXM-ABCDEF-GHIJKL-MNOPQR")
+        XCTAssertTrue(service.isWellFormed("NEXM-ABCDEF-GHIJKL-MNOPQR"))
         XCTAssertFalse(service.isWellFormed("NEXM-ABC-EFGH-IJKL"))
-        XCTAssertFalse(service.isWellFormed("APST-ABCD-EFGH-IJKL"))
+        XCTAssertFalse(service.isWellFormed("APST-ABCDEF-GHIJKL-MNOPQR"))
     }
 }
 

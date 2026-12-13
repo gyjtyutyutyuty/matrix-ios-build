@@ -179,17 +179,18 @@ final class LicenseService {
     }
 
     /// Mirrors the web client: strip separators, uppercase, clamp length so a
-    /// pasted wall of text cannot reach the network.
+    /// pasted wall of text cannot reach the network. NEXM-XXXXXX-XXXXXX-XXXXXX
+    /// is 25 characters including its separators.
     func normalize(_ raw: String) -> String {
         let cleaned = raw
             .uppercased()
             .filter { $0.isLetter || $0.isNumber || $0 == "-" }
-        guard cleaned.count <= 24 else { return String(cleaned.prefix(24)) }
+        guard cleaned.count <= 25 else { return String(cleaned.prefix(25)) }
         return cleaned
     }
 
     func isWellFormed(_ key: String) -> Bool {
-        let pattern = "^NEXM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+        let pattern = "^NEXM-[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$"
         return key.range(of: pattern, options: .regularExpression) != nil
     }
 }
