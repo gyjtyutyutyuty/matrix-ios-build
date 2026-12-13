@@ -41,7 +41,22 @@ struct HomeView: View {
             noteRow
             wardrobeRow
         }
-        .task { activation = PatchActivationStore.load() }
+        .task {
+            activation = PatchActivationStore.load()
+            consumePendingPatch()
+        }
+        .task(id: state.license.key) {
+            consumePendingPatch()
+        }
+        .onChange(of: state.pendingPatchID) { _, _ in
+            consumePendingPatch()
+        }
+        .onChange(of: busyPatch) { _, value in
+            if value == nil { consumePendingPatch() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: PatchActivationStore.changed)) { _ in
+            activation = PatchActivationStore.load()
+        }
         .refreshable { activation = PatchActivationStore.load() }
     }
 
@@ -109,6 +124,44 @@ struct HomeView: View {
         busyPatch = id
         Task {
             let outcome = await PatchRunner.run(patch, licenseKey: state.license.key)
+            activation = PatchActivationStore.load()
+            if outcome.success {
+                Haptics.success()
+                state.show(Toast(text: outcome.message, kind: .success))
+            } else {
+                Haptics.error()
+                state.show(Toast(text: outcome.message, kind: .info))
+            }
+            busyPatch = nil
+        }
+    }
+
+    /// A shortcut or a `nexium://patch/<id>` link parks the id. The action only
+    /// runs once the cached license is available, so a cold launch does not
+    /// race the boot restore.
+    private func consumePendingPatch() {
+        guard let raw = state.pendingPatchID else { return }
+        guard !state.license.key.isEmpty else { return }
+        guard busyPatch == nil else { return }
+        state.pendingPatchID = nil
+
+        if raw.hasPrefix("restore:") {
+            let id = String(raw.dropFirst("restore:".count))
+            guard let patch = state.aimPatches.first(where: { $0.id == id }) else {
+                state.show(Toast(text: "Ese parche no está en este build.", kind: .info))
+                return
+            }
+            restore(patch)
+        } else {
+            run(raw)
+        }
+    }
+
+    private func restore(_ patch: AimPatch) {
+        guard busyPatch == nil else { return }
+        busyPatch = patch.id
+        Task {
+            let outcome = await PatchRunner.restore(patch)
             activation = PatchActivationStore.load()
             if outcome.success {
                 Haptics.success()

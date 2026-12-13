@@ -96,6 +96,9 @@ struct HoloPatchCard: View {
         }
         .hudPanel(padding: 12)
         .onAppear { activation = PatchActivationStore.load() }
+        .onReceive(NotificationCenter.default.publisher(for: PatchActivationStore.changed)) { _ in
+            activation = PatchActivationStore.load()
+        }
         .sheet(item: Binding(
             get: { share.map { ShareBox(url: $0) } },
             set: { share = $0?.url }
@@ -129,7 +132,7 @@ struct HoloPatchCard: View {
             }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("En Atajos: acción «Abrir URL» con nexium://patch/holo-blue, o usa la acción «Activar parche NEXIUM» de la app.")
+            Text("En Atajos busca MATRIX IOS y elige «Activar parche NEXIUM»: el parche se aplica al abrir la app. También puedes usar «Abrir URL» con nexium://patch/holo-blue.")
         }
     }
 
@@ -241,11 +244,10 @@ struct HoloPatchCard: View {
     }
 
     private func openShortcuts() {
-        let url = URL(string: "shortcuts://run-shortcut?name=NEXIUM&input=text&text=holo-blue")
-        guard let url else { return }
+        guard let url = URL(string: "shortcuts://") else { return }
         UIApplication.shared.open(url) { opened in
             if !opened {
-                state.show(Toast(text: "Crea el atajo NEXIUM o usa nexium://patch/holo-blue.", kind: .info))
+                state.show(Toast(text: "Abre Atajos y busca MATRIX IOS.", kind: .info))
             }
         }
     }

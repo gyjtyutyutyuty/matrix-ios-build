@@ -102,6 +102,9 @@ struct AimPatchPanel: View {
             guard let patch = state.aimPatches.first(where: { $0.id == id }) else { return }
             download(patch)
         }
+        .onReceive(NotificationCenter.default.publisher(for: PatchActivationStore.changed)) { _ in
+            activation = PatchActivationStore.load()
+        }
         .sheet(item: $share) { payload in
             ShareSheet(items: [payload.url])
         }

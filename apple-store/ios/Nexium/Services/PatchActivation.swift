@@ -185,6 +185,7 @@ enum PatchActivationStore {
     }
 
     private static let storageKey = "nexium.patch.activation.v1"
+    static let changed = Notification.Name("nexium.patch.activation.changed")
 
     static func slot(_ patch: AimPatch) -> String {
         "\(patch.id)#\(patch.sha256.prefix(12))"
@@ -199,6 +200,7 @@ enum PatchActivationStore {
 
     static func save(_ states: [String: PatchActivationState]) {
         UserDefaults.standard.set(states.mapValues(\.encoded), forKey: storageKey)
+        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     /// Verifies structure and hash, then either installs into a reachable

@@ -1,13 +1,17 @@
 import AppIntents
+import Foundation
 
-/// Patch picker shown in Atajos. The intent does not try to run the download
-/// itself: it parks the id and opens the app, where the same `PatchRunner`
-/// that the manual buttons use performs the activation with a live license.
-enum PatchChoice: String, AppEnum {
+/// Patch picker shown in Atajos. Every id matches `ContentData.aimPatches`
+/// exactly, so the intent, the deep link and the in-app pills all resolve to
+/// the same package.
+enum PatchChoice: String, AppEnum, CaseIterable {
     case head
     case neck
     case drag
     case pecho
+    case pecho3105
+    case cuello3105
+    case cuelloDrag = "cuello-drag"
     case holoBlue = "holo-blue"
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Parche NEXIUM"
@@ -17,13 +21,27 @@ enum PatchChoice: String, AppEnum {
         .neck: "CUELLO",
         .drag: "DRAG",
         .pecho: "PECHO",
+        .pecho3105: "PECHO 3105",
+        .cuello3105: "CUELLO 3105",
+        .cuelloDrag: "CUELLO + DRAG",
         .holoBlue: "HOLO BLUE",
     ]
+
+    var patch: AimPatch? {
+        ContentData.aimPatches.first { $0.id == rawValue }
+    }
+
+    var displayName: String {
+        patch?.name ?? rawValue
+    }
 }
 
+/// Queues the patch and opens the app. `HomeView` consumes the id once the
+/// cached license is available and runs the same `PatchRunner` as the manual
+/// button, so a shortcut ends with the package applied, not just the app open.
 struct ActivatePatchIntent: AppIntent {
     static var title: LocalizedStringResource = "Activar parche NEXIUM"
-    static var description = IntentDescription("Abre NEXIUM y aplica el parche elegido.")
+    static var description = IntentDescription("Abre MATRIX IOS y aplica el parche elegido.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Parche")
@@ -38,7 +56,32 @@ struct ActivatePatchIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         PendingPatchStore.enqueue(patch.rawValue)
-        return .result(dialog: "Abriendo NEXIUM para aplicar \(patch.rawValue).")
+        return .result(dialog: "Aplicando \(patch.displayName) en MATRIX IOS.")
+    }
+}
+
+/// Puts the original bytes back for a patch that has a backup on disk.
+struct RestorePatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Restaurar parche NEXIUM"
+    static var description = IntentDescription("Abre MATRIX IOS y restaura los archivos originales del parche.")
+    static var openAppWhenRun: Bool = true
+
+    @Parameter(title: "Parche")
+    var patch: PatchChoice
+
+    init() {}
+
+    init(patch: PatchChoice) {
+        self.patch = patch
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard patch.patch != nil else {
+            return .result(dialog: "Ese parche no está en este build.")
+        }
+        PendingPatchStore.enqueue("restore:" + patch.rawValue)
+        return .result(dialog: "Restaurando \(patch.displayName) en MATRIX IOS.")
     }
 }
 
@@ -47,11 +90,22 @@ struct NexiumShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: ActivatePatchIntent(),
             phrases: [
+                "Activar \(\.$patch) en \(.applicationName)",
+                "Aplicar \(\.$patch) en \(.applicationName)",
                 "Activar parche en \(.applicationName)",
-                "Aplicar parche \(.applicationName)",
             ],
             shortTitle: "Activar parche",
             systemImageName: "bolt.shield.fill"
+        )
+
+        AppShortcut(
+            intent: RestorePatchIntent(),
+            phrases: [
+                "Restaurar \(\.$patch) en \(.applicationName)",
+                "Restaurar parche en \(.applicationName)",
+            ],
+            shortTitle: "Restaurar parche",
+            systemImageName: "arrow.uturn.backward.circle.fill"
         )
     }
 }
