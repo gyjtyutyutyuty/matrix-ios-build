@@ -36,8 +36,24 @@ final class PatchService {
         return url
     }
 
-    /// Cached or freshly downloaded package, verified against the feed hash.
+    /// The package ships inside the app, so activation never waits on a
+    /// download. A bundled file is only used when it hashes to the catalogue.
+    private func bundledFile(for patch: AimPatch) -> URL? {
+        let stem = (patch.file as NSString).deletingPathExtension
+        for ext in ["NEXIUM", "TRYSTORE"] {
+            guard let url = Bundle.main.url(forResource: stem, withExtension: ext) else { continue }
+            guard let digest = CryptoBox.sha256Hex(fileAt: url), digest == patch.sha256 else { continue }
+            return url
+        }
+        return nil
+    }
+
+    /// Bundled, cached or freshly downloaded, always verified against the
+    /// catalogue hash before it can be applied.
     func package(for patch: AimPatch, licenseKey: String) async throws -> URL {
+        if let bundled = bundledFile(for: patch) {
+            return bundled
+        }
         if let cached = cachedFile(for: patch) {
             return cached
         }

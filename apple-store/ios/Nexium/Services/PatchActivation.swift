@@ -225,19 +225,6 @@ enum PatchActivationStore {
             return .failed("El SHA-256 no coincide con el catálogo.")
         }
 
-        // A jailbreak or a loader that already granted the process write
-        // access needs no escape: copy straight into the loader container.
-        if environment.sandboxWritable,
-           let container = SandboxBridge.loaderContainer(),
-           SandboxBridge.extend(container.path),
-           let installed = try? SandboxBridge.install(package: packageURL, into: container) {
-            if let scheme = LoaderBridge.handoffScheme(),
-               LoaderBridge.openImport(file: installed, scheme: scheme) {
-                return .delivered(installed)
-            }
-            return .installed(installed)
-        }
-
         // worse_query is the primary route: decode the package and write each
         // rule into the real destination inside the target container. This is
         // the same payload shape TryStore applies, so the loader sees exactly
@@ -260,6 +247,19 @@ enum PatchActivationStore {
                 escapeNote = error.errorDescription
                 Diagnostics.log(.sandbox, "worse_query falló: \(error.errorDescription ?? "sin detalle")")
             }
+        }
+
+        // A jailbreak or a loader that already granted the process write
+        // access needs no escape: copy straight into the loader container.
+        if environment.sandboxWritable,
+           let container = SandboxBridge.loaderContainer(),
+           SandboxBridge.extend(container.path),
+           let installed = try? SandboxBridge.install(package: packageURL, into: container) {
+            if let scheme = LoaderBridge.handoffScheme(),
+               LoaderBridge.openImport(file: installed, scheme: scheme) {
+                return .delivered(installed)
+            }
+            return .installed(installed)
         }
 
         // hotd0g stays as the second route: it hands the package to a loader
