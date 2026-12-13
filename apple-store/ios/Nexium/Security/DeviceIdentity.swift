@@ -50,18 +50,48 @@ enum DeviceIdentity {
 
     /// The binding value the user sees as "UDID".
     ///
-    /// iOS does not expose the hardware UDID to App Store apps. The default is
-    /// `identifierForVendor`, kept in the Keychain so it survives a reinstall;
-    /// the activation screen accepts a pasted UDID (25 or 40 hex, or a UUID)
-    /// and that value wins from then on.
+    /// iOS does not expose the hardware UDID to App Store apps. On a sideloaded
+    /// build the embedded provisioning profile usually names the device it was
+    /// signed for; when it names exactly one, that is the real UDID and it wins.
+    /// Otherwise the Keychain-stable `identifierForVendor` is used, so a normal
+    /// install still gets a stable value without typing anything.
     static var udid: String {
         if let stored = SecureStore.loadString(account: S.keychainUDID), isValidUDID(stored) {
             return stored
+        }
+        if let profile = provisioningUDID() {
+            SecureStore.saveString(profile, account: S.keychainUDID)
+            return profile
         }
         let vendor = UIDevice.current.identifierForVendor?.uuidString.uppercased()
         let value = normalizeUDID(vendor ?? raw.uppercased())
         SecureStore.saveString(value, account: S.keychainUDID)
         return value
+    }
+
+    /// Reads `embedded.mobileprovision` without trusting anything else in it:
+    /// only a profile with exactly one provisioned device can identify this
+    /// phone. App Store builds have no such file and fall through to IDFV.
+    private static func provisioningUDID() -> String? {
+        guard
+            let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+            let data = try? Data(contentsOf: url),
+            let start = data.range(of: Data("<?xml".utf8)),
+            let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex)
+        else {
+            return nil
+        }
+        let plist = data[start.lowerBound..<end.upperBound]
+        guard
+            let object = try? PropertyListSerialization.propertyList(from: Data(plist), options: [], format: nil),
+            let dictionary = object as? [String: Any],
+            let devices = dictionary["ProvisionedDevices"] as? [String],
+            devices.count == 1
+        else {
+            return nil
+        }
+        let value = normalizeUDID(devices[0])
+        return isValidUDID(value) ? value : nil
     }
 
     @discardableResult

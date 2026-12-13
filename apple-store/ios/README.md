@@ -41,6 +41,21 @@ secrets/                     private keys (gitignored)
 `NEXIUM_API_BASE` in `project.yml` already points there and `Obfs.apiHost`
 carries the same host as a fallback, so a build with no flags talks to the edge.
 
+## Activation
+
+The key field is the only thing the user types. The UDID is read from the
+device when the activation card appears and again at the moment `Activar key`
+is pressed. Two sources, in order: a sideloaded build's
+`embedded.mobileprovision` when it names exactly one provisioned device (that
+is the real hardware UDID), otherwise the Keychain-stable
+`identifierForVendor`. The displayed value is the binding value, and the edge
+accepts it because it fits the same `^[A-Z0-9-]{8,64}$` contract.
+
+```bash
+python tools/check_swift.py      # delimiters + duplicate top-level types
+python tools/verify_packages.py  # package decode, digests and destinations
+```
+
 ## Build
 
 ```bash
@@ -83,9 +98,10 @@ logic.
   `shortcuts://run-shortcut?name=NEXIUM&input=text&text=<id>`; a one-time
   Shortcut that opens `nexium://patch/[Entrada]` is enough.
 
-`HOLO BLUE` targets `com.dts.freefireth` (Free Fire normal). `PatchTargets`
-resolves the package's own bundle first, then the other Free Fire flavour, so a
-device with only MAX still receives the shader rule. The card image ships in
+`HOLO BLUE` is the Free Fire MAX skin (`com.dts.freefiremax`); the earlier
+`freefireth` build was the normal-game variant and has been replaced.
+`PatchTargets` resolves the package's own bundle first, then the other Free
+Fire flavour, so the card still resolves on a device with only one of them. The card image ships in
 `Assets.xcassets/HoloBlue` and is the blue holo colourway, not the old gold
 placeholder.
 
@@ -111,8 +127,8 @@ placeholder.
    - `hotd0g` available → `Hotd0gDelivery` grants the container through
      VoiceShortcuts and writes the package into the first reachable inbox
      (TryStore `Documents/Inbox`, then `/var/mobile/Documents/TryStore`, then
-     the target game's `Documents/TryStore`, resolving `com.dts.freefireth`
-     before `com.dts.freefiremax` for a package that ships its own bundle),
+     the target game's `Documents/TryStore`, resolving the package's own bundle
+     before the other Free Fire flavour),
      re-reads it and compares SHA-256 (state `ENTREGADO`);
    - every write refused → present the share sheet with the verified file.
 

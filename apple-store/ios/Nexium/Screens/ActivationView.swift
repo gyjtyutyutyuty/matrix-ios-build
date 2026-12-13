@@ -146,67 +146,56 @@ struct ActivationView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("UDID DEL IPHONE")
-                    .font(Theme.body(9, weight: .heavy))
-                    .tracking(1.6)
-                    .foregroundStyle(Theme.textMuted)
-
-                HStack(spacing: 10) {
-                    TextField("UDID del dispositivo", text: $state.udidInput)
-                        .font(Theme.mono(12))
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .keyboardType(.asciiCapable)
-                        .foregroundStyle(Theme.text)
-                        .onChange(of: state.udidInput) { _, value in
-                            let clean = DeviceIdentity.normalizeUDID(value)
-                            if clean != value { state.udidInput = clean }
-                            state.keyError = nil
-                        }
-
-                    Button {
-                        if let pasted = UIPasteboard.general.string {
-                            state.udidInput = DeviceIdentity.normalizeUDID(pasted)
-                            Haptics.tap()
-                        }
-                    } label: {
-                        Image(systemName: "doc.on.clipboard")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.ice)
-                            .padding(10)
-                            .background(Circle().fill(Theme.surfaceStrong))
-                    }
-                    .buttonStyle(PressStyle())
-
+                HStack(spacing: 6) {
+                    Text("UDID DEL IPHONE")
+                        .font(Theme.body(9, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(Theme.textMuted)
+                    Text("AUTO")
+                        .font(Theme.body(7, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(Theme.base)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.chromeGradient))
+                    Spacer(minLength: 0)
                     Button {
                         state.udidInput = DeviceIdentity.udid
                         Haptics.tap()
                     } label: {
-                        Text("Este")
-                            .font(Theme.body(11, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(Capsule().fill(Theme.surfaceStrong))
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Theme.ice)
+                            .padding(7)
+                            .background(Circle().fill(Theme.surfaceStrong))
                     }
                     .buttonStyle(PressStyle())
+                    .accessibilityLabel("Volver a detectar el UDID")
                 }
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.black.opacity(0.35))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(
-                                    DeviceIdentity.isValidUDID(state.udidInput)
-                                        ? Theme.stroke
-                                        : Theme.danger.opacity(0.7),
-                                    lineWidth: 1
-                                )
-                        )
-                )
 
-                Text("iOS no expone el UDID de hardware a las apps: usa el de este dispositivo o pega el tuyo. La key queda ligada a key + dispositivo + UDID.")
+                Text(state.udidInput.isEmpty ? "Detectando…" : state.udidInput)
+                    .font(Theme.mono(12))
+                    .foregroundStyle(state.udidInput.isEmpty ? Theme.textFaint : Theme.text)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.black.opacity(0.35))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(
+                                        DeviceIdentity.isValidUDID(state.udidInput)
+                                            ? Theme.stroke
+                                            : Theme.danger.opacity(0.7),
+                                        lineWidth: 1
+                                    )
+                            )
+                    )
+
+                Text("Se detecta solo al abrir la app. iOS no expone el UDID de hardware, así que se usa el identificador estable de este iPhone (Keychain + identifierForVendor). La key queda ligada a key + dispositivo + UDID.")
                     .font(Theme.body(10))
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -224,6 +213,11 @@ struct ActivationView: View {
             ) {
                 Task { await state.activate() }
             }
+        }
+        .onAppear {
+            // Keychain can still be locked during the first frame; re-read the
+            // device identity once the activation card is actually visible.
+            state.udidInput = DeviceIdentity.udid
         }
         .nxCard()
     }

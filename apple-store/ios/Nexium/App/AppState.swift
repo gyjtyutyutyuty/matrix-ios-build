@@ -268,9 +268,13 @@ final class AppState: ObservableObject {
             return
         }
 
-        let udid = DeviceIdentity.normalizeUDID(udidInput)
+        // The UDID is never typed: read it from the device at the moment of
+        // activation so a locked Keychain at launch cannot leave it stale.
+        let deviceUDID = DeviceIdentity.udid
+        udidInput = deviceUDID
+        let udid = DeviceIdentity.normalizeUDID(deviceUDID)
         guard DeviceIdentity.isValidUDID(udid) else {
-            keyError = "El UDID no es válido: 8 a 64 caracteres alfanuméricos."
+            keyError = "No se pudo leer el UDID de este iPhone. Reintenta."
             Haptics.error()
             return
         }
