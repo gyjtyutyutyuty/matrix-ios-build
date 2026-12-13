@@ -325,6 +325,10 @@ struct SettingsView: View {
             let hotd0g = Hotd0gEscape.probe()
             lines.append("hotd0g · \(hotd0g.detail)")
 
+            let destination = PatchInstaller.probeDestination(bundleID: "com.dts.freefiremax")
+            lines.append("destino FF MAX · \(destination.detail)")
+            Diagnostics.log(.sandbox, "Prueba destino FF MAX: \(destination.detail)")
+
             await MainActor.run {
                 escapeProbe = lines.joined(separator: "\n")
                 probingEscape = false

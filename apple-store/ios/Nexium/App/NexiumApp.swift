@@ -135,6 +135,7 @@ struct ShellView: View {
 
             DockBar()
         }
+        .overlay(alignment: .top) { TopScrim() }
         .sheet(item: $state.presentedSheet) { screen in
             SheetHost(screen: screen)
                 .presentationDetents([.large])
@@ -156,6 +157,25 @@ struct ShellView: View {
         case .noticias: NewsView()
         case .settings: SettingsView()
         }
+    }
+}
+
+/// Hides content that scrolls under the status bar. Without it the clock and
+/// the notch sit on top of live text, which is what a broken header looks like.
+struct TopScrim: View {
+    var body: some View {
+        Rectangle()
+            .fill(
+                LinearGradient(
+                    colors: [Theme.base, Theme.base.opacity(0.92), Theme.base.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(height: 78)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
     }
 }
 

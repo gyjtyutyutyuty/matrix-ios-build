@@ -111,6 +111,40 @@ enum PatchInstaller {
         return WorseQueryEscape.exists(path + "/Documents") || WorseQueryEscape.isWritable(path)
     }
 
+    /// Writes one marker inside the game's own Documents and removes it, so a
+    /// failure names the step instead of hiding behind the share sheet.
+    struct ProbeResult {
+        let container: String?
+        let writable: Bool
+        let detail: String
+    }
+
+    static func probeDestination(bundleID: String) -> ProbeResult {
+        guard let container = container(for: bundleID) else {
+            return ProbeResult(container: nil, writable: false, detail: "Contenedor de \(bundleID) no encontrado.")
+        }
+        let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
+        let handle = WorseQueryEscape.grant(container)
+        defer { WorseQueryEscape.release(handle) }
+
+        let marker = Data("nexium".utf8)
+        let wrote = WorseQueryEscape.write(marker, to: target)
+        let read = WorseQueryEscape.read(target, limit: 64)
+        let removed = WorseQueryEscape.remove(target)
+
+        let detail: String
+        if wrote, read == marker, removed {
+            detail = "Escritura y borrado confirmados en \(bundleID)."
+        } else if !wrote {
+            detail = "Contenedor localizado, escritura rechazada."
+        } else if read != marker {
+            detail = "Escritura hecha, la relectura no coincide."
+        } else {
+            detail = "Escritura hecha, no se pudo borrar la prueba."
+        }
+        return ProbeResult(container: container, writable: wrote && read == marker && removed, detail: detail)
+    }
+
     // MARK: - Install
 
     /// Deletes nothing up front: rules overwrite their target, directories are

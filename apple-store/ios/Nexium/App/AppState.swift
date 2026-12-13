@@ -396,7 +396,14 @@ final class AppState: ObservableObject {
             player = snapshot
             lastPlayerFetch = Date()
         } catch {
-            playerError = (error as? LocalizedError)?.errorDescription ?? "Datos no disponibles."
+            let raw = (error as? LocalizedError)?.errorDescription ?? "Datos no disponibles."
+            if raw.contains("429") {
+                playerError = "Free Fire está limitando las consultas. Reintenta en un minuto."
+            } else if raw.contains("403") {
+                playerError = "El servidor rechazó la consulta. Revisa tu key."
+            } else {
+                playerError = raw
+            }
         }
     }
 

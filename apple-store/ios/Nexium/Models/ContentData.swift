@@ -237,7 +237,7 @@ enum ContentData {
         NewsItem(
             id: "drop-04",
             tag: "DROP 04",
-            title: "Nexium External v2.0",
+            title: "MATRIX IOS v2.0",
             body: "Nuevo motor de licencias firmado, verificación de integridad del binario y afinado de la cadencia de stats. El panel ahora responde en menos de un segundo.",
             date: "11 DIC 2026"
         ),

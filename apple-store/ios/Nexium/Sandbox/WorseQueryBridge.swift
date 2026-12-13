@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 /// Swift surface over the vendored worse_query escape.
 ///
@@ -86,7 +87,7 @@ enum WorseQueryEscape {
 
     static func isWritable(_ path: String) -> Bool {
         let clean = normalised(path)
-        return access(clean, W_OK) == 0 || access(clean, R_OK) == 0
+        return access(clean, W_OK) == 0
     }
 
     static func exists(_ path: String) -> Bool {
@@ -112,13 +113,35 @@ enum WorseQueryEscape {
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// POSIX read, not FileHandle: a sandbox extension token covers the fd
+    /// returned by `open` even when Foundation's higher layers refuse the path.
     static func read(_ path: String, limit: Int = 1 << 20) -> Data? {
         let clean = normalised(path)
-        guard let handle = FileHandle(forReadingAtPath: clean) else { return nil }
-        defer { try? handle.close() }
-        return try? handle.read(upToCount: max(1, limit))
+        let fd = open(clean, O_RDONLY)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+
+        let cap = max(1, limit)
+        var data = Data()
+        data.reserveCapacity(min(cap, 1 << 16))
+        var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+
+        while data.count < cap {
+            let want = min(buffer.count, cap - data.count)
+            let got = buffer.withUnsafeMutableBytes { raw -> Int in
+                guard let base = raw.baseAddress else { return 0 }
+                return Darwin.read(fd, base, want)
+            }
+            if got <= 0 { break }
+            data.append(contentsOf: buffer[0..<got])
+            if got < want { break }
+        }
+        return data
     }
 
+    /// Plain `open` + `write`. `Data.write(options: .atomic)` renames a temp
+    /// file into place, and that rename is the first thing a container
+    /// extension refuses, which is how an apply used to die halfway through.
     @discardableResult
     static func write(_ data: Data, to path: String) -> Bool {
         let clean = normalised(path)
@@ -126,12 +149,25 @@ enum WorseQueryEscape {
         if !parent.isEmpty {
             try? FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
         }
-        do {
-            try data.write(to: URL(fileURLWithPath: clean), options: .atomic)
+
+        let fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        guard !data.isEmpty else { return true }
+
+        let ok: Bool = data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return false }
+            var offset = 0
+            while offset < raw.count {
+                let wrote = Darwin.write(fd, base.advanced(by: offset), raw.count - offset)
+                if wrote <= 0 { return false }
+                offset += wrote
+            }
             return true
-        } catch {
-            return false
         }
+        guard ok else { return false }
+        _ = fsync(fd)
+        return true
     }
 
     /// Deletes a file the restore path created; grants the parent first so the

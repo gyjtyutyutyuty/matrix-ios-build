@@ -23,6 +23,13 @@ struct HoloPatchCard: View {
         return activation[PatchActivationStore.slot(patch)]?.isReady == true
     }
 
+    /// A backup on disk is enough to offer restore: the saved slot can be lost
+    /// to a reinstall while the original bytes are still waiting to come back.
+    private var canRestore: Bool {
+        guard let patch else { return false }
+        return applied || PatchInstaller.hasBackup(packageID: patch.packageID)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
@@ -55,7 +62,7 @@ struct HoloPatchCard: View {
                 }
             }
 
-            if applied {
+            if canRestore {
                 Button {
                     Haptics.tap()
                     showingRestore = true
