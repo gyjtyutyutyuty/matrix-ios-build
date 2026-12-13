@@ -48,11 +48,15 @@ jobs:
         run: |
           SEAL=0
           if [ -f secrets/integrity_ed25519.key ]; then
-            python3 -m pip install --quiet cryptography \
-              || python3 -m pip install --quiet --break-system-packages cryptography
+            # The runner's python3 is externally managed; keep the sealer in
+            # its own venv and hand that interpreter to the build phase.
+            python3 -m venv .seal-venv
+            .seal-venv/bin/python -m pip install --quiet --upgrade pip
+            .seal-venv/bin/python -m pip install --quiet cryptography
+            export NEXIUM_PYTHON="$PWD/.seal-venv/bin/python"
             SEAL=1
           fi
-          echo "integrity seal: $SEAL"
+          echo "integrity seal: $SEAL (${NEXIUM_PYTHON:-python3})"
           xcodebuild \
             -project Nexium.xcodeproj \
             -scheme Nexium \

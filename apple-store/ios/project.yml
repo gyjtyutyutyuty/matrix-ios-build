@@ -72,7 +72,7 @@ targets:
           if [ -n "${NEXIUM_PIN:-}" ]; then
             PIN_ARG="--pin ${NEXIUM_PIN}"
           fi
-          /usr/bin/env python3 "${SRCROOT}/tools/seal_build.py" \
+          "${NEXIUM_PYTHON:-python3}" "${SRCROOT}/tools/seal_build.py" \
             "${TARGET_BUILD_DIR}/${WRAPPER_NAME}" ${PIN_ARG}
     scheme:
       gatherCoverageData: false
