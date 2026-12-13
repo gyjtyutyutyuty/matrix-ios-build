@@ -16,9 +16,9 @@ enum PatchDigest {
     }
 }
 
-/// Structural checks for a `.TRYSTORE` container.
+/// Structural checks for a Nexium patch container.
 ///
-/// Magic is `3105PATCH\0`, then a binary plist with `schemaVersion`,
+/// The package header is followed by a binary plist with `schemaVersion`,
 /// `packageID` and an AES-wrapped payload. Nexium verifies structure and hash;
 /// it never decrypts the payload — the loader holds the bundle-bound key.
 struct PatchPackage {
@@ -44,7 +44,7 @@ struct PatchPackage {
         }
 
         // Head/neck/drag/pecho ship schema 2; the 3105 variants still ship
-        // schema 1. Both are valid 3105 containers.
+        // schema 1. Both are valid Nexium package variants.
         let schema = dictionary["schemaVersion"] as? Int ?? 0
         guard schema >= 1 else { throw PatchPackageError.schema(schema) }
 
@@ -72,7 +72,7 @@ enum PatchPackageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .truncated: return "Paquete incompleto."
-        case .magic: return "No es un paquete 3105."
+        case .magic: return "No es un paquete Nexium válido."
         case .plist: return "Cabecera del paquete dañada."
         case .schema(let value): return "Esquema \(value) no soportado."
         case .payload: return "El paquete no contiene carga."
@@ -197,7 +197,7 @@ enum PatchActivationStore {
         environment: RuntimeEnvironment
     ) async -> Outcome {
         guard packageURL.pathExtension.uppercased() == "TRYSTORE" else {
-            return .failed("El archivo no es un paquete .TRYSTORE.")
+            return .failed("El archivo no es un paquete Nexium válido.")
         }
 
         do {
@@ -240,6 +240,11 @@ enum PatchActivationStore {
                 _ = LoaderBridge.handoffScheme().map {
                     LoaderBridge.openImport(file: delivery.url, scheme: $0)
                 }
+                _ = TryStoreTransactionBridge.recordHandoff(
+                    packageID: patch.packageID,
+                    packageHash: patch.sha256,
+                    deliveredPath: delivery.url.path
+                )
                 return .delivered(delivery.url)
             case .failure(let error):
                 escapeNote = error.errorDescription

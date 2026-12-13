@@ -1908,6 +1908,28 @@
     });
   });
 
+  $$('[data-patch-download]').forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!activated) {
+        toast("Activa una key para descargar parches.");
+        show("activate");
+        return;
+      }
+
+      const path = button.dataset.patchDownload;
+      if (!path) return;
+
+      const download = document.createElement("a");
+      download.href = path;
+      download.download = button.dataset.filename || path.split("/").pop().replace(/\.TRYSTORE$/i, ".NEXIUM") || "patch.NEXIUM";
+      download.hidden = true;
+      document.body.appendChild(download);
+      download.click();
+      download.remove();
+      toast("Paquete Nexium listo para importar.");
+    });
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     const target = event.target.closest("[data-nav][role='button']");

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "cracked" / "server_kv" / "patches" / "trystore"
 DEST = ROOT / "apple-store" / "patches" / "aim"
 
-# Order is the TryStore dashboard order: loadout first, legacy 3105 after.
+# Order is the TryStore dashboard order: loadout first, legacy variants after.
 PATCHES = [
     {
         "id": "head",
@@ -71,30 +71,6 @@ PATCHES = [
         "group": "loadout",
         "badge": "LOADOUT",
         "packageID": "6A510E8A-A467-48D3-B81D-7B6E482FEFCB",
-    },
-    {
-        "id": "pecho3105",
-        "name": "Pecho3105",
-        "project": "Aimbot Pecho",
-        "source": "Pecho3105.TRYSTORE",
-        "file": "pecho3105.TRYSTORE",
-        "subtitle": "Variante 3105 · pecho",
-        "detail": "Versión 3105 del anclaje al pecho. Se conserva por compatibilidad.",
-        "group": "legacy",
-        "badge": "3105",
-        "packageID": "68F2ACB2-2464-4CC3-ABFA-30D29077A81B",
-    },
-    {
-        "id": "cuello3105",
-        "name": "CUELLO3105",
-        "project": "Aimbot Pecho",
-        "source": "CUELLO3105.TRYSTORE",
-        "file": "cuello3105.TRYSTORE",
-        "subtitle": "Variante 3105 · cuello",
-        "detail": "Versión 3105 del anclaje al cuello. Se conserva por compatibilidad.",
-        "group": "legacy",
-        "badge": "3105",
-        "packageID": "0F13736C-D7A2-4E02-AC21-40DFC8463F89",
     },
     {
         "id": "cuello-drag",

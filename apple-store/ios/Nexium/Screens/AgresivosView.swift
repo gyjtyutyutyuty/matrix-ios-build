@@ -11,6 +11,8 @@ struct AgresivosView: View {
     @State private var environment: RuntimeEnvironment?
     @State private var share: SharePayload?
     @State private var checkingID: String?
+    @State private var restoringID: String?
+    @State private var transactions: [String: TryStoreTransactionReceipt] = [:]
 
     private struct SharePayload: Identifiable {
         let id = UUID()
@@ -49,7 +51,7 @@ struct AgresivosView: View {
             ScreenHeader(
                 eyebrow: "Configuración",
                 title: "Agresivos",
-                subtitle: "Parches de puntería TryStore y sensibilidad lista para pegar."
+                subtitle: "Parches de puntería Nexium y sensibilidad lista para pegar."
             )
 
             patchSection
@@ -74,6 +76,7 @@ struct AgresivosView: View {
         }
         .onAppear {
             activation = PatchActivationStore.load()
+            transactions = TryStoreTransactionBridge.loadReceipts()
             if environment == nil {
                 environment = RuntimeEnvironment.probe()
             }
@@ -93,9 +96,9 @@ struct AgresivosView: View {
                     .tracking(1.6)
                     .foregroundStyle(Theme.textMuted)
                 Spacer(minLength: 8)
-                Pill(text: "\(state.aimPatches.count) TRYSTORE", tint: Theme.ice)
+                Pill(text: "\(state.aimPatches.count) NEXIUM", tint: Theme.ice)
             }
-            Text("Paquetes .TRYSTORE para Free Fire MAX. Nexium verifica el hash y la cabecera 3105 antes de entregarlos al cargador.")
+            Text("Paquetes Nexium para Free Fire MAX. Nexium verifica el hash y la firma antes de entregarlos al cargador.")
                 .font(Theme.body(11))
                 .foregroundStyle(Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -244,6 +247,24 @@ struct AgresivosView: View {
                     }
                     .disabled(checkingID != nil || busyID != nil)
                 }
+
+                if transactions[patch.packageID] != nil {
+                    Button {
+                        restore(patch)
+                    } label: {
+                        actionLabel(
+                            title: restoringID == patch.id ? "Solicitando" : "Restaurar",
+                            systemImage: "arrow.uturn.backward.circle",
+                            tint: Theme.danger
+                        )
+                    }
+                    .disabled(
+                        restoringID != nil ||
+                        busyID != nil ||
+                        !TryStoreTransactionBridge.restoreProtocolAvailable
+                    )
+                    .opacity(TryStoreTransactionBridge.restoreProtocolAvailable ? 1 : 0.45)
+                }
             }
         }
         .nxCard(padding: 14)
@@ -362,7 +383,7 @@ struct AgresivosView: View {
                 case .share(let shared, let note):
                     share = SharePayload(url: shared)
                     let hint = note.map { " \($0)" } ?? ""
-                    state.show(Toast(text: "\(patch.name) verificado.\(hint) Elige TryStore para importarlo.", kind: .info))
+                    state.show(Toast(text: "\(patch.name) verificado.\(hint) Elige el cargador compatible para importarlo.", kind: .info))
                 case .installed:
                     Haptics.success()
                     state.show(Toast(text: "\(patch.name) instalado en el contenedor del cargador.", kind: .success))
@@ -378,6 +399,32 @@ struct AgresivosView: View {
                 Haptics.error()
             }
             busyID = nil
+        }
+    }
+
+    @MainActor
+    private func restore(_ patch: AimPatch) {
+        guard restoringID == nil else { return }
+        restoringID = patch.id
+        defer { restoringID = nil }
+
+        do {
+            let receipt = try TryStoreTransactionBridge.requestRestore(
+                packageID: patch.packageID,
+                packageHash: patch.sha256
+            )
+            transactions[patch.packageID] = receipt
+            Haptics.tap()
+            state.show(
+                Toast(
+                    text: "Solicitud de restauración enviada al cargador. Espera su confirmación.",
+                    kind: .info
+                )
+            )
+        } catch {
+            patchError = (error as? LocalizedError)?.errorDescription
+                ?? "El cargador no aceptó la restauración."
+            Haptics.error()
         }
     }
 
@@ -445,7 +492,7 @@ struct AgresivosView: View {
     private var notes: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Antes de aplicar")
-            bullet("Cada paquete se valida contra el SHA-256 del feed y la cabecera 3105 antes de salir.")
+            bullet("Cada paquete se valida contra el SHA-256 del feed y su firma antes de salir.")
             bullet("Con sandbox extendido el archivo entra al contenedor del cargador; si no, se abre el Share Sheet.")
             bullet("Sube la sensibilidad de 5 en 5 hasta encontrar tu techo.")
             bullet("Prueba 10 minutos en entrenamiento, no en ranked.")

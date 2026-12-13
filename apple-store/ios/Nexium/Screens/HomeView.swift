@@ -305,7 +305,7 @@ struct HomeView: View {
 
     private var shortcuts: some View {
         VStack(spacing: 10) {
-            shortcutRow(title: "Agresivos", detail: "Parches .TRYSTORE y sensibilidad", symbol: "flame.fill", screen: .agresivos)
+            shortcutRow(title: "Agresivos", detail: "Parches Nexium y sensibilidad", symbol: "flame.fill", screen: .agresivos)
             shortcutRow(title: "Social", detail: "Comunidad y soporte", symbol: "bubble.left.and.bubble.right.fill", screen: .social)
         }
     }

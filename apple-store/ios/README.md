@@ -97,9 +97,23 @@ instead of inheriting the old state. The UI shows `VERIFICADO`, `INSTALADO`,
 `wrappedContentKey` is a 60-byte box and the private key is not in the app — so
 **Comprobar** runs `ActivationAudit`: a bounded scan (300 entries, 256 KB per
 file, depth 3) of the TryStore container for a file that names the package
-UUID. Only a hit upgrades the pill to `ACTIVO`. A missing record leaves it at
-`ENTREGADO` with the reason, and a package still sitting in the inbox reports
+UUID. Only a hit upgrades the pill to `ACTIVO`. A missing record leaves it at `ENTREGADO` with the reason, and a package still sitting in the inbox reports
 that the loader has not taken it yet.
+
+### TryStore transaction boundary
+
+Nexium records a handoff receipt after a verified package is written and sent to
+TryStore. The receipt binds the package UUID and SHA-256 to the delivered path;
+it is not treated as proof that the loader applied the package. The **Restaurar**
+control is enabled only when TryStore publishes a documented restore URL
+template in `Info.plist` under `TryStoreRestoreURLTemplate`, containing both
+`{packageID}` and `{transactionID}`. Nexium then opens that route and reports
+that restoration was requested. Only TryStore may confirm `APPLIED` or
+`RESTORED`, because it owns decryption, target-path resolution, backups,
+journaling, rollback, and the original-file restore operation.
+
+Without that key, Nexium fails closed and does not delete inbox files or claim
+that a package was restored.
 
 `SettingsView` exposes the same probe as the **Entorno** card, plus a **Probar
 escape** button that connects to VoiceShortcuts and asks for a write token on

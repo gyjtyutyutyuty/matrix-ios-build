@@ -42,8 +42,6 @@ const PATCH_FILES = {
   "neck": "neck.TRYSTORE",
   "drag": "drag.TRYSTORE",
   "pecho": "pecho.TRYSTORE",
-  "pecho3105": "pecho3105.TRYSTORE",
-  "cuello3105": "cuello3105.TRYSTORE",
   "cuello-drag": "cuello-drag.TRYSTORE",
 };
 
