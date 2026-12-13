@@ -199,7 +199,7 @@ final class AppState: ObservableObject {
         PrologueGuard.capture()
         DeviceIdentity.markInstallOnce()
         Diagnostics.markLaunch()
-        _ = WorseQueryEscape.recover()
+        SandboxAccess.prepare()
 
         // Feed first: the gate itself can be closed remotely by minBuild.
         if let cached = feedService.cached() {

@@ -58,13 +58,14 @@ enum ActivationAudit {
             )
         }
 
-        let handle = WorseQueryEscape.grant(loader.path)
+        let handle = SandboxAccess.grant(loader.path)
         guard handle >= 0 else {
             return Result(
-                verdict: .unreachable("worse_query no dio token sobre el cargador."),
+                verdict: .unreachable("La cadena \(SandboxAccess.backend.title) no dio token sobre el cargador."),
                 evidence: []
             )
         }
+        defer { SandboxAccess.release(handle) }
 
         var visited = 0
         var evidence: [String] = []
@@ -96,7 +97,7 @@ enum ActivationAudit {
         evidence: inout [String]
     ) {
         guard depth <= maxDepth, visited < maxFiles else { return }
-        let entries = WorseQueryEscape.list(directory).map { ($0.name, $0.path, $0.isDirectory, $0.size) }
+        let entries = SandboxFS.list(directory)
         guard !entries.isEmpty else { return }
 
         for entry in entries {
@@ -115,7 +116,7 @@ enum ActivationAudit {
                 continue
             }
             guard AuditScan.isCandidate(name: entry.name, size: entry.size) else { continue }
-            let data = WorseQueryEscape.read(entry.path, limit: maxBytes)
+            let data = SandboxFS.read(entry.path, limit: maxBytes)
             guard let data else { continue }
             if AuditScan.contains(packageID, in: data) {
                 evidence.append(entry.path)

@@ -303,7 +303,7 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
             } else if environment.escape.isAvailable {
-                Text("La prueba pide un token de escritura sobre el contenedor y lo reporta; worse_query es la única ruta.")
+                Text("La prueba pide un token de escritura sobre el contenedor y lo reporta; la cadena la elige la versión de iOS.")
                     .font(Theme.body(10))
                     .foregroundStyle(Theme.textFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -318,9 +318,11 @@ struct SettingsView: View {
         Task.detached(priority: .userInitiated) {
             var lines: [String] = []
 
-            let route = WorseQueryEscape.probe()
-            lines.append("worse_query · \(route.detail)")
-            Diagnostics.log(.sandbox, "Prueba worse_query: \(route.detail)")
+            let active = SandboxAccess.activate()
+            let report = SandboxAccess.probe()
+            lines.append("\(report.backend.title) · \(report.detail)")
+            lines.append("activación · \(active ? "confirmada" : "rechazada")")
+            Diagnostics.log(.sandbox, "Prueba \(report.backend.title): \(report.detail)")
 
             let destination = PatchInstaller.probeDestination(bundleID: "com.dts.freefiremax")
             lines.append("destino FF MAX · \(destination.detail)")

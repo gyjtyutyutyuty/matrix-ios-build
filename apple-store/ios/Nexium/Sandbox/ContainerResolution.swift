@@ -2,11 +2,15 @@ import Foundation
 
 /// Which out-of-sandbox route the build claims for this OS.
 enum EscapeCapability: Equatable {
-    case none
+    case kernel
+    case badQuery
     case worseQuery
+    case none
 
     var isAvailable: Bool {
         switch self {
+        case .kernel: return sandbox_access_is_active() == 1
+        case .badQuery: return true
         case .worseQuery: return WorseQueryEscape.available
         case .none: return false
         }
@@ -14,17 +18,25 @@ enum EscapeCapability: Equatable {
 
     var label: String {
         switch self {
-        case .worseQuery: return "worse_query · iOS 17 · 27.x"
+        case .kernel: return "kernel · \(ExploitSupportPolicy.kernelRange)"
+        case .badQuery: return "bad_query · \(ExploitSupportPolicy.badQueryRange)"
+        case .worseQuery: return "worse_query · \(ExploitSupportPolicy.worseQueryRange)"
         case .none: return "sin ruta"
         }
     }
 
-    /// worse_query needs iOS 17+ and a signed App Group. There is no second
-    /// escape: when it is unavailable the package goes to the loader.
+    /// The chain is chosen from the OS version, then `SandboxAccess` runs it.
+    /// A version inside a range whose chain fails still falls through to the
+    /// loader instead of pretending the container was written.
     static func forVersion(major: Int, minor: Int, patch: Int) -> EscapeCapability {
-        if WorseQueryEscape.osSupported(major: major, minor: minor, patch: patch),
-           WorseQueryEscape.available {
+        if ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch) {
+            return .kernel
+        }
+        if ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch) {
             return .worseQuery
+        }
+        if ExploitSupportPolicy.supportsBadQuery(major: major, minor: minor, patch: patch) {
+            return .badQuery
         }
         return .none
     }
@@ -64,9 +76,9 @@ enum AppContainerLocator {
 
     static func locate(bundles: [String]) -> AppContainerMatch? {
         guard !bundles.isEmpty else { return nil }
-        let map = WorseQueryEscape.identifierPaths()
+        let map = SandboxAccess.identifierPaths()
         for bundle in bundles {
-            if let path = map[bundle], WorseQueryEscape.exists(path) {
+            if let path = map[bundle], SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "worse_query")
             }
         }
@@ -79,10 +91,10 @@ enum AppContainerLocator {
         let needles = fragments.map { $0.lowercased() }
         guard !needles.isEmpty else { return nil }
 
-        let identifiers = WorseQueryEscape.pathIdentifiers()
+        let identifiers = SandboxAccess.pathIdentifiers()
         for (path, identifier) in identifiers {
             let value = identifier.lowercased()
-            if needles.contains(where: { value.contains($0) }), WorseQueryEscape.exists(path) {
+            if needles.contains(where: { value.contains($0) }), SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: identifier, evidence: "worse_query")
             }
         }
@@ -93,14 +105,15 @@ enum AppContainerLocator {
     }
 
     private static func walk(_ accept: (String) -> Bool) -> AppContainerMatch? {
-        _ = WorseQueryEscape.grant(containerRoot)
-        let listing = WorseQueryEscape.list(applicationRoot).map { ($0.path, $0.isDirectory) }
+        let handle = SandboxAccess.grant(containerRoot)
+        defer { SandboxAccess.release(handle) }
+        let listing = SandboxFS.list(applicationRoot)
         guard !listing.isEmpty else { return nil }
 
         for entry in listing where entry.isDirectory {
             let metadata = entry.path + "/" + ContainerMetadata.fileName
             guard
-                let data = WorseQueryEscape.read(metadata, limit: 64 * 1024),
+                let data = SandboxFS.read(metadata, limit: 64 * 1024),
                 let identifier = ContainerMetadata.identifier(from: data)
             else {
                 continue

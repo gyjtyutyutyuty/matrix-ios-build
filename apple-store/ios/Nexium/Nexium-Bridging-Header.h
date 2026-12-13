@@ -1,1 +1,5 @@
 #import "Sandbox/worse_query/worse_query.h"
+#import "Sandbox/Exploit/bad_query.h"
+#import "Sandbox/Exploit/kexploit_opa334.h"
+#import "Sandbox/Exploit/kutils.h"
+#import "Sandbox/Exploit/sandbox_escape.h"

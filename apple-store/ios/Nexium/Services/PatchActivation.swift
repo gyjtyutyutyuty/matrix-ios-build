@@ -225,27 +225,36 @@ enum PatchActivationStore {
             return .failed("El SHA-256 no coincide con el catálogo.")
         }
 
-        // worse_query is the primary route: decode the package and write each
-        // rule into the real destination inside the target container. This is
-        // the same payload shape TryStore applies, so the loader sees exactly
-        // the files it wrote itself.
+        // The escape is the primary route: run the chain for this build, then
+        // decode the package and write each rule into the real destination
+        // inside the target container. This is the same payload shape TryStore
+        // applies, so the loader sees exactly the files it wrote itself.
         var escapeNote: String?
-        if WorseQueryEscape.available {
-            let bundles = PatchTargets.bundles(for: patch)
-            let installed = await Task.detached(priority: .userInitiated) {
-                PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
+        if SandboxAccess.isSupported {
+            let ready = await Task.detached(priority: .userInitiated) {
+                SandboxAccess.isReady || SandboxAccess.activate()
             }.value
 
-            switch installed {
-            case .success(let report):
-                Diagnostics.log(
-                    .sandbox,
-                    "worse_query aplicó \(report.project): \(report.files.count) archivo(s) en \(report.bundleID)"
-                )
-                return .applied(report)
-            case .failure(let error):
-                escapeNote = error.errorDescription
-                Diagnostics.log(.sandbox, "worse_query falló: \(error.errorDescription ?? "sin detalle")")
+            if ready {
+                let bundles = PatchTargets.bundles(for: patch)
+                let installed = await Task.detached(priority: .userInitiated) {
+                    PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
+                }.value
+
+                switch installed {
+                case .success(let report):
+                    Diagnostics.log(
+                        .sandbox,
+                        "\(SandboxAccess.backend.title) aplicó \(report.project): \(report.files.count) archivo(s) en \(report.bundleID)"
+                    )
+                    return .applied(report)
+                case .failure(let error):
+                    escapeNote = error.errorDescription
+                    Diagnostics.log(.sandbox, "\(SandboxAccess.backend.title) falló: \(error.errorDescription ?? "sin detalle")")
+                }
+            } else {
+                escapeNote = "La cadena \(SandboxAccess.backend.title) no activó en iOS \(environment.osVersion)."
+                Diagnostics.log(.sandbox, escapeNote ?? "")
             }
         }
 

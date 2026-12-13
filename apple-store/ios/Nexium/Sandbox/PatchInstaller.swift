@@ -76,11 +76,11 @@ enum PatchInstaller {
     /// Bundle identifier → data container, through worse_query's map first and
     /// the metadata plist second. Returns nil when the app is not installed.
     static func container(for bundleID: String) -> String? {
-        let mapped = WorseQueryEscape.identifierPaths()
+        let mapped = SandboxAccess.identifierPaths()
         if let path = mapped[bundleID], usableContainer(path) {
             return path
         }
-        let reverse = WorseQueryEscape.pathIdentifiers()
+        let reverse = SandboxAccess.pathIdentifiers()
             .filter { $0.value == bundleID }
             .map(\.key)
             .sorted()
@@ -91,11 +91,12 @@ enum PatchInstaller {
     }
 
     private static func scanContainers(for bundleID: String) -> String? {
-        _ = WorseQueryEscape.grant(applicationRoot)
-        for entry in WorseQueryEscape.list(applicationRoot) where entry.isDirectory {
+        let handle = SandboxAccess.grant(applicationRoot)
+        defer { SandboxAccess.release(handle) }
+        for entry in SandboxFS.list(applicationRoot) where entry.isDirectory {
             let metadata = entry.path + "/" + ContainerMetadata.fileName
             guard
-                let data = WorseQueryEscape.read(metadata, limit: 64 * 1024),
+                let data = SandboxFS.read(metadata, limit: 64 * 1024),
                 let identifier = ContainerMetadata.identifier(from: data),
                 identifier == bundleID
             else {
@@ -107,8 +108,9 @@ enum PatchInstaller {
     }
 
     private static func usableContainer(_ path: String) -> Bool {
-        _ = WorseQueryEscape.grant(path)
-        return WorseQueryEscape.exists(path + "/Documents") || WorseQueryEscape.isWritable(path)
+        let handle = SandboxAccess.grant(path)
+        defer { SandboxAccess.release(handle) }
+        return SandboxFS.exists(path + "/Documents") || SandboxFS.isWritable(path)
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a
@@ -124,13 +126,13 @@ enum PatchInstaller {
             return ProbeResult(container: nil, writable: false, detail: "Contenedor de \(bundleID) no encontrado.")
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
-        let handle = WorseQueryEscape.grant(container)
-        defer { WorseQueryEscape.release(handle) }
+        let handle = SandboxAccess.grant(container)
+        defer { SandboxAccess.release(handle) }
 
         let marker = Data("nexium".utf8)
-        let wrote = WorseQueryEscape.write(marker, to: target)
-        let read = WorseQueryEscape.read(target, limit: 64)
-        let removed = WorseQueryEscape.remove(target)
+        let wrote = SandboxFS.write(marker, to: target)
+        let read = SandboxFS.read(target, limit: 64)
+        let removed = SandboxFS.remove(target)
 
         let detail: String
         if wrote, read == marker, removed {
@@ -175,7 +177,7 @@ enum PatchInstaller {
         }
 
         let root = primary.0
-        guard WorseQueryEscape.grant(root) >= 0 else {
+        guard SandboxAccess.grant(root) >= 0 else {
             return .failure(.noGrant(root))
         }
 
@@ -195,7 +197,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = WorseQueryEscape.grant(parent)
+            _ = SandboxAccess.grant(parent)
             do {
                 try FileManager.default.createDirectory(atPath: target, withIntermediateDirectories: true)
                 createdDirectories.append(target)
@@ -213,7 +215,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(rule.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = WorseQueryEscape.grant(parent)
+            _ = SandboxAccess.grant(parent)
 
             do {
                 try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
@@ -222,11 +224,11 @@ enum PatchInstaller {
                 return .failure(.write(parent, error.localizedDescription))
             }
 
-            let existed = WorseQueryEscape.exists(target)
+            let existed = SandboxFS.exists(target)
             var backupPath: String?
             var originalDigest: String?
             if existed {
-                guard let original = WorseQueryEscape.read(target, limit: readLimit) else {
+                guard let original = SandboxFS.read(target, limit: readLimit) else {
                     rollback(manifest, folder: folder)
                     return .failure(.backup(target))
                 }
@@ -257,13 +259,13 @@ enum PatchInstaller {
                 return .failure(.backup(folder.path))
             }
 
-            guard WorseQueryEscape.write(rule.replacementData, to: target) else {
+            guard SandboxFS.write(rule.replacementData, to: target) else {
                 rollback(manifest, folder: folder)
                 return .failure(.write(target, "escritura rechazada"))
             }
 
             guard
-                let check = WorseQueryEscape.read(target, limit: max(1, rule.replacementData.count + 1)),
+                let check = SandboxFS.read(target, limit: max(1, rule.replacementData.count + 1)),
                 Data(SHA256.hash(data: check)) == Data(SHA256.hash(data: rule.replacementData))
             else {
                 rollback(manifest, folder: folder)
@@ -305,7 +307,7 @@ enum PatchInstaller {
         var restored = 0
         for entry in manifest.entries.reversed() {
             let parent = (entry.target as NSString).deletingLastPathComponent
-            _ = WorseQueryEscape.grant(parent)
+            _ = SandboxAccess.grant(parent)
 
             if entry.existed {
                 guard
@@ -316,17 +318,17 @@ enum PatchInstaller {
                 else {
                     return .failure(.restore(entry.target))
                 }
-                guard WorseQueryEscape.write(bytes, to: entry.target) else {
+                guard SandboxFS.write(bytes, to: entry.target) else {
                     return .failure(.restore(entry.target))
                 }
                 guard
-                    let check = WorseQueryEscape.read(entry.target, limit: max(1, bytes.count + 1)),
+                    let check = SandboxFS.read(entry.target, limit: max(1, bytes.count + 1)),
                     digest(of: check) == expected
                 else {
                     return .failure(.restore(entry.target))
                 }
             } else {
-                _ = WorseQueryEscape.remove(entry.target)
+                _ = SandboxFS.remove(entry.target)
             }
             restored += 1
         }
@@ -376,10 +378,10 @@ enum PatchInstaller {
                 else {
                     continue
                 }
-                _ = WorseQueryEscape.grant((entry.target as NSString).deletingLastPathComponent)
-                _ = WorseQueryEscape.write(bytes, to: entry.target)
+                _ = SandboxAccess.grant((entry.target as NSString).deletingLastPathComponent)
+                _ = SandboxFS.write(bytes, to: entry.target)
             } else {
-                _ = WorseQueryEscape.remove(entry.target)
+                _ = SandboxFS.remove(entry.target)
             }
         }
         try? FileManager.default.removeItem(at: folder)

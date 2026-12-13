@@ -17,12 +17,19 @@ struct HomeHeroStage: View {
             ZStack {
                 stageBackground
 
-                Image("BunnyPoster")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: height * 0.66)
-                    .shadow(color: .white.opacity(0.22), radius: 26)
-                    .offset(y: height * 0.02)
+                ZStack {
+                    Image("BunnyPoster")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: height * 0.66)
+                        .shadow(color: .white.opacity(0.22), radius: 26)
+                        .offset(y: height * 0.02)
+
+                    // Real GLB from the web panel: drag to rotate, idle spin.
+                    BunnyStageView()
+                        .frame(height: height * 0.66)
+                        .offset(y: height * 0.02)
+                }
 
                 pedestal
                     .offset(y: height * 0.30)
