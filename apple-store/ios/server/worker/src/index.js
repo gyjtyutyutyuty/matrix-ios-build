@@ -226,12 +226,18 @@ async function globalKeyHash(env, key) {
 }
 
 async function readGlobalNexiumLicense(env, key) {
-  if (!env.DB || !/^NEXM-/i.test(key)) return null;
+  if (!env.DB || !/^NEXM-[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$/i.test(key)) return null;
   const keyHash = await globalKeyHash(env, key);
   if (!keyHash) return null;
-  const row = await env.DB.prepare(
-    "SELECT g.id,g.status,g.expires_at,g.created_at,p.slug FROM global_keys g JOIN projects p ON p.id=g.project_id WHERE g.key_hash=?1 AND p.slug='nexium' LIMIT 1",
-  ).bind(keyHash).first();
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "SELECT g.id,g.status,g.expires_at,g.created_at,p.slug FROM global_keys g JOIN projects p ON p.id=g.project_id WHERE g.key_hash=?1 AND p.slug='nexium' LIMIT 1",
+    ).bind(keyHash).first();
+  } catch (error) {
+    console.error("nexium_global_lookup_failed", error?.message || String(error));
+    return null;
+  }
   if (!row) return null;
   const local = await env.LICENSES.get(`k:${key}`, "json");
   const now = Math.floor(Date.now() / 1000);
@@ -816,38 +822,43 @@ async function handleCurtain(request, path) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname;
 
-    if (path === "/healthz") {
-      return envelope(200, { status: "ok", edge: request.cf?.colo || "local" });
-    }
+      if (path === "/healthz") {
+        return envelope(200, { status: "ok", edge: request.cf?.colo || "local" });
+      }
 
-    if (path.startsWith("/api/v1/")) {
-      return handleCurtain(request, path);
-    }
+      if (path.startsWith("/api/v1/")) {
+        return handleCurtain(request, path);
+      }
 
-    if (path === "/api/v2/license" && request.method === "POST") {
-      return handleLicense(request, env);
-    }
-    if (path === "/api/v2/player" && request.method === "GET") {
-      return handlePlayer(request, env);
-    }
-    if (path === "/api/v2/banner" && request.method === "GET") {
-      return handleBanner(request, env);
-    }
-    const patchMatch = path.match(/^\/api\/v2\/patch\/([a-z0-9-]+)$/);
-    if (patchMatch && request.method === "GET") {
-      return handlePatch(request, env, patchMatch[1]);
-    }
-    if (path === "/api/v2/feed") {
-      if (request.method === "GET") return handleFeedGet(request, env);
-      if (request.method === "POST" || request.method === "PUT") return handleFeedPut(request, env);
-    }
-    if (path === "/api/v2/attest" && request.method === "POST") {
-      return handleAttest(request, env);
-    }
+      if (path === "/api/v2/license" && request.method === "POST") {
+        return handleLicense(request, env);
+      }
+      if (path === "/api/v2/player" && request.method === "GET") {
+        return handlePlayer(request, env);
+      }
+      if (path === "/api/v2/banner" && request.method === "GET") {
+        return handleBanner(request, env);
+      }
+      const patchMatch = path.match(/^\/api\/v2\/patch\/([a-z0-9-]+)$/);
+      if (patchMatch && request.method === "GET") {
+        return handlePatch(request, env, patchMatch[1]);
+      }
+      if (path === "/api/v2/feed") {
+        if (request.method === "GET") return handleFeedGet(request, env);
+        if (request.method === "POST" || request.method === "PUT") return handleFeedPut(request, env);
+      }
+      if (path === "/api/v2/attest" && request.method === "POST") {
+        return handleAttest(request, env);
+      }
 
-    return envelope(404, null, { message: "Ruta no encontrada." });
+      return envelope(404, null, { message: "Ruta no encontrada." });
+    } catch (error) {
+      console.error("nexium_request_failed", error?.message || String(error));
+      return envelope(503, null, { message: "Servicio de licencias temporalmente no disponible." });
+    }
   },
 };
