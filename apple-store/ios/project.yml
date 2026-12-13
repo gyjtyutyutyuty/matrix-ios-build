@@ -29,6 +29,9 @@ targets:
         excludes:
           - "Resources/Info.plist"
           - "Resources/Nexium.entitlements"
+          # Notes are not app resources: two of them share a basename and the
+          # bundle copy would collide on README.md.
+          - "**/*.md"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external
