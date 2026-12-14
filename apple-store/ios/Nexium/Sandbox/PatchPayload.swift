@@ -63,19 +63,6 @@ enum PatchPayload {
         let digests: [String: Data]
     }
 
-    private struct Envelope: Codable {
-        let schemaVersion: Int
-        let keyAADVersion: Int?
-        let packageID: UUID
-        let isPasswordProtected: Bool
-        let kdfSalt: Data?
-        let kdfIterations: Int?
-        let wrappedContentKey: Data?
-        let publicContentKey: Data?
-        let wrappingScheme: String?
-        let keyFingerprint: Data
-        let encryptedPayload: Data
-    }
 
     private struct Payload: Codable {
         let project: Project
@@ -91,39 +78,81 @@ enum PatchPayload {
         }
         let body = data.dropFirst(magic.count)
 
-        let envelope: Envelope
+        // Parse the envelope as a plain dictionary. `PropertyListDecoder` and
+        // the feed writers disagree on a few key types (`isPasswordProtected`
+        // as a number, `packageID` as a string), and a mismatch there was
+        // reported as a "sealed" package even though the key was in band.
+        let object: Any
         do {
-            envelope = try PropertyListDecoder().decode(Envelope.self, from: Data(body))
+            object = try PropertyListSerialization.propertyList(
+                from: Data(body),
+                options: [],
+                format: nil
+            )
         } catch {
             throw PatchPackageError.plist
         }
-
-        guard envelope.schemaVersion >= minimumSchema else {
-            throw PatchPackageError.schema(envelope.schemaVersion)
+        guard let dictionary = object as? [String: Any] else {
+            throw PatchPackageError.plist
         }
-        guard !envelope.encryptedPayload.isEmpty else {
+
+        func integer(_ key: String) -> Int? {
+            if let value = dictionary[key] as? Int { return value }
+            if let value = dictionary[key] as? NSNumber { return value.intValue }
+            return nil
+        }
+
+        func bytes(_ key: String) -> Data? {
+            if let value = dictionary[key] as? Data { return value }
+            if let value = dictionary[key] as? NSData { return value as Data }
+            return nil
+        }
+
+        func flag(_ key: String) -> Bool {
+            if let value = dictionary[key] as? Bool { return value }
+            if let value = dictionary[key] as? NSNumber { return value.boolValue }
+            return false
+        }
+
+        func uuid(_ key: String) -> UUID? {
+            if let value = dictionary[key] as? UUID { return value }
+            if let value = dictionary[key] as? String { return UUID(uuidString: value) }
+            return nil
+        }
+
+        guard let schemaVersion = integer("schemaVersion") else {
+            throw PatchPackageError.plist
+        }
+        guard schemaVersion >= minimumSchema else {
+            throw PatchPackageError.schema(schemaVersion)
+        }
+        guard let packageID = uuid("packageID") else {
+            throw PatchPackageError.plist
+        }
+        guard let encryptedPayload = bytes("encryptedPayload"), !encryptedPayload.isEmpty else {
             throw PatchPackageError.payload
         }
-        guard !envelope.isPasswordProtected, envelope.wrappingScheme == nil else {
+        let scheme = (dictionary["wrappingScheme"] as? String) ?? ""
+        guard !flag("isPasswordProtected"), scheme.isEmpty else {
             throw PatchPackageError.privatePayload
         }
-        guard let contentKey = envelope.publicContentKey, contentKey.count == 32 else {
+        guard let contentKey = bytes("publicContentKey"), contentKey.count == 32 else {
             throw PatchPackageError.privatePayload
         }
 
-        let aad = payloadAAD(packageID: envelope.packageID, version: envelope.schemaVersion)
+        let aad = payloadAAD(packageID: packageID, version: schemaVersion)
         let plaintext: Data
         do {
-            plaintext = try open(envelope.encryptedPayload, key: contentKey, aad: aad)
+            plaintext = try open(encryptedPayload, key: contentKey, aad: aad)
         } catch {
             // A feed uploader wrote the UUID lowercased inside the AAD; the
             // loader accepts both, so Nexium must too.
             let legacy = Data(
-                "3105PATCH/v\(envelope.schemaVersion)/payload/\(envelope.packageID.uuidString.lowercased())".utf8
+                "3105PATCH/v\(schemaVersion)/payload/\(packageID.uuidString.lowercased())".utf8
             )
             guard legacy != aad else { throw PatchPackageError.decrypt }
             do {
-                plaintext = try open(envelope.encryptedPayload, key: contentKey, aad: legacy)
+                plaintext = try open(encryptedPayload, key: contentKey, aad: legacy)
             } catch {
                 throw PatchPackageError.decrypt
             }
@@ -136,7 +165,7 @@ enum PatchPayload {
             throw PatchPackageError.payload
         }
 
-        guard payload.project.id == envelope.packageID else {
+        guard payload.project.id == packageID else {
             throw PatchPackageError.payload
         }
         try validate(payload.project)
@@ -162,8 +191,8 @@ enum PatchPayload {
         }
 
         return Decoded(
-            packageID: envelope.packageID,
-            schema: envelope.schemaVersion,
+            packageID: packageID,
+            schema: schemaVersion,
             project: payload.project,
             digests: payload.replacementDigests
         )

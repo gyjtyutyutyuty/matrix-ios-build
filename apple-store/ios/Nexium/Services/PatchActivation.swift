@@ -80,7 +80,7 @@ enum PatchPackageError: LocalizedError {
         case .plist: return "Cabecera del paquete dañada."
         case .schema(let value): return "Esquema \(value) no soportado."
         case .payload: return "El paquete no contiene carga."
-        case .privatePayload: return "El paquete está sellado para el loader."
+        case .privatePayload: return "Al paquete le falta la clave de contenido; ábrelo con el cargador."
         case .decrypt: return "No se pudo descifrar la carga del paquete."
         case .digestMismatch: return "La carga no coincide con sus digests."
         case .invalidProject: return "El proyecto del paquete tiene rutas o ids inválidos."
