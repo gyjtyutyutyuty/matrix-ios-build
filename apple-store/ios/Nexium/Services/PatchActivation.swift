@@ -227,9 +227,9 @@ enum PatchActivationStore {
             return .failed("El SHA-256 no coincide con el catálogo.")
         }
 
-        // Sealed packages carry no in-band content key: the loader owns it.
-        // Skip the escape entirely so the log says "sealed", not "the exploit
-        // failed", which was both wrong and noisy for six of the eight files.
+        // Only the wording depends on this probe: a package without an in-band
+        // key cannot be written here, and the note says so. Every package that
+        // does carry one runs the install path below, no exceptions.
         var sealed = false
         do {
             _ = try PatchPayload.decode(packageURL)

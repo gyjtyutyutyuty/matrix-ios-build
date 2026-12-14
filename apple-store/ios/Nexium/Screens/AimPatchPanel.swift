@@ -26,6 +26,13 @@ struct AimPatchPanel: View {
         return loadout.isEmpty ? state.aimPatches : loadout
     }
 
+    /// The 3105 and mixed packages keep their own button too: tapping one
+    /// selects it, so DESACTIVAR in the control card restores that exact
+    /// package.
+    private var variants: [AimPatch] {
+        state.aimPatches.filter { !$0.isLoadout && $0.group != "holo" && $0.id != "holo-blue" }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
@@ -36,6 +43,27 @@ struct AimPatchPanel: View {
             ) {
                 ForEach(patches) { patch in
                     patchPill(patch)
+                }
+            }
+
+            if !variants.isEmpty {
+                HStack(spacing: 6) {
+                    Text("VARIANTES")
+                        .font(Theme.body(9, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(Theme.textMuted)
+                    Rectangle()
+                        .fill(Theme.stroke)
+                        .frame(height: 1)
+                }
+
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    spacing: 8
+                ) {
+                    ForEach(variants) { patch in
+                        patchPill(patch)
+                    }
                 }
             }
 
