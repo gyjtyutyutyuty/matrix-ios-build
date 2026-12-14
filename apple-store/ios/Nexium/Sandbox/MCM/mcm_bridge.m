@@ -7,6 +7,7 @@
 
 typedef void *(*MCMQueryCreate)(void);
 typedef void (*MCMQuerySetU64)(void *, uint64_t);
+typedef void (*MCMQuerySetBool)(void *, bool);
 typedef void (*MCMQuerySetXPC)(void *, xpc_object_t);
 typedef void *(*MCMQueryGetPointer)(void *);
 typedef bool (*MCMQueryIterate)(void *, bool (^)(void *));
@@ -24,6 +25,7 @@ typedef struct {
     void *handle;
     MCMQueryCreate queryCreate;
     MCMQuerySetU64 querySetClass;
+    MCMQuerySetBool querySetIncludeOtherOwners;
     MCMQuerySetXPC querySetIdentifiers;
     MCMQuerySetXPC querySetGroupIdentifiers;
     MCMQuerySetU64 querySetFlags;
@@ -54,6 +56,7 @@ static MCMAPI *MCMSharedAPI(void) {
 #define LOAD(field, symbol) api.field = (__typeof(api.field))dlsym(handle, symbol)
         LOAD(queryCreate, "container_query_create");
         LOAD(querySetClass, "container_query_set_class");
+        LOAD(querySetIncludeOtherOwners, "container_query_set_include_other_owners");
         LOAD(querySetIdentifiers, "container_query_set_identifiers");
         LOAD(querySetGroupIdentifiers, "container_query_set_group_identifiers");
         LOAD(querySetFlags, "container_query_operation_set_flags");
@@ -97,6 +100,7 @@ NSArray<NSString *> *MCMEnumerateIdentifiersForClass(uint64_t cls, NSUInteger li
     if (!query) { if (error) *error = @"query create failed"; return @[]; }
 
     api->querySetClass(query, cls);
+    if (api->querySetIncludeOtherOwners) api->querySetIncludeOtherOwners(query, true);
     api->querySetFlags(query, 0x100000000ULL);
     if (api->querySetPart) api->querySetPart(query, 0);
 
@@ -120,42 +124,55 @@ NSArray<NSString *> *MCMEnumerateIdentifiersForClass(uint64_t cls, NSUInteger li
     return set.array;
 }
 
-NSString *MCMContainerPathForIdentifier(uint64_t cls, NSString *identifier, BOOL group, NSString **error) {
-    MCMAPI *api = MCMSharedAPI();
-    MCMQuerySetXPC setIdentifiers = group
-        ? api->querySetGroupIdentifiers
-        : api->querySetIdentifiers;
-    if (!api->queryCreate || identifier.length == 0) {
-        if (error) *error = @"lib not loaded or identifier empty";
-        return nil;
-    }
-    if (!api->querySetClass || !setIdentifiers || !api->querySetFlags ||
-        !api->queryGetSingle || !api->objectGetPath || !api->queryFree) {
-        if (error) *error = @"missing path lookup symbols";
-        return nil;
-    }
+static BOOL MCMSafeIdentifier(NSString *identifier);
 
+static NSString *MCMRunPathQuery(MCMAPI *api,
+                                  uint64_t cls,
+                                  NSString *identifier,
+                                  BOOL group,
+                                  BOOL arrayShape,
+                                  uint64_t flags,
+                                  NSString **detail) {
     void *query = api->queryCreate();
-    if (!query) { if (error) *error = @"query create failed"; return nil; }
+    if (!query) {
+        if (detail) *detail = @"query create failed";
+        return nil;
+    }
 
     api->querySetClass(query, cls);
+    if (api->querySetIncludeOtherOwners) api->querySetIncludeOtherOwners(query, true);
+
     xpc_object_t value = xpc_string_create(identifier.UTF8String);
-    setIdentifiers(query, value);
+    if (group) {
+        api->querySetGroupIdentifiers(query, value);
+    } else if (arrayShape) {
+        xpc_object_t array = xpc_array_create(&value, 1);
+        api->querySetIdentifiers(query, array);
+#if !OS_OBJECT_USE_OBJC
+        xpc_release(array);
+#endif
+    } else {
+        api->querySetIdentifiers(query, value);
+    }
 #if !OS_OBJECT_USE_OBJC
     xpc_release(value);
 #endif
-    api->querySetFlags(query, 0x100000000ULL);
+
+    api->querySetFlags(query, flags);
     if (api->querySetPart) api->querySetPart(query, 0);
 
     void *result = api->queryGetSingle(query);
     if (!result) {
-        if (error) {
+        if (detail) {
             void *queryError = api->queryGetLastError ? api->queryGetLastError(query) : NULL;
             int posix = queryError && api->errorGetPOSIX ? api->errorGetPOSIX(queryError) : 0;
             const char *message = queryError && api->errorGetMessage
                 ? api->errorGetMessage(queryError) : NULL;
-            *error = [NSString stringWithFormat:@"lookup denied posix=%d message=%s",
-                posix, message ?: "unknown"];
+            *detail = [NSString stringWithFormat:@"posix=%d message=%s owner=%d array=%d flags=0x%llx",
+                       posix, message ?: "unknown",
+                       api->querySetIncludeOtherOwners ? 1 : 0,
+                       arrayShape ? 1 : 0,
+                       (unsigned long long)flags];
         }
         api->queryFree(query);
         return nil;
@@ -163,10 +180,41 @@ NSString *MCMContainerPathForIdentifier(uint64_t cls, NSString *identifier, BOOL
 
     const char *rawPath = api->objectGetPath(result);
     NSString *path = rawPath ? [NSString stringWithUTF8String:rawPath] : nil;
+    api->queryFree(query);
     if ([path isEqualToString:@"/var"] || [path hasPrefix:@"/var/"])
         path = [@"/private" stringByAppendingString:path];
-    api->queryFree(query);
     return path.length ? path : nil;
+}
+
+NSString *MCMContainerPathForIdentifier(uint64_t cls, NSString *identifier, BOOL group, NSString **error) {
+    MCMAPI *api = MCMSharedAPI();
+    if (!api->queryCreate || identifier.length == 0) {
+        if (error) *error = @"lib not loaded or identifier empty";
+        return nil;
+    }
+    if (!api->querySetClass || !api->querySetIdentifiers || !api->querySetFlags ||
+        !api->queryGetSingle || !api->objectGetPath || !api->queryFree) {
+        if (error) *error = @"missing path lookup symbols";
+        return nil;
+    }
+    if (!MCMSafeIdentifier(identifier)) {
+        if (error) *error = @"identifier contains unsupported characters";
+        return nil;
+    }
+
+    const uint64_t flagSets[] = { 0x100000000ULL, 0x900000000ULL, 0x800000000ULL };
+    NSString *lastDetail = @"no attempt";
+    for (size_t f = 0; f < sizeof(flagSets) / sizeof(flagSets[0]); f++) {
+        for (int arrayShape = 0; arrayShape < 2; arrayShape++) {
+            NSString *detail = nil;
+            NSString *path = MCMRunPathQuery(api, cls, identifier, group,
+                                             arrayShape == 1, flagSets[f], &detail);
+            if (path.length) return path;
+            if (detail.length) lastDetail = detail;
+        }
+    }
+    if (error) *error = [@"lookup denied " stringByAppendingString:lastDetail];
+    return nil;
 }
 
 static BOOL MCMSafeIdentifier(NSString *identifier) {
@@ -209,9 +257,17 @@ static BOOL MCMSafeIdentifier(NSString *identifier) {
     }
 
     api->querySetClass(query, cls);
+    if (api->querySetIncludeOtherOwners) api->querySetIncludeOtherOwners(query, true);
     xpc_object_t value = xpc_string_create(identifier.UTF8String);
-    if (group) api->querySetGroupIdentifiers(query, value);
-    else api->querySetIdentifiers(query, value);
+    if (group) {
+        api->querySetGroupIdentifiers(query, value);
+    } else {
+        xpc_object_t array = xpc_array_create(&value, 1);
+        api->querySetIdentifiers(query, array);
+#if !OS_OBJECT_USE_OBJC
+        xpc_release(array);
+#endif
+    }
 #if !OS_OBJECT_USE_OBJC
     xpc_release(value);
 #endif

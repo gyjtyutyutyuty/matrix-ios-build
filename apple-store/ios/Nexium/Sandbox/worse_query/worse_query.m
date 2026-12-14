@@ -31,6 +31,7 @@ typedef CFTypeRef (*SecTaskCopyEntitlementFn)(SecTaskRef, CFStringRef, CFErrorRe
 
 typedef void *(*cq_create_fn)(void);
 typedef void (*cq_set_u64_fn)(void *, uint64_t);
+typedef void (*cq_set_bool_fn)(void *, bool);
 typedef void (*cq_set_ids_fn)(void *, xpc_object_t);
 typedef void *(*cq_result_fn)(void *);
 typedef void (*cq_free_fn)(void *);
@@ -662,6 +663,7 @@ static void WQBuildIdentifierMaps(void)
     if (!mgr) return;
     cq_create_fn create = (cq_create_fn)dlsym(mgr, "container_query_create");
     cq_set_u64_fn setClass = (cq_set_u64_fn)dlsym(mgr, "container_query_set_class");
+    cq_set_bool_fn setOtherOwners = (cq_set_bool_fn)dlsym(mgr, "container_query_set_include_other_owners");
     cq_iterate_fn iterate = (cq_iterate_fn)dlsym(mgr, "container_query_iterate_results_sync");
     cq_free_fn freeQuery = (cq_free_fn)dlsym(mgr, "container_query_free");
     co_get_path_fn getPath = (co_get_path_fn)dlsym(mgr, "container_object_get_path");
@@ -674,6 +676,9 @@ static void WQBuildIdentifierMaps(void)
         void *query = create();
         if (!query) continue;
         setClass(query, classes[i]);
+        // Without this switch the query only sees this process's own
+        // containers, which is why the identifier map came back empty.
+        if (setOtherOwners) setOtherOwners(query, true);
         __block NSUInteger accepted = 0;
         iterate(query, ^bool(void *object) {
             const char *rawPath = getPath(object);
