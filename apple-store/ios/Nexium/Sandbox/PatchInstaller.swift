@@ -91,6 +91,10 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "MobileInstallation resolvió \(bundleID) → \(path)")
             return path
         }
+        if let path = LaunchServicesCatalog.containerPath(for: bundleID), usableContainer(path) {
+            Diagnostics.log(.sandbox, "Store de LaunchServices resolvió \(bundleID) → \(path)")
+            return path
+        }
         if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
             Diagnostics.log(.sandbox, "LaunchServices resolvió \(bundleID) → \(path)")
             return path
@@ -168,10 +172,11 @@ enum PatchInstaller {
                 if indexedGrant >= 0 { SandboxAccess.release(indexedGrant) }
             }
             let swept = ContainerSweep.lastCount
+            let store = LaunchServicesCatalog.summary()
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · barrido \(swept) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · lsd \(store) · barrido \(swept) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")

@@ -274,6 +274,176 @@ enum ContainerSweep {
     }
 }
 
+/// lsd's own database pairs every installed app with its data container even
+/// when the container manager refuses the lookup. Locating the store is the
+/// only part that may need a grant; parsing it never does.
+enum LaunchServicesCatalog {
+    private static let lock = NSLock()
+    private static var cache: (signature: String, at: Date, snapshot: LaunchServicesSnapshot?)?
+    private(set) static var lastSummary = "no"
+    private(set) static var lastError = ""
+
+    static func summary() -> String {
+        _ = snapshot()
+        return lastSummary
+    }
+
+    static func containerPath(for bundleID: String) -> String? {
+        snapshot()?.containerPath(forBundleID: bundleID)
+    }
+
+    static func invalidate() {
+        lock.lock()
+        cache = nil
+        lock.unlock()
+    }
+
+    static func snapshot() -> LaunchServicesSnapshot? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        if let cached = cache {
+            let lifetime: TimeInterval = cached.snapshot == nil ? 10 : 300
+            if Date().timeIntervalSince(cached.at) < lifetime {
+                return cached.snapshot
+            }
+        }
+
+        guard let newest = storeCandidates().max(by: { left, right in
+            if left.modified != right.modified { return left.modified < right.modified }
+            return left.size < right.size
+        }) else {
+            lastSummary = "no"
+            lastError = "store no encontrado"
+            cache = ("none", Date(), nil)
+            Diagnostics.log(.sandbox, "LaunchServices store: no encontrado")
+            return nil
+        }
+
+        let signature = "\(newest.url.path)|\(newest.size)|\(newest.modified.timeIntervalSince1970)"
+        if let cached = cache, cached.signature == signature {
+            cache = (signature, Date(), cached.snapshot)
+            return cached.snapshot
+        }
+
+        let handle = SandboxAccess.grant(newest.parent)
+        defer {
+            if handle >= 0 { SandboxAccess.release(handle) }
+        }
+        guard
+            let data = try? Data(contentsOf: newest.url, options: .mappedIfSafe),
+            data.count <= LaunchServicesStore.maximumStoreBytes
+        else {
+            lastSummary = "ilegible"
+            lastError = "lectura denegada \(newest.url.lastPathComponent) token \(handle)"
+            cache = (signature, Date(), nil)
+            Diagnostics.log(.sandbox, "LaunchServices store ilegible \(newest.url.path) token \(handle)")
+            return nil
+        }
+        guard let snapshot = LaunchServicesStore.parse(data) else {
+            lastSummary = "parse falló"
+            lastError = "parse \(data.count) B"
+            cache = (signature, Date(), nil)
+            Diagnostics.log(.sandbox, "LaunchServices store parse falló bytes=\(data.count)")
+            return nil
+        }
+
+        lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
+        lastError = ""
+        cache = (signature, Date(), snapshot)
+        Diagnostics.log(
+            .sandbox,
+            "LaunchServices store \(newest.url.lastPathComponent) layout=\(snapshot.layoutLabel) contenedores=\(snapshot.mappedContainerCount) bytes=\(data.count)"
+        )
+        return snapshot
+    }
+
+    private struct Candidate {
+        let url: URL
+        let parent: String
+        let size: Int
+        let modified: Date
+    }
+
+    private static func storeCandidates() -> [Candidate] {
+        var directories: [String] = []
+        var seen = Set<String>()
+        func addDirectory(_ raw: String) {
+            let path = canonical(raw)
+            guard !path.isEmpty, seen.insert(path).inserted else { return }
+            directories.append(path)
+        }
+
+        var lsdError: NSString?
+        if let lsd = MCMActivateContainerPath(10, "com.apple.lsd", false, &lsdError) {
+            addDirectory((lsd as String) + "/Library/Caches")
+        }
+        addDirectory("/private/var/mobile/Library/Caches")
+        addDirectory("/private/var/db/lsd")
+
+        // iOS 27 keeps lsd in the System data containers. The listing is free
+        // when the parent is readable; the metadata names the right one.
+        let systemRoot = "/private/var/mobile/Containers/Data/System"
+        let systemGrant = SandboxAccess.grant(systemRoot)
+        defer {
+            if systemGrant >= 0 { SandboxAccess.release(systemGrant) }
+        }
+        for entry in SandboxFS.list(systemRoot) where entry.isDirectory {
+            if identifierAttribute(entry.path) == "com.apple.lsd" {
+                addDirectory(entry.path + "/Library/Caches")
+            }
+        }
+
+        var candidates: [Candidate] = []
+        for directory in directories {
+            let grant = SandboxAccess.grant(directory)
+            defer {
+                if grant >= 0 { SandboxAccess.release(grant) }
+            }
+            let manager = FileManager.default
+            guard let names = try? manager.contentsOfDirectory(atPath: directory) else { continue }
+            for name in names
+            where name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix(".csstore") {
+                let path = (directory as NSString).appendingPathComponent(name)
+                guard
+                    let attributes = try? manager.attributesOfItem(atPath: path),
+                    let size = attributes[.size] as? NSNumber,
+                    size.intValue >= LaunchServicesStore.minimumStoreBytes,
+                    size.intValue <= LaunchServicesStore.maximumStoreBytes,
+                    let modified = attributes[.modificationDate] as? Date,
+                    let header = try? FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+                else {
+                    continue
+                }
+                let magic = (try? header.read(upToCount: 4)) ?? Data()
+                try? header.close()
+                guard magic == Data([0x62, 0x64, 0x73, 0x6C]) else { continue }
+                candidates.append(Candidate(
+                    url: URL(fileURLWithPath: path),
+                    parent: directory,
+                    size: size.intValue,
+                    modified: modified
+                ))
+            }
+        }
+        return candidates
+    }
+
+    private static func canonical(_ path: String) -> String {
+        let clean = path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+        if clean == "/var" || clean.hasPrefix("/var/") { return "/private" + clean }
+        return clean
+    }
+
+    private static func identifierAttribute(_ path: String) -> String? {
+        var buffer = [CChar](repeating: 0, count: 512)
+        let length = getxattr(path, "com.apple.containermanager.identifier", &buffer, 511, 0, 0)
+        guard length > 0 else { return nil }
+        let value = String(cString: buffer)
+        return value.isEmpty ? nil : value
+    }
+}
+
 /// Walks the app containers after worse_query granted the parent, matching by
 /// container identity, never by directory order.
 enum AppContainerLocator {
@@ -291,6 +461,11 @@ enum AppContainerLocator {
         for bundle in bundles {
             if let path = InstalledApps.containerPath(for: bundle), SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "mobileinstallation")
+            }
+        }
+        for bundle in bundles {
+            if let path = LaunchServicesCatalog.containerPath(for: bundle), SandboxFS.exists(path) {
+                return AppContainerMatch(path: path, identifier: bundle, evidence: "lsd-store")
             }
         }
         for bundle in bundles {
