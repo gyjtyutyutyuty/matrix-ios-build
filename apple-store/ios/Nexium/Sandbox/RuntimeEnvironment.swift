@@ -40,9 +40,20 @@ struct RuntimeEnvironment {
         loaderScheme.map { "\($0)://" } ?? "Share Sheet"
     }
 
+    // Capabilities do not change between two taps: measure once per launch.
+    @MainActor private static var cachedProbe: RuntimeEnvironment?
+
     /// Cheap probes only: no fork, no frida sweep, no network.
     @MainActor
     static func probe() -> RuntimeEnvironment {
+        if let cachedProbe { return cachedProbe }
+        let measured = measure()
+        cachedProbe = measured
+        return measured
+    }
+
+    @MainActor
+    private static func measure() -> RuntimeEnvironment {
         let version = ProcessInfo.processInfo.operatingSystemVersion
 
         let rootless = FileManager.default.fileExists(atPath: "/var/jb")

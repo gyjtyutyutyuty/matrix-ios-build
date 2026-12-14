@@ -275,6 +275,16 @@ enum SandboxAccess {
         }
     }
 
+    /// A grant for `path` only when the process cannot already write there.
+    /// A sandbox extension covers the whole subtree, so after the root grant
+    /// every child path is a plain POSIX call instead of another swap
+    /// round-trip through containermanagerd. That round-trip was the cost.
+    static func ensure(_ path: String) -> Int64 {
+        guard !isSimulator else { return -1 }
+        if SandboxFS.isWritable(path) { return 0 }
+        return grant(path)
+    }
+
     static func release(_ handle: Int64) {
         guard handle > 0 else { return }
         switch backend {

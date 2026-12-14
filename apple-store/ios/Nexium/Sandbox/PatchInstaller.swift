@@ -157,7 +157,7 @@ enum PatchInstaller {
     }
 
     private static func scanContainers(for bundleID: String) -> String? {
-        let handle = SandboxAccess.grant(applicationRoot)
+        let handle = SandboxAccess.ensure(applicationRoot)
         defer { SandboxAccess.release(handle) }
         for entry in SandboxFS.list(applicationRoot) where entry.isDirectory {
             let metadata = entry.path + "/" + ContainerMetadata.fileName
@@ -191,7 +191,7 @@ enum PatchInstaller {
         if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
             return true
         }
-        let handle = SandboxAccess.grant(canonical)
+        let handle = SandboxAccess.ensure(canonical)
         if handle >= 0 {
             defer { SandboxAccess.release(handle) }
             if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
@@ -200,7 +200,7 @@ enum PatchInstaller {
         }
         // The container root can be refused while the folder the patch lands
         // in is still grantable. Try the precise destination before giving up.
-        let nested = SandboxAccess.grant(documents)
+        let nested = SandboxAccess.ensure(documents)
         if nested >= 0 {
             defer { SandboxAccess.release(nested) }
             if SandboxFS.exists(documents) { return true }
@@ -234,11 +234,11 @@ enum PatchInstaller {
             let managedPath = MCMContainer.path(for: bundleID)
             let managed = managedPath != nil
             let managerError = MCMContainer.lastError
-            let rootGrant = SandboxAccess.grant(applicationRoot)
+            let rootGrant = SandboxAccess.ensure(applicationRoot)
             if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
             var indexedGrant: Int64 = -1
             if let indexedPath {
-                indexedGrant = SandboxAccess.grant(indexedPath)
+                indexedGrant = SandboxAccess.ensure(indexedPath)
                 if indexedGrant >= 0 { SandboxAccess.release(indexedGrant) }
             }
             let swept = ContainerSweep.lastCount
@@ -250,7 +250,7 @@ enum PatchInstaller {
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
-        let handle = SandboxAccess.grant(container)
+        let handle = SandboxAccess.ensure(container)
         defer { SandboxAccess.release(handle) }
 
         let marker = Data("nexium".utf8)
@@ -323,7 +323,7 @@ enum PatchInstaller {
         // A grant on the root is not the only way in: the container manager
         // keeps its own token alive for the exact path, so a refused
         // worse_query grant still leaves the destination readable.
-        let handle = SandboxAccess.grant(root)
+        let handle = SandboxAccess.ensure(root)
         if handle < 0, !SandboxFS.exists(root) {
             return .failure(.noGrant(root))
         }
@@ -344,7 +344,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.grant(parent)
+            _ = SandboxAccess.ensure(parent)
             guard SandboxFS.createDirectory(target) else {
                 rollback(manifest, folder: folder)
                 return .failure(.write(target, "no se pudo crear la carpeta"))
@@ -360,7 +360,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(rule.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.grant(parent)
+            _ = SandboxAccess.ensure(parent)
 
             guard SandboxFS.createDirectory(parent) else {
                 rollback(manifest, folder: folder)
@@ -450,7 +450,7 @@ enum PatchInstaller {
         var restored = 0
         for entry in manifest.entries.reversed() {
             let parent = (entry.target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.grant(parent)
+            _ = SandboxAccess.ensure(parent)
 
             if entry.existed {
                 guard
@@ -521,7 +521,7 @@ enum PatchInstaller {
                 else {
                     continue
                 }
-                _ = SandboxAccess.grant((entry.target as NSString).deletingLastPathComponent)
+                _ = SandboxAccess.ensure((entry.target as NSString).deletingLastPathComponent)
                 _ = SandboxFS.write(bytes, to: entry.target)
             } else {
                 _ = SandboxFS.remove(entry.target)
