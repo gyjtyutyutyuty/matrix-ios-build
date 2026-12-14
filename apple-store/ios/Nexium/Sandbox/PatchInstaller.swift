@@ -99,6 +99,10 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "ContainerManager resolvió \(bundleID) → \(path)")
             return path
         }
+        if let swept = ContainerSweep.locate(bundles: [bundleID]), usableContainer(swept.path) {
+            Diagnostics.log(.sandbox, "Barrido \(swept.evidence) resolvió \(bundleID) → \(swept.path)")
+            return swept.path
+        }
         return scanContainers(for: bundleID)
     }
 
@@ -163,10 +167,11 @@ enum PatchInstaller {
                 indexedGrant = SandboxAccess.grant(indexedPath)
                 if indexedGrant >= 0 { SandboxAccess.release(indexedGrant) }
             }
+            let swept = ContainerSweep.lastCount
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · barrido \(swept) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")

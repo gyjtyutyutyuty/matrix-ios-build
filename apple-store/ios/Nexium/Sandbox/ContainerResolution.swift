@@ -188,6 +188,92 @@ enum MCMContainer {
     }
 }
 
+/// fsgetpath enumerates a directory the sandbox refuses to list, and on the
+/// early iOS 27 builds the container identifier still lives in an extended
+/// attribute. This is the route that finds an app when the container manager,
+/// MobileInstallation and LaunchServices all decline.
+enum ContainerSweep {
+    static let applicationRoot = "/private/var/mobile/Containers/Data/Application"
+    private static let identifierAttribute = "com.apple.containermanager.identifier"
+    private static let lock = NSLock()
+    private static var cache: [String: String] = [:]
+    private static var cacheAt = Date.distantPast
+    private static let lifetime: TimeInterval = 120
+    private(set) static var lastCount = 0
+
+    static func directories(limit: UInt64 = 2_000_000) -> [String] {
+        let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
+        let found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
+            // Pathleak strips the /private alias; the rest of the pipeline is
+            // written against the canonical /private/var spelling.
+            path.hasPrefix("/var/") ? "/private" + path : path
+        }.filter {
+            UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
+        }
+        lastCount = found.count
+        return found
+    }
+
+    static func locate(bundles: [String]) -> AppContainerMatch? {
+        guard !bundles.isEmpty else { return nil }
+        lock.lock()
+        if Date().timeIntervalSince(cacheAt) < lifetime,
+           let hit = bundles.compactMap({ bundle in cache[bundle].map { (bundle, $0) } }).first {
+            lock.unlock()
+            return AppContainerMatch(path: hit.1, identifier: hit.0, evidence: "cache")
+        }
+        lock.unlock()
+
+        let wanted = Set(bundles.map { $0.lowercased() })
+        let directories = directories()
+        guard !directories.isEmpty else { return nil }
+
+        // The xattr read needs no grant on 27.0.x; that is the whole point of
+        // this pass. Only containers without it pay for a grant below.
+        for directory in directories {
+            guard
+                let identifier = attributeIdentifier(directory),
+                wanted.contains(identifier.lowercased())
+            else {
+                continue
+            }
+            remember(identifier, directory)
+            return AppContainerMatch(path: directory, identifier: identifier, evidence: "xattr")
+        }
+
+        for directory in directories {
+            let handle = SandboxAccess.grant(directory)
+            guard handle >= 0 else { continue }
+            defer { SandboxAccess.release(handle) }
+            guard
+                let data = SandboxFS.read(directory + "/" + ContainerMetadata.fileName, limit: 64 * 1024),
+                let identifier = ContainerMetadata.identifier(from: data),
+                wanted.contains(identifier.lowercased())
+            else {
+                continue
+            }
+            remember(identifier, directory)
+            return AppContainerMatch(path: directory, identifier: identifier, evidence: "metadata")
+        }
+        return nil
+    }
+
+    private static func remember(_ identifier: String, _ path: String) {
+        lock.lock()
+        cache[identifier] = path
+        cacheAt = Date()
+        lock.unlock()
+    }
+
+    private static func attributeIdentifier(_ path: String) -> String? {
+        var buffer = [CChar](repeating: 0, count: 512)
+        let length = getxattr(path, identifierAttribute, &buffer, 511, 0, 0)
+        guard length > 0 else { return nil }
+        let value = String(cString: buffer)
+        return value.isEmpty ? nil : value
+    }
+}
+
 /// Walks the app containers after worse_query granted the parent, matching by
 /// container identity, never by directory order.
 enum AppContainerLocator {
@@ -216,6 +302,9 @@ enum AppContainerLocator {
             if let path = MCMContainer.path(for: bundle), SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "container-manager")
             }
+        }
+        if let swept = ContainerSweep.locate(bundles: bundles) {
+            return swept
         }
         return walk { ContainerMetadata.isMatch($0, bundles: bundles) }
     }

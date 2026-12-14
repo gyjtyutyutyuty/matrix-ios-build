@@ -120,7 +120,8 @@ enum Diagnostics {
     /// crash is not confused with today's behaviour.
     static func markLaunch() {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        log(.app, "Inicio · build \(version) · iOS \(UIDevice.current.systemVersion)")
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        log(.app, "Inicio · build \(version)(\(build)) · iOS \(UIDevice.current.systemVersion)")
     }
 
     // MARK: - Storage
