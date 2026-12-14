@@ -37,7 +37,11 @@ LC_ENCRYPTION_INFO_64 = 0x2C
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRETS = ROOT / "secrets"
-SKIP_NAMES = {"IntegrityManifest.json", "IntegrityManifest.sig"}
+# Info.plist is deliberately absent from the seal: every installer (TrollStore,
+# ESign, Feather, AltStore) rewrites it, usually converting the binary plist to
+# XML, so hashing it flagged honest installs as tampered. The manifest pins the
+# identifier and version instead, which is what a repack would have to change.
+SKIP_NAMES = {"IntegrityManifest.json", "IntegrityManifest.sig", "Info.plist"}
 
 
 def parse_macho(path: Path) -> dict:

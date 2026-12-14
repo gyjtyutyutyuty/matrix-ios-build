@@ -149,6 +149,18 @@ enum IntegrityGuard {
         if let recordedBundle, recordedBundle != Bundle.main.bundleIdentifier {
             failures.append("bundle id")
         }
+        // Version and build number replace the Info.plist digest: the plist is
+        // the one file every installer rewrites, so its bytes cannot be
+        // trusted, but the values a repack needs are pinned here.
+        let info = Bundle.main.infoDictionary
+        if let recordedShort = body["short"] as? String,
+           recordedShort != (info?["CFBundleShortVersionString"] as? String ?? "") {
+            failures.append("version")
+        }
+        if let recordedNumber = body["number"] as? String,
+           recordedNumber != (info?["CFBundleVersion"] as? String ?? "") {
+            failures.append("build")
+        }
         if manifestKeys() == nil {
             failures.append("keys")
             textMatches = false

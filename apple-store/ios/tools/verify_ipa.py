@@ -120,6 +120,9 @@ def main(argv: list[str]) -> int:
     if "Intro.mp4" not in resources:
         failures.append("launch intro is not sealed into the bundle")
 
+    if "Info.plist" in resources:
+        failures.append("Info.plist must not be sealed (installers rewrite it)")
+
     if not any(name.startswith(f"{app}/Metadata.appintents/") for name in names):
         failures.append("App Intents metadata missing")
 
