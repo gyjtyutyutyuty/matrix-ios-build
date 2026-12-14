@@ -25,6 +25,7 @@ struct SettingsView: View {
             HUDStrip(left: "Núcleo seguro", right: "SINC \(clock) · EDGE")
             licenseCard
             licenseActions
+            gameCard
             diagnostics
             logsCard
             environmentCard
@@ -143,6 +144,22 @@ struct SettingsView: View {
     }
 
     // MARK: - Diagnostics
+
+    private var gameCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HUDHead(title: "Contenedor del juego", meta: "iOS 27")
+            KeyRow(label: "Objetivo", value: "com.dts.freefiremax", mono: true)
+            GhostButton(title: "Abrir Free Fire MAX", systemImage: "play.fill") {
+                _ = GameLauncher.open(bundleID: "com.dts.freefiremax")
+                MobileInstallationMap.refresh()
+            }
+            Text("El contenedor aparece cuando el juego se abre una vez. Vuelve después y aplica el parche.")
+                .font(Theme.body(11))
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .hudPanel(sweep: true)
+    }
 
     private var diagnostics: some View {
         VStack(alignment: .leading, spacing: 10) {

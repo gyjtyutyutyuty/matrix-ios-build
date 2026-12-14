@@ -227,8 +227,9 @@ enum ContainerSweep {
         let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
         let found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
             path.hasPrefix("/var/") ? "/private" + path : path
-        }.filter {
-            UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
+        }.filter { path -> Bool in
+            let leaf = (path as NSString).lastPathComponent
+            return !leaf.isEmpty && !leaf.hasPrefix(".") && !leaf.contains(".")
         }
         lock.lock()
         directoryCache = (Date(), found)

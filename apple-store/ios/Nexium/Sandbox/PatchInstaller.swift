@@ -104,6 +104,11 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "MobileInstallation sin ruta para \(bundleID) · \(InstalledApps.available ? "activo" : "no disponible")")
         }
 
+        if let path = MobileInstallationMap.container(for: bundleID) {
+            Diagnostics.log(.sandbox, "Mapa de instalación \(bundleID) → \(path)")
+            if usableContainer(path) { return path }
+        }
+
         if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
             Diagnostics.log(.sandbox, "Store de lsd \(bundleID) → \(path)")
             if usableContainer(path) { return path }
@@ -151,12 +156,14 @@ enum PatchInstaller {
         let canonical = path.hasPrefix("/var/") ? "/private" + path : path
         // Only a data container qualifies. LSApplicationProxy also exposes
         // `containerURL`, and that one points at the .app bundle.
-        guard
-            canonical.hasPrefix("/private/var/mobile/Containers/Data/Application/"),
-            UUID(uuidString: (canonical as NSString).lastPathComponent) != nil
-        else {
+        guard canonical.hasPrefix("/private/var/mobile/Containers/Data/Application/") else {
             return false
         }
+        // The directory name is a UUID on every build so far, but the filter
+        // is not the place to insist: a renamed scheme would hide the game
+        // while the path itself is still correct.
+        let leaf = (canonical as NSString).lastPathComponent
+        guard !leaf.isEmpty, !leaf.contains(".") else { return false }
         let documents = (canonical as NSString).appendingPathComponent("Documents")
         // The container manager keeps its own extension alive, so the path can
         // already be open before worse_query is asked for anything.
