@@ -109,18 +109,12 @@ final class AppState: ObservableObject {
     }
 
     var aimPatches: [AimPatch] {
-        let base: [AimPatch]
-        if let list = feed?.patches, !list.isEmpty {
-            base = list
-        } else {
-            base = ContentData.aimPatches
-        }
-        // The HOLO card ships with the build until the feed publishes it.
-        var merged = base
-        if !merged.contains(where: { $0.id == "holo-blue" }) {
-            merged += ContentData.aimPatches.filter { $0.id == "holo-blue" }
-        }
-        return merged.sorted { $0.order < $1.order }
+        // The packages ship inside the app and ContentData pins their bytes.
+        // The feed used to replace this list, and its older uploads point at
+        // sealed `.TRYSTORE` files with no content key: tapping one ended in
+        // "falta la clave". News, notices and minBuild still come from the
+        // feed; the package catalogue does not.
+        ContentData.aimPatches.sorted { $0.order < $1.order }
     }
 
     var updateRequired: Bool {
