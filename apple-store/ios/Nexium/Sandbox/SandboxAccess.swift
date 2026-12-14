@@ -39,6 +39,21 @@ enum SandboxAccess {
     private static var cachedBackend: SandboxBackend?
     private static var cachedReady: Bool?
 
+    // The chain is a one-shot per launch: once a grant exists every caller
+    // goes straight to the write. `flight` also collapses the burst of taps a
+    // user produces into a single run of the exploit.
+    private static let flight = NSCondition()
+    private static var inFlight = false
+    private static var preparedOnce = false
+
+    /// True once a grant has succeeded this launch: callers can skip the
+    /// chain entirely and go straight to the install.
+    static var isReady: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cachedReady == true
+    }
+
     static var isSimulator: Bool {
 #if targetEnvironment(simulator)
         true
@@ -105,6 +120,9 @@ enum SandboxAccess {
     /// Heals an interrupted Library/Caches swap. Called once at launch.
     static func prepare() {
         guard backend == .worseQuery else { return }
+        lock.lock()
+        preparedOnce = true
+        lock.unlock()
         if !WorseQueryEscape.recover() {
             Diagnostics.log(.sandbox, "worse_query: la recuperación de Caches no aplicó")
         }
@@ -115,35 +133,68 @@ enum SandboxAccess {
     @discardableResult
     static func activate() -> Bool {
         guard !isSimulator else { return cache(false) }
-        let result: Bool
+
+        flight.lock()
+        if isReady {
+            flight.unlock()
+            return true
+        }
+        while inFlight {
+            flight.wait()
+            if isReady {
+                flight.unlock()
+                return true
+            }
+        }
+        inFlight = true
+        flight.unlock()
+
+        let result = runChain()
+
+        flight.lock()
+        inFlight = false
+        flight.broadcast()
+        flight.unlock()
+        return cache(result)
+    }
+
+    private static func runChain() -> Bool {
         switch backend {
         case .kernel:
-            result = activateKernel()
+            return activateKernel()
         case .badQuery:
             let handle = grant("/var/mobile/Containers/Data/Application")
             if handle >= 0 {
                 release(handle)
-                result = true
-            } else {
-                result = false
+                return true
             }
+            return false
         case .worseQuery:
-            prepare()
-            guard hasAppGroup else { return cache(false) }
+            prepareOnce()
+            guard hasAppGroup else { return false }
             // The group grant is what worse_query uses internally; it must not
             // be mistaken for container access. Readiness is the container
             // root, which is the path the install actually needs.
             let handle = grant("/var/mobile/Containers/Data/Application")
             if handle >= 0 {
                 release(handle)
-                result = true
-            } else {
-                result = false
+                return true
             }
+            return false
         case .unsupported:
-            result = false
+            return false
         }
-        return cache(result)
+    }
+
+    /// The Caches swap repair walks the group Library. Once per launch is
+    /// enough: repeating it added seconds to every apply.
+    private static func prepareOnce() {
+        lock.lock()
+        let already = preparedOnce
+        preparedOnce = true
+        lock.unlock()
+        guard !already else { return }
+        prepare()
     }
 
     /// Non-destructive probe, safe to call from the Settings button.

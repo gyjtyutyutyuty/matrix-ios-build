@@ -254,9 +254,14 @@ enum PatchActivationStore {
             // one path the install needs. `PatchInstaller` resolves and
             // verifies that path itself, so attempt it every time and let the
             // install report the precise step that failed.
-            let ready = await Task.detached(priority: .userInitiated) {
-                SandboxAccess.activate()
-            }.value
+            // A grant from an earlier apply is still valid for this launch;
+            // running the chain again only adds seconds.
+            var ready = SandboxAccess.isReady
+            if !ready {
+                ready = await Task.detached(priority: .userInitiated) {
+                    SandboxAccess.activate()
+                }.value
+            }
             if !ready {
                 Diagnostics.log(
                     .sandbox,

@@ -287,13 +287,29 @@ enum PatchInstaller {
 
         let project = decoded.project
         let packageID = decoded.packageID.uuidString
-        let wanted = preferredBundles + project.allBundleIdentifiers
+
+        // Resolve what the rules name first, then the aliases as fallback. The
+        // old order asked the ladder for every alias on every apply, and an
+        // alias that is not installed (freefireth on a MAX device) costs a
+        // full MCM + index walk before it fails.
+        var referenced: [String] = []
+        for bundle in project.rules.map(\.bundleID) + project.directories.map(\.bundleID) {
+            if !referenced.contains(bundle) { referenced.append(bundle) }
+        }
+        var wanted: [String] = []
+        for bundle in referenced + preferredBundles + project.allBundleIdentifiers {
+            if !bundle.isEmpty && !wanted.contains(bundle) { wanted.append(bundle) }
+        }
+
         var resolved: [(String, String)] = []
         for bundle in wanted {
             guard let path = container(for: bundle) else { continue }
             if !resolved.contains(where: { $0.0 == path }) {
                 resolved.append((path, bundle))
             }
+            // One container answers every rule when they share a bundle id;
+            // stop before the aliases trigger a second expensive miss.
+            if referenced.allSatisfy({ $0 == bundle }) { break }
         }
 
         // Every identifier source can decline on 27 while the escape itself
