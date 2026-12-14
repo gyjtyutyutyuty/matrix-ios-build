@@ -7,7 +7,7 @@ import UIKit
 /// `AppState.introPending` lives on the singleton, so this plays the first time
 /// the process draws and never again: leaving to the Home Screen and coming
 /// back does not replay it. A deep link or an Atajos request clears the flag
-/// before the frame is drawn, because a queued patch must not wait 16 seconds.
+/// before the frame is drawn, because a queued patch must not wait for the clip.
 struct IntroStage: View {
     var onFinish: () -> Void
 
@@ -61,15 +61,25 @@ struct IntroStage: View {
             onFinish()
             return
         }
-        player.isMuted = true
+        // The clip carries an audio track. `.playback` keeps it audible even
+        // with the ring switch on silent, which is how a cold-start intro is
+        // expected to behave; the session is released when the clip ends.
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .moviePlayback)
+            try session.setActive(true)
+        } catch {
+            Diagnostics.log(.app, "intro: sesión de audio sin activar · \(error.localizedDescription)")
+        }
+        player.isMuted = false
         player.actionAtItemEnd = .pause
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         player.play()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { showSkip = true }
-        // The clip is 16 s. This is the backstop for a decoder that never sends
-        // the end notification (interrupted background, missing codec).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 18) { finish() }
+        // The clip is 9.2 s. This is the backstop for a decoder that never
+        // sends the end notification (interrupted background, missing codec).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { finish() }
 
         NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
@@ -82,6 +92,7 @@ struct IntroStage: View {
         guard !fading else { return }
         fading = true
         player.pause()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onFinish() }
     }
 }
