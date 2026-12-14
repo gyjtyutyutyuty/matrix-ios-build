@@ -41,6 +41,17 @@ const PLANS = {
 const UDID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MINT_MAX_DAYS = 3650;
+const KEY_SHAPE = /^NEXM-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}$/;
+
+// The Telegram channel that hands keys to resellers mints them in the Global
+// Key Control worker. Those keys never land in this Worker's KV, so a miss is
+// resolved there before the request is refused. `nexium` is the project slug;
+// anything else is a key for another product and stays rejected.
+const GLOBAL_ORIGIN = "https://jvztxnx-global-control.burgoajustin.workers.dev";
+const GLOBAL_PROJECT = "nexium";
+const GLOBAL_CACHE_TTL = 120;
+const GLOBAL_NEGATIVE_TTL = 30;
+const GLOBAL_TIMEOUT_MS = 7000;
 
 // TryStore aim packages, imported into NEXIUM. The id is stable; the file is
 // what the client writes to disk after verifying the feed hash.
@@ -224,6 +235,76 @@ async function writeLicense(env, key, entry, previousDevice) {
   }
 }
 
+/// Asks Global Key Control whether a key exists, and what it is worth. The
+/// answer is cached in KV so one activation cannot turn into a resolve storm;
+/// negatives get a shorter TTL so a fresh key is picked up quickly.
+async function resolveGlobalKey(env, key) {
+  const cacheKey = `g:${key}`;
+  const cached = await env.LICENSES.get(cacheKey, "json");
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GLOBAL_TIMEOUT_MS);
+  let payload = null;
+  try {
+    const init = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": "nexium-edge/1" },
+      body: JSON.stringify({ key, projectId: GLOBAL_PROJECT }),
+      signal: controller.signal,
+    };
+    const response = env.GLOBAL_KEYS
+      ? await env.GLOBAL_KEYS.fetch(new Request("https://global.internal/api/v1/keys/resolve", init))
+      : await fetch(`${GLOBAL_ORIGIN}/api/v1/keys/resolve`, init);
+    const text = await response.text();
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+    // A 429 or a 5xx still carries a JSON body; keep the outcome it names so
+    // the client can tell "wrong key" from "try again in a minute".
+    if (!payload) payload = { valid: false, outcome: response.ok ? "invalid" : `http_${response.status}` };
+  } catch {
+    payload = { valid: false, outcome: "unreachable" };
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const result = payload && typeof payload === "object" ? payload : { valid: false, outcome: "unreachable" };
+  const ttl = result.valid ? GLOBAL_CACHE_TTL : GLOBAL_NEGATIVE_TTL;
+  try {
+    await env.LICENSES.put(cacheKey, JSON.stringify(result), { expirationTtl: ttl });
+  } catch {
+    // A cache failure must not break the answer that was just fetched.
+  }
+  return result;
+}
+
+/// Copies an active global key into the local registry so the existing
+/// activate/verify/release flow owns the device binding. The expiry is the
+/// global one; `globalId` keeps the record traceable back to its origin.
+async function adoptGlobalKey(env, key, resolved) {
+  if (!resolved || resolved.valid !== true) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const expires = Math.floor(Date.parse(String(resolved.expiresAt || "")) / 1000);
+  if (!Number.isFinite(expires) || expires <= now) return null;
+
+  const entry = {
+    plan: "EXTERNAL",
+    device: null,
+    udid: null,
+    issued: now,
+    expires,
+    revoked: false,
+    source: "global",
+    globalId: Number(resolved.keyId) || 0,
+    checked: now,
+  };
+  await writeLicense(env, key, entry, null);
+  return entry;
+}
+
 async function keyForDevice(env, device) {
   return env.DEVICES.get(`d:${device}`);
 }
@@ -364,8 +445,47 @@ async function handleLicense(request, env) {
   }
 
   const mac = await deriveKey(device, key);
-  const entry = await readLicense(env, key);
+  let entry = await readLicense(env, key);
+  if (!entry) {
+    const resolved = await resolveGlobalKey(env, key);
+    if (resolved.valid === true) {
+      entry = await adoptGlobalKey(env, key, resolved);
+    } else if (resolved.outcome === "revoked" || resolved.outcome === "frozen") {
+      return envelope(403, null, { message: "Key revocada.", signKey: mac });
+    } else if (resolved.outcome === "expired") {
+      return envelope(403, null, { message: "Key vencida.", signKey: mac });
+    } else if (resolved.outcome === "wrong_project") {
+      return envelope(403, null, { message: "Esa key es de otro producto.", signKey: mac });
+    } else if (resolved.outcome === "rate_limited") {
+      return envelope(503, null, { message: "Demasiadas consultas. Intenta de nuevo en un minuto.", signKey: mac });
+    } else if (resolved.outcome === "unreachable" || String(resolved.outcome).startsWith("http_")) {
+      return envelope(503, null, { message: "No se pudo verificar la key. Intenta de nuevo.", signKey: mac });
+    }
+  }
   if (!entry) return envelope(404, null, { message: "Key inexistente.", signKey: mac });
+
+  // A global key can be revoked in the panel after it was mirrored here. The
+  // check runs on activate/renew at most every ten minutes; minutes cost a
+  // subrequest each, and the resolve answer is itself cached for two.
+  if (entry.source === "global" && (action === "activate" || action === "renew")) {
+    const stamped = Math.floor(Date.now() / 1000);
+    if (!entry.checked || stamped - entry.checked > 600) {
+      const resolved = await resolveGlobalKey(env, key);
+      if (resolved.valid === true) {
+        const expires = Math.floor(Date.parse(String(resolved.expiresAt || "")) / 1000);
+        if (Number.isFinite(expires) && expires > 0) entry.expires = Math.min(entry.expires, expires);
+        entry.checked = stamped;
+        await writeLicense(env, key, entry, entry.device);
+      } else if (resolved.outcome === "revoked" || resolved.outcome === "frozen" || resolved.outcome === "expired") {
+        entry.revoked = true;
+        await writeLicense(env, key, entry, entry.device);
+        return envelope(403, null, {
+          message: resolved.outcome === "expired" ? "Key vencida." : "Key revocada.",
+          signKey: mac,
+        });
+      }
+    }
+  }
   if (entry.revoked) return envelope(403, null, { message: "Key revocada.", signKey: mac });
 
   const now = Math.floor(Date.now() / 1000);
@@ -899,6 +1019,62 @@ async function handleAdminRevoke(request, env) {
   return envelope(200, { key, revoked: true });
 }
 
+/// Enrols keys that were minted elsewhere (resellers, the global control
+/// panel, a printed batch) without waiting for that system to expose them
+/// here. The key becomes a normal local licence: it binds to the first device
+/// that activates it and follows the same revoke/release rules.
+async function handleAdminImport(request, env) {
+  const token = request.headers.get("X-Nexium-Admin") || "";
+  const expected = env.FEED_ADMIN_TOKEN || "";
+  if (!expected || !timingSafeEqual(utf8(token), utf8(expected))) {
+    return envelope(401, null, { message: "Admin token inválido." });
+  }
+
+  let body = {};
+  try {
+    body = (await request.json()) || {};
+  } catch {
+    body = {};
+  }
+
+  const raw = Array.isArray(body.keys) ? body.keys : body.key ? [body.key] : [];
+  if (raw.length === 0) return envelope(400, null, { message: "Sin keys." });
+  if (raw.length > 200) return envelope(400, null, { message: "Demasiadas keys por lote." });
+
+  const planName = String(body.plan || "EXTERNAL").toUpperCase();
+  if (!PLANS[planName]) return envelope(400, null, { message: "Plan inexistente." });
+  const span = Math.min(MINT_MAX_DAYS, Math.max(1, Number.parseInt(body.days, 10) || 30));
+  const now = Math.floor(Date.now() / 1000);
+
+  const imported = [];
+  const skipped = [];
+  for (const value of raw) {
+    const key = String(value || "").toUpperCase().trim();
+    if (!KEY_SHAPE.test(key)) {
+      skipped.push({ key, reason: "formato" });
+      continue;
+    }
+    const existing = await env.LICENSES.get(`k:${key}`, "json");
+    if (existing) {
+      skipped.push({ key, reason: "existe" });
+      continue;
+    }
+    const entry = {
+      plan: planName,
+      device: null,
+      udid: null,
+      issued: now,
+      expires: now + span * 86400,
+      revoked: false,
+      source: "import",
+      owner: String(body.owner || "").slice(0, 64),
+    };
+    await env.LICENSES.put(`k:${key}`, JSON.stringify(entry));
+    imported.push({ key, expires: entry.expires });
+  }
+  return envelope(200, { imported, skipped, days: span, plan: planName });
+}
+
 // ---------------------------------------------------------------------------
 // Telegram bot
 
@@ -1159,6 +1335,9 @@ export default {
     }
     if (path === "/api/v2/admin/revoke" && request.method === "POST") {
       return handleAdminRevoke(request, env);
+    }
+    if (path === "/api/v2/admin/import" && request.method === "POST") {
+      return handleAdminImport(request, env);
     }
     if (path === "/api/v2/telegram" && request.method === "POST") {
       return handleTelegram(request, env);

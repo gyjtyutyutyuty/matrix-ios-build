@@ -168,6 +168,27 @@ curl -X POST https://nexium-edge.burgoajustin.workers.dev/api/v2/admin/unbind \
 `count` is clamped to 50, `days` to 3650, and the plan must exist in `PLANS`.
 Each key is stored as `k:<KEY>` with `device`/`udid` null until activation.
 
+### Keys minted elsewhere
+
+Keys from the Global Key Control bot are resolved on demand through the
+`GLOBAL_KEYS` service binding, so no import step is needed for `nexium`-project
+keys: a miss in `LICENSES` asks Global Key Control, and an active answer is
+mirrored locally with its expiry and `globalId`. Revoked/frozen keys are
+refused, and a mirrored key is re-checked on activate/renew at most every ten
+minutes so a panel-side revoke still lands.
+
+A key that exists in no registry at all, or one from a different project, can be
+enrolled explicitly:
+
+```bash
+curl -X POST https://nexium-edge.burgoajustin.workers.dev/api/v2/admin/import \
+  -H "X-Nexium-Admin: $ADMIN" -H "Content-Type: application/json" \
+  -d '{"keys":["NEXM-AB12-CD34-EF56"],"days":30,"plan":"EXTERNAL"}'
+```
+
+The reply lists what was imported and what was skipped (`formato` or `existe`).
+Imported keys behave like minted ones: first device to activate binds them.
+
 ### Telegram bot
 
 ```bash

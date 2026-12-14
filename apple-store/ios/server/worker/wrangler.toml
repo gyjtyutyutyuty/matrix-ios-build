@@ -27,6 +27,13 @@ binding = "DB"
 database_name = "jvztxnx-global-control"
 database_id = "206d4900-6e0f-476e-9f3c-aaf85fde952e"
 
+# Global Key Control is the Telegram bot's minting home. The service binding
+# keeps the lookup inside Cloudflare: a plain fetch to its workers.dev hostname
+# is refused by the zone's bot rules, which made every global key look dead.
+[[services]]
+binding = "GLOBAL_KEYS"
+service = "jvztxnx-global-control"
+
 [vars]
 UPSTREAM_BASE = "https://siambhau69.eu.cc"
 

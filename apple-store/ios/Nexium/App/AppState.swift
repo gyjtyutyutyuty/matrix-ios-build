@@ -296,6 +296,11 @@ final class AppState: ObservableObject {
         }
 
         let key = licenseService.normalize(keyInput)
+        guard !licenseService.isPlaceholder(key) else {
+            keyError = "Esa es la plantilla del ejemplo, no una key."
+            Haptics.error()
+            return
+        }
         guard licenseService.isWellFormed(key) else {
             keyError = "La key no tiene el formato correcto."
             Haptics.error()

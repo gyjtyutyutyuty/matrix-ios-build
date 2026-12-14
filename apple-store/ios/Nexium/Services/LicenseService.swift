@@ -181,16 +181,24 @@ final class LicenseService {
     /// Pulls the key out of whatever the bot reply or clipboard actually
     /// contains. A message like "Key: nexm-ab12-cd34-ef56" used to normalize to
     /// a 25-character blob and fail the shape check, which read as "your key is
-    /// wrong" even though it was fine.
+    /// wrong" even though it was fine. Help text pasted alongside the key also
+    /// matches the shape (`NEXM-XXXX-XXXX-XXXX`), so placeholders never win.
     func normalize(_ raw: String) -> String {
         let upper = raw.uppercased()
         // Match inside the raw text: filtering first would glue the key to the
         // words after it and turn a valid key into a longer, invalid token.
-        if let range = upper.range(
-            of: "NEXM-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}(?![A-Z0-9])",
-            options: .regularExpression
-        ) {
-            return String(upper[range])
+        let pattern = "NEXM-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}(?![A-Z0-9])"
+        var candidates: [String] = []
+        var search = upper.startIndex..<upper.endIndex
+        while let found = upper.range(of: pattern, options: .regularExpression, range: search) {
+            candidates.append(String(upper[found]))
+            search = found.upperBound..<upper.endIndex
+        }
+        if let real = candidates.first(where: { !isPlaceholder($0) }) {
+            return real
+        }
+        if let first = candidates.first {
+            return first
         }
 
         let cleaned = upper.filter { $0.isLetter || $0.isNumber || $0 == "-" }
@@ -198,11 +206,22 @@ final class LicenseService {
         return cleaned
     }
 
+    /// `NEXM-XXXX-XXXX-XXXX` and `NEXM-0000-0000-0000` are documentation, not
+    /// credentials. Every group made of one repeated character is a template;
+    /// a real key would need all three groups to collapse, which is not a thing
+    /// the minters do.
+    func isPlaceholder(_ key: String) -> Bool {
+        let groups = key.split(separator: "-").dropFirst()
+        guard !groups.isEmpty else { return false }
+        return groups.allSatisfy { Set($0).count == 1 }
+    }
+
     /// The worker and the Telegram bot mint `NEXM-XXXX-XXXX-XXXX`. Tolerating
     /// 4 to 6 characters per group keeps every key those tools ever produced
     /// usable while still refusing free text. Whether a well-formed key is
     /// actually registered is the server's call, not the field's.
     func isWellFormed(_ key: String) -> Bool {
+        if isPlaceholder(key) { return false }
         let pattern = "^NEXM(-[A-Z0-9]{4,6}){3}$"
         return key.range(of: pattern, options: .regularExpression) != nil
     }
