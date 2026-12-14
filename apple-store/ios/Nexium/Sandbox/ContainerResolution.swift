@@ -113,22 +113,74 @@ enum SystemContainer {
     }
 }
 
+/// MobileInstallation already knows the data container each installed app was
+/// given. The lookup is metadata, not file access, so it answers before any
+/// sandbox grant and survives the cases where `container_query` and
+/// `LSApplicationProxy` return nothing.
+enum InstalledApps {
+    static var available: Bool {
+        MI_Available()
+    }
+
+    static func containerPath(for bundleID: String) -> String? {
+        guard let raw = MI_ContainerPathForBundleID(bundleID) else { return nil }
+        let path = raw as String
+        guard !path.isEmpty else { return nil }
+        if path == "/var" || path.hasPrefix("/var/") {
+            return "/private" + path
+        }
+        return path
+    }
+}
+
 /// The container manager answers per identifier, so no parent directory has
 /// to be listed. `MCMActivateContainerPath` both returns the path and keeps
 /// the sandbox extension alive for the process; TryStore uses the same call
 /// when the enumeration route is refused on iOS 27.
 enum MCMContainer {
+    private(set) static var lastError = ""
+
     static var available: Bool {
         MCMBridgeAvailable()
     }
 
     static func path(for bundleID: String) -> String? {
         guard available, !bundleID.isEmpty else { return nil }
+        if let activated = activatedPath(for: bundleID) {
+            lastError = ""
+            return activated
+        }
+        // Activation can fail while the path lookup still answers. The path
+        // alone is enough to try a worse_query grant against it.
+        if let path = pathOnly(for: bundleID) {
+            return path
+        }
+        if lastError.isEmpty { lastError = "sin ruta" }
+        return nil
+    }
+
+    private static func activatedPath(for bundleID: String) -> String? {
         var error: NSString?
         guard let raw = MCMActivateContainerPath(2, bundleID, false, &error) else {
+            lastError = error.map(String.init) ?? "activación rechazada"
             return nil
         }
-        let path = raw as String
+        return canonical(raw as String)
+    }
+
+    private static func pathOnly(for bundleID: String) -> String? {
+        var error: NSString?
+        guard let raw = MCMContainerPathForIdentifier(2, bundleID, false, &error) else {
+            if lastError.isEmpty {
+                lastError = error.map(String.init) ?? "ruta no disponible"
+            }
+            return nil
+        }
+        return canonical(raw as String)
+    }
+
+    private static func canonical(_ path: String) -> String? {
+        guard !path.isEmpty else { return nil }
         if path == "/var" || path.hasPrefix("/var/") {
             return "/private" + path
         }
@@ -148,6 +200,11 @@ enum AppContainerLocator {
         for bundle in bundles {
             if let path = map[bundle], SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "worse_query")
+            }
+        }
+        for bundle in bundles {
+            if let path = InstalledApps.containerPath(for: bundle), SandboxFS.exists(path) {
+                return AppContainerMatch(path: path, identifier: bundle, evidence: "mobileinstallation")
             }
         }
         for bundle in bundles {

@@ -87,6 +87,10 @@ enum PatchInstaller {
         for path in reverse where usableContainer(path) {
             return path
         }
+        if let path = InstalledApps.containerPath(for: bundleID), usableContainer(path) {
+            Diagnostics.log(.sandbox, "MobileInstallation resolvió \(bundleID) → \(path)")
+            return path
+        }
         if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
             Diagnostics.log(.sandbox, "LaunchServices resolvió \(bundleID) → \(path)")
             return path
@@ -147,14 +151,22 @@ enum PatchInstaller {
             let mapped = SandboxAccess.identifierPaths().count
             let listing = SandboxFS.list(applicationRoot)
             let readable = listing.filter(\.isDirectory).count
+            let indexedPath = InstalledApps.containerPath(for: bundleID)
             let launched = SystemContainer.path(for: bundleID) != nil
-            let managed = MCMContainer.path(for: bundleID) != nil
-            let grant = SandboxAccess.grant(applicationRoot)
-            if grant >= 0 { SandboxAccess.release(grant) }
+            let managedPath = MCMContainer.path(for: bundleID)
+            let managed = managedPath != nil
+            let managerError = MCMContainer.lastError
+            let rootGrant = SandboxAccess.grant(applicationRoot)
+            if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
+            var indexedGrant: Int64 = -1
+            if let indexedPath {
+                indexedGrant = SandboxAccess.grant(indexedPath)
+                if indexedGrant >= 0 { SandboxAccess.release(indexedGrant) }
+            }
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") · Data/Application \(readable)/\(listing.count) carpetas · token \(grant)."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
