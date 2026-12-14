@@ -22,12 +22,12 @@ enum PatchRunner {
             Diagnostics.log(.patch, "\(patch.name) bloqueado: \(reason)")
             return Outcome(state: .failed(reason), message: reason, success: false, share: nil)
         }
-        let licenseKey = token.key
+        let verifiedKey = token.key
 
         let environment = RuntimeEnvironment.probe()
 
         do {
-            let url = try await PatchService.shared.package(for: patch, licenseKey: licenseKey)
+            let url = try await PatchService.shared.package(for: patch, licenseKey: verifiedKey)
             let delivered = await PatchActivationStore.activate(patch, packageURL: url, environment: environment)
             let state = PatchActivationStore.state(for: delivered)
 
