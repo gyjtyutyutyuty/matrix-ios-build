@@ -44,6 +44,11 @@ NSDictionary<NSString *, NSString *> *worse_query_path_identifiers(void);
 /// The reverse of the above: identifier (bundle id) → canonical container path.
 NSDictionary<NSString *, NSString *> *worse_query_identifier_paths(void);
 
+/// One-line diagnostic of the last map build: symbols, per-class hits
+/// and the container_error posix code. Empty map plus a denied query needs
+/// this line to tell a missing symbol from a refused entitlement.
+NSString *worse_query_map_report(void);
+
 NS_ASSUME_NONNULL_END
 
 #endif /* worse_query_h */

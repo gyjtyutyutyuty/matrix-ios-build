@@ -82,7 +82,7 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "mapa \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
             if usable { return path }
         } else {
-            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas")
+            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas · \(WorseQueryEscape.mapReport())")
         }
 
         let reverse = SandboxAccess.pathIdentifiers()
@@ -218,7 +218,7 @@ enum PatchInstaller {
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · lsd \(store) · barrido \(swept) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · MI \(indexedPath != nil ? "sí" : "no") token \(indexedGrant) · lsd \(store) · barrido \(swept)/\(ContainerSweep.lastCeiling) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") \(managerError) · Data/Application \(readable)/\(listing.count) · token \(rootGrant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")

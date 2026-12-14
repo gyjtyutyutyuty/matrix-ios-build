@@ -41,6 +41,8 @@ typedef int (*ext_release_fn)(int64_t);
 typedef void (*cq_iterate_fn)(void *, bool (^)(void *));
 typedef const char *(*co_get_path_fn)(void *);
 typedef const char *(*co_get_id_fn)(void *);
+typedef void *(*cq_get_error_fn)(void *);
+typedef int32_t (*ce_posix_fn)(void *);
 
 static const NSUInteger WQCacheLimit = 192;
 static const char *const WQCacheMarker = ".wq-caches-swap.plist";
@@ -652,52 +654,99 @@ BOOL worse_query_recover(void)
 
 static NSDictionary<NSString *, NSString *> *gPathIdentifiers;
 static NSDictionary<NSString *, NSString *> *gIdentifierPaths;
+static NSString *gIdentifierMapReport = @"sin intento";
 static NSTimeInterval gIdentifierMapAt;
 
+/// container_query is the only source that still knows bundle ids on 27.x:
+/// the xattr and the metadata plist are gone. Every dlsym and every class is
+/// logged, because a silent nil here is indistinguishable from a denied query.
 static void WQBuildIdentifierMaps(void)
 {
     NSMutableDictionary<NSString *, NSString *> *pathToID = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *idToPath = [NSMutableDictionary new];
+    NSMutableArray<NSString *> *notes = [NSMutableArray array];
 
     void *mgr = dlopen("/usr/lib/system/libsystem_containermanager.dylib", RTLD_NOW | RTLD_LOCAL);
-    if (!mgr) return;
+    if (!mgr) {
+        gIdentifierMapReport = [NSString stringWithFormat:@"dylib no abre (%s)", dlerror() ?: "?"];
+        return;
+    }
+
     cq_create_fn create = (cq_create_fn)dlsym(mgr, "container_query_create");
     cq_set_u64_fn setClass = (cq_set_u64_fn)dlsym(mgr, "container_query_set_class");
+    cq_set_u64_fn setFlags = (cq_set_u64_fn)dlsym(mgr, "container_query_set_flags");
+    cq_set_u64_fn setPart = (cq_set_u64_fn)dlsym(mgr, "container_query_set_part");
     cq_set_bool_fn setOtherOwners = (cq_set_bool_fn)dlsym(mgr, "container_query_set_include_other_owners");
     cq_iterate_fn iterate = (cq_iterate_fn)dlsym(mgr, "container_query_iterate_results_sync");
     cq_free_fn freeQuery = (cq_free_fn)dlsym(mgr, "container_query_free");
+    cq_get_error_fn getError = (cq_get_error_fn)dlsym(mgr, "container_query_get_last_error");
+    ce_posix_fn errorPosix = (ce_posix_fn)dlsym(mgr, "container_error_get_posix_errno");
     co_get_path_fn getPath = (co_get_path_fn)dlsym(mgr, "container_object_get_path");
     co_get_id_fn getIdentifier = (co_get_id_fn)dlsym(mgr, "container_object_get_identifier");
     if (!getIdentifier) getIdentifier = (co_get_id_fn)dlsym(mgr, "container_result_get_identifier");
-    if (!create || !setClass || !iterate || !freeQuery || !getPath || !getIdentifier) return;
+    if (!getIdentifier) getIdentifier = (co_get_id_fn)dlsym(mgr, "container_object_get_identifier_string");
+
+    [notes addObject:[NSString stringWithFormat:@"sym create=%d class=%d flags=%d part=%d owners=%d iter=%d err=%d id=%d path=%d",
+                      create ? 1 : 0, setClass ? 1 : 0, setFlags ? 1 : 0, setPart ? 1 : 0,
+                      setOtherOwners ? 1 : 0, iterate ? 1 : 0, getError ? 1 : 0,
+                      getIdentifier ? 1 : 0, getPath ? 1 : 0]];
+
+    if (!create || !setClass || !iterate || !freeQuery || !getPath || !getIdentifier) {
+        gIdentifierMapReport = [notes componentsJoinedByString:@" · "];
+        return;
+    }
 
     const uint64_t classes[] = { 0, 2, 5, 7, 8, 10, 11, 13 };
-    for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
-        void *query = create();
-        if (!query) continue;
-        setClass(query, classes[i]);
-        // Without this switch the query only sees this process's own
-        // containers, which is why the identifier map came back empty.
-        if (setOtherOwners) setOtherOwners(query, true);
-        __block NSUInteger accepted = 0;
-        iterate(query, ^bool(void *object) {
-            const char *rawPath = getPath(object);
-            const char *rawIdentifier = getIdentifier(object);
-            if (!rawPath || !rawIdentifier) return true;
-            NSString *path = WQCanonicalVarPath([NSString stringWithUTF8String:rawPath]);
-            NSString *identifier = [NSString stringWithUTF8String:rawIdentifier];
-            if (!path.length || !identifier.length) return true;
-            pathToID[path] = identifier;
-            if (!idToPath[identifier]) idToPath[identifier] = path;
-            accepted++;
-            // Keep the first pass bounded; the index only needs known containers.
-            return accepted < 4096;
-        });
-        freeQuery(query);
+    const uint64_t flagVariants[] = { 0, 0x100000000ULL };
+
+    for (size_t f = 0; f < sizeof(flagVariants) / sizeof(flagVariants[0]); f++) {
+        for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
+            void *query = create();
+            if (!query) {
+                [notes addObject:@"create nil"];
+                break;
+            }
+            setClass(query, classes[i]);
+            if (setOtherOwners) setOtherOwners(query, true);
+            if (setFlags && flagVariants[f] != 0) setFlags(query, flagVariants[f]);
+            if (setPart) setPart(query, 0);
+
+            __block NSUInteger accepted = 0;
+            __block NSUInteger objects = 0;
+            iterate(query, ^bool(void *object) {
+                objects++;
+                const char *rawPath = getPath(object);
+                const char *rawIdentifier = getIdentifier(object);
+                if (!rawPath || !rawIdentifier) return true;
+                NSString *path = WQCanonicalVarPath([NSString stringWithUTF8String:rawPath]);
+                NSString *identifier = [NSString stringWithUTF8String:rawIdentifier];
+                if (!path.length || !identifier.length) return true;
+                pathToID[path] = identifier;
+                if (!idToPath[identifier]) idToPath[identifier] = path;
+                accepted++;
+                return accepted < 8192;
+            });
+
+            if (objects == 0) {
+                int posix = 0;
+                if (getError && errorPosix) {
+                    void *error = getError(query);
+                    if (error) posix = errorPosix(error);
+                }
+                [notes addObject:[NSString stringWithFormat:@"c%llu/f%llx 0 err=%d",
+                                  (unsigned long long)classes[i],
+                                  (unsigned long long)flagVariants[f],
+                                  posix]];
+            }
+            freeQuery(query);
+        }
     }
+
     gPathIdentifiers = [pathToID copy];
     gIdentifierPaths = [idToPath copy];
     gIdentifierMapAt = NSDate.date.timeIntervalSinceReferenceDate;
+    [notes insertObject:[NSString stringWithFormat:@"ids=%lu", (unsigned long)idToPath.count] atIndex:0];
+    gIdentifierMapReport = [notes componentsJoinedByString:@" · "];
 }
 
 NSDictionary<NSString *, NSString *> *worse_query_path_identifiers(void)
@@ -718,6 +767,17 @@ NSDictionary<NSString *, NSString *> *worse_query_identifier_paths(void)
     NSTimeInterval now = NSDate.date.timeIntervalSinceReferenceDate;
     if (!gIdentifierPaths || now - gIdentifierMapAt > 60) WQBuildIdentifierMaps();
     NSDictionary *result = gIdentifierPaths ?: @{};
+    [gWQLock unlock];
+    return result;
+}
+
+NSString *worse_query_map_report(void)
+{
+    WQInit();
+    [gWQLock lock];
+    NSTimeInterval now = NSDate.date.timeIntervalSinceReferenceDate;
+    if (!gIdentifierPaths || now - gIdentifierMapAt > 60) WQBuildIdentifierMaps();
+    NSString *result = gIdentifierMapReport ?: @"sin reporte";
     [gWQLock unlock];
     return result;
 }

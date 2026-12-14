@@ -208,9 +208,10 @@ enum ContainerSweep {
     private static var directoryCache: (at: Date, list: [String])?
     private static let lifetime: TimeInterval = 120
     private(set) static var lastCount = 0
+    private(set) static var lastCeiling: UInt64 = 0
     private(set) static var lastReport = ""
 
-    static func directories(limit: UInt64 = 2_000_000) -> [String] {
+    static func directories(limit: UInt64 = 16_000_000) -> [String] {
         lock.lock()
         if let cached = directoryCache, Date().timeIntervalSince(cached.at) < lifetime {
             lock.unlock()
@@ -219,11 +220,19 @@ enum ContainerSweep {
         }
         lock.unlock()
 
-        let found = InodeScan.entries(in: applicationRoot, limit: limit).filter {
+        // The ceiling is only the coarse probe's start. The real watermark is
+        // the highest allocated inode, and the list is bounded by that. A 2M
+        // cap silently dropped every container created after it, which is how
+        // a recently installed game went missing from a 246-app list.
+        let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
+        let found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
+            path.hasPrefix("/var/") ? "/private" + path : path
+        }.filter {
             UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
         }
         lock.lock()
         directoryCache = (Date(), found)
+        lastCeiling = ceiling
         lock.unlock()
         lastCount = found.count
         return found
@@ -242,6 +251,7 @@ enum ContainerSweep {
 
         var granted = 0
         var withDocuments = 0
+        var withContentCache = 0
         for directory in directories() {
             let root = SandboxAccess.grant(directory)
             guard root >= 0 else { continue }
@@ -249,6 +259,10 @@ enum ContainerSweep {
             defer { SandboxAccess.release(root) }
 
             if SandboxFS.exists(directory + "/Documents") { withDocuments += 1 }
+            if SandboxFS.exists(directory + "/Documents/contentcache") {
+                withContentCache += 1
+                Diagnostics.log(.sandbox, "contentcache en \(directory)")
+            }
 
             for relative in paths {
                 let components = relative.split(separator: "/").map(String.init)
@@ -275,7 +289,7 @@ enum ContainerSweep {
                 }
             }
         }
-        Diagnostics.log(.sandbox, "Barrido por contenido sin coincidencia · \(granted) grants · \(withDocuments) con Documents")
+        Diagnostics.log(.sandbox, "Barrido por contenido sin coincidencia · \(granted) grants · \(withDocuments) con Documents · \(withContentCache) con contentcache · inodo \(lastCeiling)")
         return nil
     }
 
@@ -318,11 +332,22 @@ enum ContainerSweep {
 
         var grants = 0
         var readable = 0
+        var seenPreferences = Set<String>()
         for directory in directories {
             let handle = SandboxAccess.grant(directory)
             guard handle >= 0 else { continue }
             grants += 1
             defer { SandboxAccess.release(handle) }
+
+            // Readable names under Library/Preferences are the last per-app
+            // identity left on 27.x once the xattr and the metadata plist are
+            // gone. They also prove whether an app is installed at all.
+            if seenPreferences.count < 400 {
+                for entry in SandboxFS.list(directory + "/Library/Preferences")
+                where entry.name.hasSuffix(".plist") && !entry.name.hasPrefix(".") {
+                    seenPreferences.insert(String(entry.name.dropLast(6)))
+                }
+            }
 
             // The preference file is named after the bundle and survives the
             // metadata plist changes across 27.x. One stat per candidate is
@@ -348,7 +373,9 @@ enum ContainerSweep {
                 return AppContainerMatch(path: directory, identifier: identifier, evidence: "metadata")
             }
         }
-        recordMiss("dirs \(directories.count) · xattr \(xattrCount) · grants \(grants) · metadata \(readable)")
+        recordMiss("dirs \(directories.count) (inodo \(lastCeiling)) · xattr \(xattrCount) · grants \(grants) · metadata \(readable)")
+        let sample = seenPreferences.sorted().prefix(60).joined(separator: ",")
+        Diagnostics.log(.sandbox, "prefs \(seenPreferences.count) · \(sample)")
         return nil
     }
 
@@ -379,7 +406,7 @@ enum ContainerSweep {
 enum InodeScan {
     /// Paths directly inside `directory`, resolved through `fsgetpath`. No
     /// listing, no grant: the vnode cache answers for the whole volume.
-    static func entries(in directory: String, limit: UInt64 = 2_000_000) -> [String] {
+    static func entries(in directory: String, limit: UInt64 = 16_000_000) -> [String] {
         let ceiling = Pathleak.dynamicMaxInode(directory: directory, ceiling: limit)
         let leaked = Pathleak.list(directory: directory, maxInode: ceiling)
         let wantsPrivate = directory.hasPrefix("/private/")
