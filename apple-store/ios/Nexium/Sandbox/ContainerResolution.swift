@@ -224,10 +224,26 @@ enum ContainerSweep {
         // the highest allocated inode, and the list is bounded by that. A 2M
         // cap silently dropped every container created after it, which is how
         // a recently installed game went missing from a 246-app list.
-        let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
-        let found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
-            path.hasPrefix("/var/") ? "/private" + path : path
-        }.filter { path -> Bool in
+        // Same order as ThreeOneOSSix: a plain directory listing when the
+        // grant allows it, fsgetpath inode walk only as the fallback.
+        let rootGrant = SandboxAccess.grant(applicationRoot)
+        var found: [String] = []
+        if rootGrant >= 0 {
+            if let names = try? FileManager.default.contentsOfDirectory(atPath: applicationRoot), !names.isEmpty {
+                found = names.map { (applicationRoot as NSString).appendingPathComponent($0) }
+            }
+            SandboxAccess.release(rootGrant)
+        }
+        if found.isEmpty {
+            let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
+            found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
+                path.hasPrefix("/var/") ? "/private" + path : path
+            }
+            lastCeiling = ceiling
+        } else {
+            lastCeiling = 0
+        }
+        found = found.filter { path -> Bool in
             let leaf = (path as NSString).lastPathComponent
             return !leaf.isEmpty && !leaf.hasPrefix(".") && !leaf.contains(".")
         }
@@ -291,49 +307,6 @@ enum ContainerSweep {
             }
         }
         Diagnostics.log(.sandbox, "Barrido por contenido sin coincidencia · \(granted) grants · \(withDocuments) con Documents · \(withContentCache) con contentcache · inodo \(lastCeiling)")
-        return nil
-    }
-
-    /// Finds the game container by the name of the files a package replaces,
-    /// regardless of the directories above them. The package path may not
-    /// match the live layout on 27.x; the asset file name does.
-    static func locateByFilename(_ names: [String], capPerContainer: Int = 8000) -> AppContainerMatch? {
-        let wanted = Set(names.map { ($0 as NSString).lastPathComponent })
-        guard !wanted.isEmpty else { return nil }
-
-        var granted = 0
-        var scanned = 0
-        for directory in directories() {
-            let root = SandboxAccess.grant(directory)
-            guard root >= 0 else { continue }
-            granted += 1
-            defer { SandboxAccess.release(root) }
-
-            var queue: [(path: String, depth: Int)] = [
-                (directory + "/Documents", 0),
-                (directory + "/Library", 0),
-            ]
-            var visited = 0
-            while let current = queue.first {
-                queue.removeFirst()
-                guard visited < capPerContainer else { break }
-                let entries = SandboxFS.list(current.path)
-                if entries.isEmpty { continue }
-                scanned += 1
-                for entry in entries {
-                    visited += 1
-                    if wanted.contains(entry.name) {
-                        Diagnostics.log(.sandbox, "Barrido por nombre: \(granted) grants → \(entry.path)")
-                        return AppContainerMatch(path: directory, identifier: "", evidence: "nombre")
-                    }
-                    if entry.isDirectory, current.depth < 6, !entry.name.hasPrefix(".") {
-                        queue.append((entry.path, current.depth + 1))
-                    }
-                    if visited >= capPerContainer { break }
-                }
-            }
-        }
-        Diagnostics.log(.sandbox, "Barrido por nombre sin coincidencia · \(granted) grants · \(scanned) carpetas")
         return nil
     }
 

@@ -75,68 +75,48 @@ enum PatchInstaller {
 
     /// Bundle identifier → data container, through worse_query's map first and
     /// the metadata plist second. Returns nil when the app is not installed.
+    /// Bundle identifier -> data container, in the same order as
+    /// ThreeOneOSSix's `ContainerStore.resolveAppContainerPath`: LaunchServices
+    /// store, then the container manager, then worse_query's index, then the
+    /// metadata plist. No other source is consulted.
     static func container(for bundleID: String) -> String? {
-        if let override = UserDefaults.standard.string(forKey: "nexium.container.override"),
-           !override.isEmpty {
-            Diagnostics.log(.sandbox, "contenedor manual \(override)")
-            if usableContainer(override) { return override }
+        if let own = Bundle.main.bundleIdentifier, own == bundleID {
+            let home = NSHomeDirectory()
+            if usableContainer(home) {
+                Diagnostics.log(.sandbox, "propio contenedor \(bundleID)")
+                return home
+            }
         }
+
+        if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
+            let usable = usableContainer(path)
+            Diagnostics.log(.sandbox, "Store de lsd \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
+            if usable { return path }
+        }
+
+        if let path = MCMContainer.path(for: bundleID) {
+            let usable = usableContainer(path)
+            Diagnostics.log(.sandbox, "ContainerManager \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
+            if usable { return path }
+        } else {
+            Diagnostics.log(.sandbox, "ContainerManager sin ruta para \(bundleID) · \(MCMContainer.lastError)")
+        }
+
         let mapped = SandboxAccess.identifierPaths()
         if let path = mapped[bundleID] {
             let usable = usableContainer(path)
             Diagnostics.log(.sandbox, "mapa \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
             if usable { return path }
         } else {
-            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas · \(WorseQueryEscape.mapReport())")
+            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas")
         }
 
-        let reverse = SandboxAccess.pathIdentifiers()
-            .filter { $0.value == bundleID }
-            .map(\.key)
-            .sorted()
-        for path in reverse where usableContainer(path) {
+        if let path = SandboxAccess.pathIdentifiers().first(where: { $0.value == bundleID })?.key,
+           usableContainer(path) {
             Diagnostics.log(.sandbox, "mapa inverso resolvió \(bundleID) → \(path)")
             return path
         }
 
-        if let path = InstalledApps.containerPath(for: bundleID) {
-            let exists = SandboxFS.exists(path)
-            let token = SandboxAccess.grant(path)
-            if token >= 0 { SandboxAccess.release(token) }
-            Diagnostics.log(.sandbox, "MobileInstallation \(bundleID) → \(path) · existe \(exists ? "sí" : "no") · token \(token)")
-            if usableContainer(path) { return path }
-        } else {
-            Diagnostics.log(.sandbox, "MobileInstallation sin ruta para \(bundleID) · \(InstalledApps.available ? "activo" : "no disponible")")
-        }
-
-        if let path = MobileInstallationMap.container(for: bundleID) {
-            Diagnostics.log(.sandbox, "Mapa de instalación \(bundleID) → \(path)")
-            if usableContainer(path) { return path }
-        }
-
-        if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
-            Diagnostics.log(.sandbox, "Store de lsd \(bundleID) → \(path)")
-            if usableContainer(path) { return path }
-        }
-
-        if let path = SystemContainer.path(for: bundleID) {
-            Diagnostics.log(.sandbox, "LSApplicationProxy \(bundleID) → \(path)")
-            if usableContainer(path) { return path }
-        } else {
-            Diagnostics.log(.sandbox, "LSApplicationProxy sin ruta para \(bundleID)")
-        }
-
-        if let path = MCMContainer.path(for: bundleID) {
-            Diagnostics.log(.sandbox, "ContainerManager \(bundleID) → \(path)")
-            if usableContainer(path) { return path }
-        } else {
-            Diagnostics.log(.sandbox, "ContainerManager sin ruta para \(bundleID) · \(MCMContainer.lastError)")
-        }
-
-        if let swept = ContainerSweep.locate(bundles: [bundleID]), usableContainer(swept.path) {
-            Diagnostics.log(.sandbox, "Barrido \(swept.evidence) resolvió \(bundleID) → \(swept.path)")
-            return swept.path
-        }
         return scanContainers(for: bundleID)
     }
 
@@ -283,23 +263,6 @@ enum PatchInstaller {
         // Every identifier source can decline on 27 while the escape itself
         // still grants containers. The rules name exact game files, so a
         // container that already holds one of them is the right one.
-        if resolved.isEmpty {
-            let needles = project.rules.map(\.relativePath)
-            if let match = ContainerSweep.locateByContent(relativePaths: needles) {
-                let bundle = preferredBundles.first
-                    ?? project.allBundleIdentifiers.first
-                    ?? "Free Fire"
-                resolved.append((match.path, bundle))
-            } else if let match = ContainerSweep.locateByFilename(
-                project.rules.map(\.replacementFilename)
-            ) {
-                let bundle = preferredBundles.first
-                    ?? project.allBundleIdentifiers.first
-                    ?? "Free Fire"
-                resolved.append((match.path, bundle))
-            }
-        }
-
         guard let primary = resolved.first else {
             return .failure(.noContainer(preferredBundles.first ?? project.allBundleIdentifiers.first ?? "Free Fire"))
         }

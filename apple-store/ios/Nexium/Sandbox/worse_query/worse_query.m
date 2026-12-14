@@ -31,7 +31,6 @@ typedef CFTypeRef (*SecTaskCopyEntitlementFn)(SecTaskRef, CFStringRef, CFErrorRe
 
 typedef void *(*cq_create_fn)(void);
 typedef void (*cq_set_u64_fn)(void *, uint64_t);
-typedef void (*cq_set_bool_fn)(void *, bool);
 typedef void (*cq_set_ids_fn)(void *, xpc_object_t);
 typedef void *(*cq_result_fn)(void *);
 typedef void (*cq_free_fn)(void *);
@@ -41,8 +40,6 @@ typedef int (*ext_release_fn)(int64_t);
 typedef void (*cq_iterate_fn)(void *, bool (^)(void *));
 typedef const char *(*co_get_path_fn)(void *);
 typedef const char *(*co_get_id_fn)(void *);
-typedef void *(*cq_get_error_fn)(void *);
-typedef int32_t (*ce_posix_fn)(void *);
 
 static const NSUInteger WQCacheLimit = 192;
 static const char *const WQCacheMarker = ".wq-caches-swap.plist";
@@ -181,6 +178,133 @@ static BOOL WQCacheInvalidMarkerCanBeDiscarded(int library)
     return fsync(library) == 0;
 }
 
+/// Human-readable swap state for the log: which of the three entries exist,
+/// and whether `Caches` is a link (and to where). Mirrors WQ Files'
+/// wq_cache_state; without it a failing grant gives no clue which entry is
+/// stuck.
+static NSString *WQCacheStateString(int library)
+{
+    struct stat st;
+    BOOL marker = fstatat(library, WQCacheMarker, &st, AT_SYMLINK_NOFOLLOW) == 0;
+    BOOL saved = fstatat(library, WQCacheSaved, &st, AT_SYMLINK_NOFOLLOW) == 0;
+    NSString *caches = @"missing";
+    if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) == 0) {
+        if (S_ISLNK(st.st_mode)) {
+            char link[4096];
+            ssize_t n = readlinkat(library, "Caches", link, sizeof(link) - 1);
+            if (n > 0) {
+                link[n] = 0;
+                caches = [NSString stringWithFormat:@"link -> %s", link];
+            } else {
+                caches = @"link";
+            }
+        } else if (S_ISDIR(st.st_mode)) {
+            caches = @"directory";
+        } else {
+            caches = @"non-directory";
+        }
+    }
+    return [NSString stringWithFormat:@"marker=%@ preserved=%@ Caches=%@",
+            marker ? @"yes" : @"no", saved ? @"yes" : @"no", caches];
+}
+
+/// Puts `Library/Caches` back to a plain folder whatever state it is in.
+///
+/// Ported from WQ Files (`WQAccessSafety.h`, WQCacheSwapReset). This is the
+/// repair path our 3.2.7 port was missing: when another worse_query app
+/// sharing the App Group, an interrupted swap, or an older build leaves a
+/// link/inode the recovery refuses, `WQCacheSwapBegin` used to fail forever
+/// and every grant returned -4 (`tried=[]`). Nothing here is deleted —
+/// anything in the way is renamed to `.wq-caches-reset-<uuid>`.
+static BOOL WQCacheSwapReset(int library, NSMutableArray<NSString *> *done)
+{
+    if (unlinkat(library, WQCacheMarkerTemp, 0) == 0) {
+        [done addObject:@"removed the temporary marker"];
+    }
+    NSString *(^aside)(void) = ^NSString *{
+        return [@".wq-caches-reset-" stringByAppendingString:NSUUID.UUID.UUIDString];
+    };
+    struct stat st;
+    if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) == 0) {
+        if (S_ISLNK(st.st_mode)) {
+            if (unlinkat(library, "Caches", 0) != 0) return NO;
+            [done addObject:@"removed the Caches link"];
+        } else if (!S_ISDIR(st.st_mode)) {
+            NSString *name = aside();
+            if (renameatx_np(library, "Caches", library, name.fileSystemRepresentation,
+                             RENAME_EXCL) != 0) return NO;
+            [done addObject:[@"moved a non-folder Caches to " stringByAppendingString:name]];
+        }
+    } else if (errno != ENOENT) {
+        return NO;
+    }
+    if (fstatat(library, WQCacheSaved, &st, AT_SYMLINK_NOFOLLOW) == 0) {
+        BOOL cachesFree = fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0
+            && errno == ENOENT;
+        if (cachesFree) {
+            if (renameatx_np(library, WQCacheSaved, library, "Caches",
+                             RENAME_EXCL) != 0) return NO;
+            [done addObject:@"restored the preserved Caches"];
+        } else {
+            NSString *name = aside();
+            if (renameatx_np(library, WQCacheSaved, library, name.fileSystemRepresentation,
+                             RENAME_EXCL) != 0) return NO;
+            [done addObject:[@"moved the preserved Caches to " stringByAppendingString:name]];
+        }
+    } else if (errno != ENOENT) {
+        return NO;
+    }
+    if (unlinkat(library, WQCacheMarker, 0) == 0) {
+        [done addObject:@"removed the swap marker"];
+    } else if (errno != ENOENT) {
+        return NO;
+    }
+    if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0) {
+        if (errno != ENOENT || mkdirat(library, "Caches", 0755) != 0) return NO;
+        [done addObject:@"created Caches"];
+    } else if (!S_ISDIR(st.st_mode)) {
+        errno = EINVAL;
+        return NO;
+    }
+    return fsync(library) == 0;
+}
+
+/// Repair-only lock open: a lock that isn't a regular file (link, folder,
+/// fifo…) is moved aside with a no-replace rename; its target is never
+/// followed or removed. Token requests keep refusing such an entry.
+static int WQCacheLockOpenForRepair(int library, NSMutableArray<NSString *> *done)
+{
+    int lock = WQOpenRegularAt(library, WQCacheLock, O_RDWR | O_CREAT, 0600);
+    if (lock >= 0) return lock;
+    struct stat st;
+    if (fstatat(library, WQCacheLock, &st, AT_SYMLINK_NOFOLLOW) != 0) return -1;
+    if (S_ISREG(st.st_mode)) {
+        errno = EBUSY;
+        return -1;
+    }
+    NSString *name = [@".wq-caches-lock-quarantine-"
+                      stringByAppendingString:NSUUID.UUID.UUIDString];
+    if (renameatx_np(library, WQCacheLock, library, name.fileSystemRepresentation,
+                     RENAME_EXCL) != 0) return -1;
+    struct stat moved;
+    BOOL same = fstatat(library, name.fileSystemRepresentation, &moved,
+                        AT_SYMLINK_NOFOLLOW) == 0 && WQSameObject(&moved, &st);
+    NSString *kind = S_ISLNK(st.st_mode) ? @"link"
+                   : S_ISDIR(st.st_mode) ? @"folder" : @"special file";
+    [done addObject:[NSString stringWithFormat:@"moved a non-regular lock (%@%@) to %@",
+                     kind, same ? @"" : @", replaced meanwhile", name]];
+    lock = WQOpenRegularAt(library, WQCacheLock, O_RDWR | O_CREAT | O_EXCL, 0600);
+    if (lock < 0) return -1;
+    if (fsync(library) != 0) {
+        int err = errno;
+        close(lock);
+        errno = err;
+        return -1;
+    }
+    [done addObject:@"created a new lock"];
+    return lock;
+}
+
 static BOOL WQCacheSwapRecover(int library)
 {
     int marker = WQOpenRegularAt(library, WQCacheMarker, O_RDONLY, 0);
@@ -265,13 +389,34 @@ static BOOL WQCacheSwapRecover(int library)
 
 static BOOL WQCacheSwapBegin(int library, NSString *target)
 {
-    if (!WQCacheSwapRecover(library)) return NO;
+    if (!WQCacheSwapRecover(library)) {
+        // A leftover link / mismatched inode used to make every grant fail
+        // forever (tried=[] last=-4). Repair first, then start the swap from
+        // the clean folder it leaves behind.
+        int recoverError = errno;
+        NSString *state = WQCacheStateString(library);
+        NSMutableArray<NSString *> *done = [NSMutableArray array];
+        BOOL repaired = WQCacheSwapReset(library, done);
+        NSLog(@"[worse_query] swap recovery failed errno=%d (%s) state=[%@]; reset %@%@",
+              recoverError, strerror(recoverError), state,
+              repaired ? @"ok" : @"FAILED",
+              done.count ? [@": " stringByAppendingString:[done componentsJoinedByString:@", "]] : @"");
+        if (!repaired) return NO;
+    }
     struct stat st;
     if (fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0) {
         if (errno != ENOENT || mkdirat(library, "Caches", 0755) != 0 ||
-            fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0) return NO;
+            fstatat(library, "Caches", &st, AT_SYMLINK_NOFOLLOW) != 0) {
+            NSLog(@"[worse_query] swap step Caches unavailable errno=%d (%s)",
+                  errno, strerror(errno));
+            return NO;
+        }
     }
-    if (!S_ISDIR(st.st_mode)) { errno = EINVAL; return NO; }
+    if (!S_ISDIR(st.st_mode)) {
+        NSLog(@"[worse_query] swap step Caches is not a folder");
+        errno = EINVAL;
+        return NO;
+    }
 
     NSDictionary *record = @{
         @"Format": @1,
@@ -295,11 +440,22 @@ static BOOL WQCacheSwapBegin(int library, NSString *target)
         return NO;
     }
     if (renameatx_np(library, WQCacheMarkerTemp, library, WQCacheMarker, RENAME_EXCL) != 0) {
+        int err = errno;
+        NSLog(@"[worse_query] swap step marker rename errno=%d (%s)", err, strerror(err));
         unlinkat(library, WQCacheMarkerTemp, 0);
+        errno = err;
         return NO;
     }
-    if (renameatx_np(library, "Caches", library, WQCacheSaved, RENAME_EXCL) != 0) return NO;
-    return symlinkat(target.fileSystemRepresentation, library, "Caches") == 0;
+    if (renameatx_np(library, "Caches", library, WQCacheSaved, RENAME_EXCL) != 0) {
+        NSLog(@"[worse_query] swap step preserve Caches errno=%d (%s)", errno, strerror(errno));
+        return NO;
+    }
+    if (symlinkat(target.fileSystemRepresentation, library, "Caches") != 0) {
+        NSLog(@"[worse_query] swap step symlink -> %@ errno=%d (%s)",
+              target, errno, strerror(errno));
+        return NO;
+    }
+    return YES;
 }
 
 static BOOL WQRecoverCacheSwapAtPath(NSString *libraryPath)
@@ -412,26 +568,57 @@ static WQQueryAPI *WQQuery(void)
     return &api;
 }
 
-static NSString *const WQPreferredFlagsKey = @"wq.preferredQueryFlags";
+// Flags candidate table (spec 02-00-ios27-grant-hardening, D-03.2): the two
+// known-good values stay first to keep the exposure surface of unknown
+// candidates minimal; the same-family bit-flips and a 0 fallback follow. If a
+// 27.x build changes the flag semantics, the grant loop walks every candidate
+// and heals the learned preference instead of dying after one flip.
+static const uint64_t kWQFlagCandidates[] = {
+    0x0000008000000000ULL,
+    0x0000000800000000ULL,
+    0x0000004000000000ULL,
+    0x0000001000000000ULL,
+    0x0000000000000000ULL,
+};
+static const int kWQFlagCandidateCount =
+    (int)(sizeof(kWQFlagCandidates) / sizeof(kWQFlagCandidates[0]));
 
-// -1 = not learned yet, 0 = standard flags, 1 = alternative flags.
+// Learned preference is keyed per OS major: a preference learned on 26.x must
+// not pre-empt the version default on 27 (and vice versa). -1 = not learned.
+static NSString *WQPreferredFlagsKeyForCurrentMajor(void)
+{
+    return [NSString stringWithFormat:@"wq.preferredQueryFlags.v%ld",
+            (long)NSProcessInfo.processInfo.operatingSystemVersion.majorVersion];
+}
+
 static int WQPreferredFlags(void)
 {
-    id value = [[NSUserDefaults standardUserDefaults] objectForKey:WQPreferredFlagsKey];
-    if ([value isKindOfClass:[NSNumber class]]) return [value intValue];
+    NSString *key = WQPreferredFlagsKeyForCurrentMajor();
+    id value = [[NSUserDefaults standardUserDefaults] objectForKey:key];
+    if ([value isKindOfClass:[NSNumber class]]) {
+        int index = [value intValue];
+        if (index >= 0 && index < kWQFlagCandidateCount) return index;
+    }
     return -1;
 }
 
-static void WQSavePreferredFlags(BOOL altFlags)
+static void WQSavePreferredFlags(int index)
 {
-    [[NSUserDefaults standardUserDefaults] setInteger:altFlags ? 1 : 0
-                                               forKey:WQPreferredFlagsKey];
+    if (index < 0 || index >= kWQFlagCandidateCount) return;
+    [[NSUserDefaults standardUserDefaults] setInteger:index
+                                               forKey:WQPreferredFlagsKeyForCurrentMajor()];
 }
 
-static int64_t WQQueryToken(NSString *group, BOOL altFlags)
+static void WQClearPreferredFlags(void)
+{
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:WQPreferredFlagsKeyForCurrentMajor()];
+}
+
+static int64_t WQQueryToken(NSString *group, int flagIndex)
 {
     WQQueryAPI *api = WQQuery();
     if (!api) return -2;
+    if (flagIndex < 0 || flagIndex >= kWQFlagCandidateCount) return -3;
 
     void *query = api->create();
     if (!query) return -3;
@@ -442,7 +629,7 @@ static int64_t WQQueryToken(NSString *group, BOOL altFlags)
     api->setClass(query, 7); // app data / app group containers
     api->setGroups(query, identifier);
     api->setPart(query, 3);  // Library/Caches
-    api->setFlags(query, altFlags ? 0x0000000800000000ULL : 0x0000008000000000ULL);
+    api->setFlags(query, kWQFlagCandidates[flagIndex]);
     // xpc_object_t is ARC-managed here; no explicit xpc_release.
 
     void *result = api->single(query);
@@ -468,6 +655,72 @@ static BOOL WQPathOpens(NSString *path)
     if (fd < 0) return NO;
     close(fd);
     return YES;
+}
+
+// Write-verification probe (spec 02-00-ios27-grant-hardening, D-03.3):
+// confirms the sandbox token actually allows creating content in the target,
+// so a read-only token can no longer fake a successful grant while every
+// downstream write dies with EPERM. No payload bytes are ever written.
+static BOOL WQPathWriteProbe(NSString *path)
+{
+    struct stat st;
+    if (lstat(path.fileSystemRepresentation, &st) != 0) return NO;
+    if (S_ISLNK(st.st_mode)) return NO; // unchanged lstat semantics: no symlink traversal
+
+    if (S_ISDIR(st.st_mode)) {
+        int dirfd = open(path.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (dirfd < 0) return NO;
+        // Probe file: random-suffixed name created O_CREAT|O_EXCL and
+        // unlinked immediately. A leftover probe (unlink failure) rotates the
+        // suffix on the next run; creation is attempted at most twice.
+        BOOL writable = NO;
+        for (int attempt = 0; attempt < 2 && !writable; attempt++) {
+            char name[64];
+            snprintf(name, sizeof(name), ".wq-write-probe-%d", arc4random_uniform(1000000));
+            int pfd = openat(dirfd, name, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600);
+            if (pfd >= 0) {
+                close(pfd);
+                writable = YES;
+                if (unlinkat(dirfd, name, 0) != 0) {
+                    NSLog(@"[worse_query] probe cleanup failed name=%s errno=%d", name, errno);
+                }
+            } else if (errno != EEXIST) {
+                // EACCES/EROFS/...: the token does not allow creating files here.
+                break;
+            }
+            // EEXIST: name collision (unlikely with the random suffix); rotate.
+        }
+        close(dirfd);
+        if (!writable) {
+            NSLog(@"[worse_query] read-ok write-denied path=%@ errno=%d (%s)",
+                  path, errno, strerror(errno));
+        }
+        return writable;
+    }
+
+    if (S_ISREG(st.st_mode)) {
+        // Verify write access to an existing regular file WITHOUT truncating
+        // or writing: open for write and immediately close.
+        int fd = open(path.fileSystemRepresentation, O_WRONLY | O_CLOEXEC);
+        if (fd < 0) {
+            NSLog(@"[worse_query] read-ok write-denied path=%@ errno=%d (%s)",
+                  path, errno, strerror(errno));
+            return NO;
+        }
+        close(fd);
+        return YES;
+    }
+
+    return NO;
+}
+
+// Combined verification for a freshly issued (or cached) token: readable
+// always, plus the write probe when the caller declared a write requirement.
+static BOOL WQTokenSatisfies(NSString *target, int require_write)
+{
+    if (!WQPathOpens(target)) return NO;
+    if (!require_write) return YES;
+    return WQPathWriteProbe(target);
 }
 
 static BOOL WQCacheGet(NSString *key, int64_t *handle)
@@ -511,15 +764,23 @@ static NSString *WQNormalizeTarget(const char *rawPath)
     return path;
 }
 
-int64_t worse_query_grant(const char *path)
+int64_t worse_query_grant_ex(const char *path, int require_write)
 {
     NSString *target = WQNormalizeTarget(path);
     if (!target) return -1;
 
+    // iOS 27 hardening (spec 02-00-ios27-grant-hardening, D-03.1): lstat is
+    // no longer a hard gate. On tightened 27.x builds the sandbox may refuse
+    // stat() on not-yet-granted paths, which made every grant die with -254
+    // before the query even ran — an egg-and-chicken dead end. lstat only
+    // saved a swap round-trip for nonexistent targets; the containermanagerd
+    // validates the target itself, and a truly unreachable target is caught
+    // by the WQPathOpens verification at the end (returns -8 instead).
+    // Precedent: bad_query always skips lstat via create=true.
     struct stat st;
     if (lstat(target.fileSystemRepresentation, &st) != 0) {
-        NSLog(@"[worse_query] lstat failed path=%@ errno=%d (%s)", target, errno, strerror(errno));
-        return -254;
+        NSLog(@"[worse_query] lstat nonfatal path=%@ errno=%d (%s) — continuing to swap+query",
+              target, errno, strerror(errno));
     }
 
     WQInit();
@@ -527,7 +788,10 @@ int64_t worse_query_grant(const char *path)
     @try {
         int64_t cached = -1;
         if (WQCacheGet(target, &cached)) {
-            if (WQPathOpens(target)) return cached;
+            // A cached token granted read-only is re-probed for write here:
+            // if it fails the write requirement the entry is evicted and a
+            // fresh token is queried below (design D-03.3).
+            if (WQTokenSatisfies(target, require_write)) return cached;
             [gWQCache removeObjectForKey:target];
             [gWQOrder removeObject:target];
             WQReleaseToken(cached);
@@ -535,12 +799,7 @@ int64_t worse_query_grant(const char *path)
 
         NSString *group = worse_query_app_group();
         if (!group) {
-            // Called once per path, so an unsigned group would otherwise print
-            // this for every container in the scan.
-            static dispatch_once_t once;
-            dispatch_once(&once, ^{
-                NSLog(@"[worse_query] no App Group entitlement; re-sign with AltStore/SideStore/Sideloadly or an explicit App ID with App Groups");
-            });
+            NSLog(@"[worse_query] no App Group entitlement; re-sign with AltStore/SideStore/Sideloadly or an explicit App ID with App Groups");
             return -1;
         }
         NSURL *root = [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:group];
@@ -569,18 +828,52 @@ int64_t worse_query_grant(const char *path)
         }
 
         BOOL swapped = NO;
+        int swapError = 0;
         int64_t handle = -4;
-        BOOL altFirst = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27;
+        // Candidate walk (D-03.2): the learned preference for this OS major
+        // goes first; without one, 27+ starts on the standard candidate and
+        // 26.x on the alternative, matching the pre-hardening order. The walk
+        // stays inside the swap window — outside it the query no longer
+        // resolves to the target — and a failed preference self-heals into a
+        // full pass over every candidate instead of dying after one flip.
         int preferred = WQPreferredFlags();
-        if (preferred >= 0) altFirst = preferred == 1;
-        BOOL usedAlt = altFirst;
+        int startIndex = preferred >= 0
+            ? preferred
+            : (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 ? 1 : 0);
+        int hitIndex = -1;
+        NSMutableString *tried = [NSMutableString string];
         @try {
             swapped = WQCacheSwapBegin(library, target);
+            if (!swapped) {
+                swapError = errno ? errno : EIO;
+                NSLog(@"[worse_query] access cache unavailable path=%@ errno=%d (%s) state=[%@]",
+                      target, swapError, strerror(swapError), WQCacheStateString(library));
+            }
             if (swapped) {
-                handle = WQQueryToken(group, altFirst);
-                if (handle < 0) {
-                    usedAlt = !altFirst;
-                    handle = WQQueryToken(group, usedAlt);
+                for (int offset = 0; offset < kWQFlagCandidateCount && hitIndex < 0; offset++) {
+                    int index = (startIndex + offset) % kWQFlagCandidateCount;
+                    if (tried.length) [tried appendString:@","];
+                    [tried appendFormat:@"%d", index];
+                    int64_t candidate = WQQueryToken(group, index);
+                    if (candidate >= 0) {
+                        if (WQTokenSatisfies(target, require_write)) {
+                            handle = candidate;
+                            hitIndex = index;
+                        } else {
+                            // Issued but does not cover the target (wrong flag
+                            // set, or read-only under require_write): drop it.
+                            WQReleaseToken(candidate);
+                            handle = -8;
+                        }
+                    } else {
+                        // Keep the most recent failure code for attribution.
+                        handle = candidate;
+                    }
+                }
+                if (hitIndex < 0 && preferred >= 0) {
+                    // The learned preference failed the full walk — clear it
+                    // so the next grant starts from the version default.
+                    WQClearPreferredFlags();
                 }
             }
         } @finally {
@@ -594,28 +887,32 @@ int64_t worse_query_grant(const char *path)
             close(library);
         }
 
-        if (handle < 0) {
-            NSLog(@"[worse_query] token query failed path=%@ code=%lld", target, (long long)handle);
+        if (!swapped) {
+            // -5 = the access cache needs repair. Callers (SandboxAccess)
+            // reset it once and retry; keep it distinct from a query miss so
+            // the UI can point at "Reset Access Cache".
+            return -5;
+        }
+        if (hitIndex < 0) {
+            NSLog(@"[worse_query] no candidate satisfied verification path=%@ "
+                  @"require_write=%d tried=[%@] last=%lld",
+                  target, require_write, tried, (long long)handle);
             return handle;
         }
-        if (!WQPathOpens(target)) {
-            // A token can be issued for the wrong flag set on some builds.
-            // Try the other set once, then remember which one actually works.
-            WQReleaseToken(handle);
-            usedAlt = !usedAlt;
-            handle = WQQueryToken(group, usedAlt);
-        }
-        if (handle < 0 || !WQPathOpens(target)) {
-            NSLog(@"[worse_query] token did not open path=%@", target);
-            if (handle >= 0) WQReleaseToken(handle);
-            return -8;
-        }
-        WQSavePreferredFlags(usedAlt);
+        WQSavePreferredFlags(hitIndex);
         WQCacheStore(target, handle);
         return handle;
     } @finally {
         [gWQLock unlock];
     }
+}
+
+int64_t worse_query_grant(const char *path)
+{
+    // Legacy read-only entry point: identical behavior to before the
+    // grant_ex split (browsing, exports, and other read flows are unaffected
+    // by the write probe).
+    return worse_query_grant_ex(path, 0);
 }
 
 void worse_query_release(int64_t handle)
@@ -641,112 +938,121 @@ void worse_query_forget_all(void)
     [gWQLock unlock];
 }
 
+BOOL worse_query_reset_access_cache(void)
+{
+    NSString *group = worse_query_app_group();
+    if (!group) return NO;
+    NSURL *root = [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:group];
+    if (!root) return NO;
+    NSString *libraryPath = [root.path stringByAppendingPathComponent:@"Library"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:libraryPath
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+    int library = WQOpenDirectoryNoLinks(libraryPath);
+    if (library < 0) {
+        NSLog(@"[worse_query] reset: cannot open %@ errno=%d (%s)",
+              libraryPath, errno, strerror(errno));
+        return NO;
+    }
+    NSMutableArray<NSString *> *done = [NSMutableArray array];
+    int lockfd = WQCacheLockOpenForRepair(library, done);
+    if (lockfd < 0 || flock(lockfd, LOCK_EX | LOCK_NB) != 0) {
+        int err = errno;
+        if (lockfd >= 0) close(lockfd);
+        close(library);
+        NSLog(@"[worse_query] reset: lock unavailable errno=%d (%s)%@",
+              err, strerror(err),
+              done.count ? [@"; " stringByAppendingString:[done componentsJoinedByString:@", "]] : @"");
+        errno = err;
+        return NO;
+    }
+    BOOL ok = WQCacheSwapReset(library, done);
+    int err = errno;
+    close(lockfd);
+    close(library);
+    NSLog(@"[worse_query] access cache reset in %@: %@%@",
+          libraryPath,
+          done.count ? [done componentsJoinedByString:@", "] : @"nothing to repair",
+          ok ? @"" : [NSString stringWithFormat:@"; FAILED errno=%d (%s)", err, strerror(err)]);
+    if (ok) {
+        worse_query_invalidate_caches();
+        errno = 0;
+    } else {
+        errno = err;
+    }
+    return ok;
+}
+
 BOOL worse_query_recover(void)
 {
     NSString *group = worse_query_app_group();
     if (!group) return NO;
     NSURL *root = [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:group];
     if (!root) return NO;
-    return WQRecoverCacheSwapAtPath([root.path stringByAppendingPathComponent:@"Library"]);
+    BOOL ok = WQRecoverCacheSwapAtPath([root.path stringByAppendingPathComponent:@"Library"]);
+    if (ok) return YES;
+    int err = errno;
+    NSLog(@"[worse_query] recovery needs repair errno=%d (%s); resetting access cache",
+          err, strerror(err));
+    BOOL repaired = worse_query_reset_access_cache();
+    if (!repaired) errno = err;
+    return repaired;
 }
 
 // MARK: - Container identifier index
 
 static NSDictionary<NSString *, NSString *> *gPathIdentifiers;
 static NSDictionary<NSString *, NSString *> *gIdentifierPaths;
-static NSString *gIdentifierMapReport = @"sin intento";
 static NSTimeInterval gIdentifierMapAt;
 
-/// container_query is the only source that still knows bundle ids on 27.x:
-/// the xattr and the metadata plist are gone. Every dlsym and every class is
-/// logged, because a silent nil here is indistinguishable from a denied query.
+void worse_query_invalidate_caches(void)
+{
+    gPathIdentifiers = nil;
+    gIdentifierPaths = nil;
+    gIdentifierMapAt = 0;
+}
+
 static void WQBuildIdentifierMaps(void)
 {
     NSMutableDictionary<NSString *, NSString *> *pathToID = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *idToPath = [NSMutableDictionary new];
-    NSMutableArray<NSString *> *notes = [NSMutableArray array];
 
     void *mgr = dlopen("/usr/lib/system/libsystem_containermanager.dylib", RTLD_NOW | RTLD_LOCAL);
-    if (!mgr) {
-        gIdentifierMapReport = [NSString stringWithFormat:@"dylib no abre (%s)", dlerror() ?: "?"];
-        return;
-    }
-
+    if (!mgr) return;
     cq_create_fn create = (cq_create_fn)dlsym(mgr, "container_query_create");
     cq_set_u64_fn setClass = (cq_set_u64_fn)dlsym(mgr, "container_query_set_class");
-    cq_set_u64_fn setFlags = (cq_set_u64_fn)dlsym(mgr, "container_query_set_flags");
-    cq_set_u64_fn setPart = (cq_set_u64_fn)dlsym(mgr, "container_query_set_part");
-    cq_set_bool_fn setOtherOwners = (cq_set_bool_fn)dlsym(mgr, "container_query_set_include_other_owners");
     cq_iterate_fn iterate = (cq_iterate_fn)dlsym(mgr, "container_query_iterate_results_sync");
     cq_free_fn freeQuery = (cq_free_fn)dlsym(mgr, "container_query_free");
-    cq_get_error_fn getError = (cq_get_error_fn)dlsym(mgr, "container_query_get_last_error");
-    ce_posix_fn errorPosix = (ce_posix_fn)dlsym(mgr, "container_error_get_posix_errno");
     co_get_path_fn getPath = (co_get_path_fn)dlsym(mgr, "container_object_get_path");
     co_get_id_fn getIdentifier = (co_get_id_fn)dlsym(mgr, "container_object_get_identifier");
     if (!getIdentifier) getIdentifier = (co_get_id_fn)dlsym(mgr, "container_result_get_identifier");
-    if (!getIdentifier) getIdentifier = (co_get_id_fn)dlsym(mgr, "container_object_get_identifier_string");
-
-    [notes addObject:[NSString stringWithFormat:@"sym create=%d class=%d flags=%d part=%d owners=%d iter=%d err=%d id=%d path=%d",
-                      create ? 1 : 0, setClass ? 1 : 0, setFlags ? 1 : 0, setPart ? 1 : 0,
-                      setOtherOwners ? 1 : 0, iterate ? 1 : 0, getError ? 1 : 0,
-                      getIdentifier ? 1 : 0, getPath ? 1 : 0]];
-
-    if (!create || !setClass || !iterate || !freeQuery || !getPath || !getIdentifier) {
-        gIdentifierMapReport = [notes componentsJoinedByString:@" · "];
-        return;
-    }
+    if (!create || !setClass || !iterate || !freeQuery || !getPath || !getIdentifier) return;
 
     const uint64_t classes[] = { 0, 2, 5, 7, 8, 10, 11, 13 };
-    const uint64_t flagVariants[] = { 0, 0x100000000ULL };
-
-    for (size_t f = 0; f < sizeof(flagVariants) / sizeof(flagVariants[0]); f++) {
-        for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
-            void *query = create();
-            if (!query) {
-                [notes addObject:@"create nil"];
-                break;
-            }
-            setClass(query, classes[i]);
-            if (setOtherOwners) setOtherOwners(query, true);
-            if (setFlags && flagVariants[f] != 0) setFlags(query, flagVariants[f]);
-            if (setPart) setPart(query, 0);
-
-            __block NSUInteger accepted = 0;
-            __block NSUInteger objects = 0;
-            iterate(query, ^bool(void *object) {
-                objects++;
-                const char *rawPath = getPath(object);
-                const char *rawIdentifier = getIdentifier(object);
-                if (!rawPath || !rawIdentifier) return true;
-                NSString *path = WQCanonicalVarPath([NSString stringWithUTF8String:rawPath]);
-                NSString *identifier = [NSString stringWithUTF8String:rawIdentifier];
-                if (!path.length || !identifier.length) return true;
-                pathToID[path] = identifier;
-                if (!idToPath[identifier]) idToPath[identifier] = path;
-                accepted++;
-                return accepted < 8192;
-            });
-
-            if (objects == 0) {
-                int posix = 0;
-                if (getError && errorPosix) {
-                    void *error = getError(query);
-                    if (error) posix = errorPosix(error);
-                }
-                [notes addObject:[NSString stringWithFormat:@"c%llu/f%llx 0 err=%d",
-                                  (unsigned long long)classes[i],
-                                  (unsigned long long)flagVariants[f],
-                                  posix]];
-            }
-            freeQuery(query);
-        }
+    for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
+        void *query = create();
+        if (!query) continue;
+        setClass(query, classes[i]);
+        __block NSUInteger accepted = 0;
+        iterate(query, ^bool(void *object) {
+            const char *rawPath = getPath(object);
+            const char *rawIdentifier = getIdentifier(object);
+            if (!rawPath || !rawIdentifier) return true;
+            NSString *path = WQCanonicalVarPath([NSString stringWithUTF8String:rawPath]);
+            NSString *identifier = [NSString stringWithUTF8String:rawIdentifier];
+            if (!path.length || !identifier.length) return true;
+            pathToID[path] = identifier;
+            if (!idToPath[identifier]) idToPath[identifier] = path;
+            accepted++;
+            // Keep the first pass bounded; the index only needs known containers.
+            return accepted < 4096;
+        });
+        freeQuery(query);
     }
-
     gPathIdentifiers = [pathToID copy];
     gIdentifierPaths = [idToPath copy];
     gIdentifierMapAt = NSDate.date.timeIntervalSinceReferenceDate;
-    [notes insertObject:[NSString stringWithFormat:@"ids=%lu", (unsigned long)idToPath.count] atIndex:0];
-    gIdentifierMapReport = [notes componentsJoinedByString:@" · "];
 }
 
 NSDictionary<NSString *, NSString *> *worse_query_path_identifiers(void)
@@ -767,17 +1073,6 @@ NSDictionary<NSString *, NSString *> *worse_query_identifier_paths(void)
     NSTimeInterval now = NSDate.date.timeIntervalSinceReferenceDate;
     if (!gIdentifierPaths || now - gIdentifierMapAt > 60) WQBuildIdentifierMaps();
     NSDictionary *result = gIdentifierPaths ?: @{};
-    [gWQLock unlock];
-    return result;
-}
-
-NSString *worse_query_map_report(void)
-{
-    WQInit();
-    [gWQLock lock];
-    NSTimeInterval now = NSDate.date.timeIntervalSinceReferenceDate;
-    if (!gIdentifierPaths || now - gIdentifierMapAt > 60) WQBuildIdentifierMaps();
-    NSString *result = gIdentifierMapReport ?: @"sin reporte";
     [gWQLock unlock];
     return result;
 }

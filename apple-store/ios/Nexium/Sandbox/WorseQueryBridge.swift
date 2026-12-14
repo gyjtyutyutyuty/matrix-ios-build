@@ -39,11 +39,4 @@ enum WorseQueryEscape {
         guard available else { return [:] }
         return worse_query_identifier_paths() as? [String: String] ?? [:]
     }
-
-    /// One line describing the last map build. A denied container_query and a
-    /// missing dlsym both end in an empty map; this tells them apart.
-    static func mapReport() -> String {
-        guard available else { return "worse_query no disponible" }
-        return worse_query_map_report() as String
-    }
 }
