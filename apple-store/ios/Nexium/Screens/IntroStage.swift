@@ -48,6 +48,11 @@ struct IntroStage: View {
         }
         .opacity(fading ? 0 : 1)
         .onAppear(perform: start)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // A background pause must not leave the intro frozen on return.
+            guard !fading, player.currentItem != nil else { return }
+            if player.timeControlStatus != .playing { player.play() }
+        }
         .onDisappear { player.pause() }
     }
 

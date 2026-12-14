@@ -115,33 +115,33 @@ enum Sentinel {
         return ports.prefix(Int(count)).contains { $0 != 0 }
     }
 
-    /// Instrumentation frameworks map text writable so they can patch it. The
-    /// load command still says `r-x`; only the live page table tells the truth.
+    /// A binary whose `__TEXT` segment is linked writable has been rebuilt by
+    /// hand. Cheap to read, and it removes the "just relink it rwx" shortcut.
     private static func textIsWritable() -> Bool {
         guard let header = _dyld_get_image_header(0) else { return false }
-        var address = UInt64(UInt(bitPattern: header))
-        var size: UInt64 = 0
-        var info = vm_region_basic_info_data_64_t()
-        var infoCount = mach_msg_type_number_t(
-            MemoryLayout<vm_region_basic_info_data_64_t>.size / MemoryLayout<Int32>.size
-        )
-        var objectName: mach_port_t = 0
+        guard header.pointee.magic == 0xFEED_FACF else { return false }
 
-        let result = withUnsafeMutablePointer(to: &info) { pointer -> kern_return_t in
-            pointer.withMemoryRebound(to: Int32.self, capacity: Int(infoCount)) { rebound in
-                mach_vm_region(
-                    mach_task_self_,
-                    &address,
-                    &size,
-                    VM_REGION_BASIC_INFO_64,
-                    rebound,
-                    &infoCount,
-                    &objectName
-                )
+        let base = UnsafeRawPointer(header)
+        var cursor = base.advanced(by: MemoryLayout<mach_header_64>.size)
+        let segmentSize = MemoryLayout<segment_command_64>.size
+
+        for _ in 0..<Int(header.pointee.ncmds) {
+            let command = cursor.loadUnaligned(as: load_command.self)
+            if command.cmd == UInt32(LC_SEGMENT_64), command.cmdsize >= UInt32(segmentSize) {
+                let segment = cursor.loadUnaligned(as: segment_command_64.self)
+                if fieldName(segment.segname) == "__TEXT" {
+                    return (segment.initprot & VM_PROT_WRITE) != 0
+                }
             }
+            cursor = cursor.advanced(by: Int(command.cmdsize))
         }
-        guard result == KERN_SUCCESS else { return false }
-        return (info.protection & VM_PROT_WRITE) != 0
+        return false
+    }
+
+    private static func fieldName<T>(_ tuple: T) -> String {
+        withUnsafeBytes(of: tuple) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
     }
 
     private static func recentlyIntruded() -> Bool {
