@@ -148,16 +148,25 @@ enum PatchInstaller {
     }
 
     private static func usableContainer(_ path: String) -> Bool {
-        let documents = (path as NSString).appendingPathComponent("Documents")
+        let canonical = path.hasPrefix("/var/") ? "/private" + path : path
+        // Only a data container qualifies. LSApplicationProxy also exposes
+        // `containerURL`, and that one points at the .app bundle.
+        guard
+            canonical.hasPrefix("/private/var/mobile/Containers/Data/Application/"),
+            UUID(uuidString: (canonical as NSString).lastPathComponent) != nil
+        else {
+            return false
+        }
+        let documents = (canonical as NSString).appendingPathComponent("Documents")
         // The container manager keeps its own extension alive, so the path can
         // already be open before worse_query is asked for anything.
-        if SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
+        if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
             return true
         }
-        let handle = SandboxAccess.grant(path)
+        let handle = SandboxAccess.grant(canonical)
         if handle >= 0 {
             defer { SandboxAccess.release(handle) }
-            if SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
+            if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
                 return true
             }
         }
@@ -172,9 +181,9 @@ enum PatchInstaller {
         // real container directory is kept and the install reports the exact
         // step that denied the write instead of claiming the app is missing.
         var info = stat()
-        let real = lstat(path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+        let real = lstat(canonical, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
         if real {
-            Diagnostics.log(.sandbox, "\(path) existe sin acceso directo; se usa al aplicar")
+            Diagnostics.log(.sandbox, "\(canonical) existe sin acceso directo; se usa al aplicar")
         }
         return real
     }
@@ -256,6 +265,19 @@ enum PatchInstaller {
             guard let path = container(for: bundle) else { continue }
             if !resolved.contains(where: { $0.0 == path }) {
                 resolved.append((path, bundle))
+            }
+        }
+
+        // Every identifier source can decline on 27 while the escape itself
+        // still grants containers. The rules name exact game files, so a
+        // container that already holds one of them is the right one.
+        if resolved.isEmpty {
+            let needles = project.rules.map(\.relativePath)
+            if let match = ContainerSweep.locateByContent(relativePaths: needles) {
+                let bundle = preferredBundles.first
+                    ?? project.allBundleIdentifiers.first
+                    ?? "Free Fire"
+                resolved.append((match.path, bundle))
             }
         }
 

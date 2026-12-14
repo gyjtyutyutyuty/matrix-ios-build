@@ -107,8 +107,14 @@ enum SystemContainer {
         else {
             return nil
         }
-        if let url = object.value(forKey: "dataContainerURL") as? URL { return url.path }
-        if let text = object.value(forKey: "dataContainerURL") as? String { return text }
+        for key in ["dataContainerURL", "containerURL"] {
+            if let url = object.value(forKey: key) as? URL, !url.path.isEmpty {
+                return url.path
+            }
+            if let text = object.value(forKey: key) as? String, !text.isEmpty {
+                return text
+            }
+        }
         return nil
     }
 }
@@ -199,16 +205,78 @@ enum ContainerSweep {
     private static var cache: [String: String] = [:]
     private static var cacheAt = Date.distantPast
     private static var missAt = Date.distantPast
+    private static var directoryCache: (at: Date, list: [String])?
     private static let lifetime: TimeInterval = 120
     private(set) static var lastCount = 0
     private(set) static var lastReport = ""
 
     static func directories(limit: UInt64 = 2_000_000) -> [String] {
+        lock.lock()
+        if let cached = directoryCache, Date().timeIntervalSince(cached.at) < lifetime {
+            lock.unlock()
+            lastCount = cached.list.count
+            return cached.list
+        }
+        lock.unlock()
+
         let found = InodeScan.entries(in: applicationRoot, limit: limit).filter {
             UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
         }
+        lock.lock()
+        directoryCache = (Date(), found)
+        lock.unlock()
         lastCount = found.count
         return found
+    }
+
+    /// The packages name the exact game files they replace. A container that
+    /// already holds one of those files is the game's, no identifier needed.
+    ///
+    /// The root grant is not always recursive, so the ancestor chain is walked
+    /// one level at a time: each level is granted before the next is tested.
+    /// A level that does not exist (every container except the game's) fails
+    /// its lstat immediately, so the walk stays cheap.
+    static func locateByContent(relativePaths: [String]) -> AppContainerMatch? {
+        let paths = relativePaths.filter { !$0.isEmpty }
+        guard !paths.isEmpty else { return nil }
+
+        var granted = 0
+        var withDocuments = 0
+        for directory in directories() {
+            let root = SandboxAccess.grant(directory)
+            guard root >= 0 else { continue }
+            granted += 1
+            defer { SandboxAccess.release(root) }
+
+            if SandboxFS.exists(directory + "/Documents") { withDocuments += 1 }
+
+            for relative in paths {
+                let components = relative.split(separator: "/").map(String.init)
+                guard !components.isEmpty else { continue }
+                var cursor = directory
+                var held: Int64 = -1
+                var visible = true
+                for component in components {
+                    cursor += "/" + component
+                    if SandboxFS.exists(cursor) { continue }
+                    let token = SandboxAccess.grant(cursor)
+                    guard token >= 0, SandboxFS.exists(cursor) else {
+                        if token >= 0 { SandboxAccess.release(token) }
+                        visible = false
+                        break
+                    }
+                    if held >= 0 { SandboxAccess.release(held) }
+                    held = token
+                }
+                if held >= 0 { SandboxAccess.release(held) }
+                if visible {
+                    Diagnostics.log(.sandbox, "Barrido por contenido: \(granted) grants → \(directory)")
+                    return AppContainerMatch(path: directory, identifier: "", evidence: "contenido")
+                }
+            }
+        }
+        Diagnostics.log(.sandbox, "Barrido por contenido sin coincidencia · \(granted) grants · \(withDocuments) con Documents")
+        return nil
     }
 
     static func locate(bundles: [String]) -> AppContainerMatch? {
@@ -350,7 +418,7 @@ enum LaunchServicesCatalog {
         defer { lock.unlock() }
 
         if let cached = cache {
-            let lifetime: TimeInterval = cached.snapshot == nil ? 10 : 300
+            let lifetime: TimeInterval = cached.snapshot == nil ? 120 : 300
             if Date().timeIntervalSince(cached.at) < lifetime {
                 return cached.snapshot
             }
@@ -439,6 +507,7 @@ enum LaunchServicesCatalog {
                     UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
                 }
             }
+            notes.append("\(abbreviate(root)) \(candidates.count) dirs")
             for path in candidates {
                 if identifierAttribute(path) == "com.apple.lsd" {
                     add(path + "/Library/Caches")
@@ -468,13 +537,21 @@ enum LaunchServicesCatalog {
             return name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix(".csstore")
         }
 
+        // The container root comes first: a grant on the container is what
+        // makes its Library/Caches reachable when the nested path itself is
+        // refused.
+        let container = (directory as NSString).deletingLastPathComponent
+        let rootGrant = SandboxAccess.grant(container)
+        defer {
+            if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
+        }
         let grant = SandboxAccess.grant(directory)
         defer {
             if grant >= 0 { SandboxAccess.release(grant) }
         }
         if let names = try? FileManager.default.contentsOfDirectory(atPath: directory) {
             let hits = names.filter { $0.hasPrefix("com.apple.LaunchServices-") && $0.hasSuffix(".csstore") }
-            notes.append("\(abbreviate(directory)) token \(grant) \(names.count) nombres \(hits.count) store")
+            notes.append("\(abbreviate(directory)) root \(rootGrant) token \(grant) \(names.count) nombres \(hits.count) store")
             return hits
         }
 
@@ -483,7 +560,7 @@ enum LaunchServicesCatalog {
         let hits = InodeScan.entries(in: directory)
             .filter(wanted)
             .map { ($0 as NSString).lastPathComponent }
-        notes.append("\(abbreviate(directory)) token \(grant) inodo \(hits.count) store")
+        notes.append("\(abbreviate(directory)) root \(rootGrant) token \(grant) inodo \(hits.count) store")
         return hits
     }
 
