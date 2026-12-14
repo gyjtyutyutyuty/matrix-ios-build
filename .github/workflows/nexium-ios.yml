@@ -16,15 +16,18 @@ defaults:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        # 16.4 is the image default and ships the iOS 18.5 simulator runtime.
-        # 16.2's 18.2 SDK has no matching installed runtime, which breaks actool.
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app && xcodebuild -version
+        # Pick the newest installed 16.x image so a runner pinned to an older
+        # image still builds; 16.4 stays preferred when present.
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; fi
+          sudo xcode-select -s "$XCODE" && xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
