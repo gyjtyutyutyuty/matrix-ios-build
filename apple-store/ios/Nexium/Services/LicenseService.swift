@@ -207,12 +207,13 @@ final class LicenseService {
     }
 
     /// `NEXM-XXXX-XXXX-XXXX` and `NEXM-0000-0000-0000` are documentation, not
-    /// credentials. Every group made of one repeated character is a template;
-    /// a real key would need all three groups to collapse, which is not a thing
-    /// the minters do.
+    /// credentials. A template is either every group made of one repeated
+    /// character, or the same group written three times; a real key would need
+    /// all of that to collide, which the minters do not produce.
     func isPlaceholder(_ key: String) -> Bool {
         let groups = key.split(separator: "-").dropFirst()
         guard !groups.isEmpty else { return false }
+        if Set(groups).count == 1 { return true }
         return groups.allSatisfy { Set($0).count == 1 }
     }
 
