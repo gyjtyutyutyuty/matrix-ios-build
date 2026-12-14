@@ -46,14 +46,6 @@ enum SandboxAccess {
     private static var inFlight = false
     private static var preparedOnce = false
 
-    /// True once a grant has succeeded this launch: callers can skip the
-    /// chain entirely and go straight to the install.
-    static var isReady: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cachedReady == true
-    }
-
     static var isSimulator: Bool {
 #if targetEnvironment(simulator)
         true
