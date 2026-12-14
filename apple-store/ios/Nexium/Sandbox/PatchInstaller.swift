@@ -138,6 +138,14 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "ContainerManager sin ruta para \(bundleID) · \(MCMContainer.lastError)")
         }
 
+        // The directory walk is cheap once the root grant is active, and the
+        // identifier maps are not: building them asks containermanagerd for
+        // every app on the device. Walk first, maps only as a last resort.
+        if let path = scanContainers(for: bundleID) {
+            Diagnostics.log(.sandbox, "barrido \(bundleID) → \(path)")
+            return path
+        }
+
         let mapped = SandboxAccess.identifierPaths()
         if let path = mapped[bundleID] {
             let usable = usableContainer(path)
@@ -153,7 +161,7 @@ enum PatchInstaller {
             return path
         }
 
-        return scanContainers(for: bundleID)
+        return nil
     }
 
     private static func scanContainers(for bundleID: String) -> String? {

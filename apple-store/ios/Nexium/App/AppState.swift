@@ -231,6 +231,16 @@ final class AppState: ObservableObject {
         Diagnostics.markLaunch()
         SandboxAccess.prepare()
 
+        // Pay the escape and the container lookup while the intro or the
+        // shell is on screen. Without this the first tap of a cold launch
+        // paid both: the grant and the ladder, one to two minutes.
+        if SandboxAccess.isSupported {
+            Task.detached(priority: .userInitiated) {
+                _ = SandboxAccess.activate()
+                _ = PatchInstaller.container(for: PatchTargets.freeFire.first ?? "com.dts.freefiremax")
+            }
+        }
+
         // Feed first: the gate itself can be closed remotely by minBuild.
         if let cached = feedService.cached() {
             feed = cached
