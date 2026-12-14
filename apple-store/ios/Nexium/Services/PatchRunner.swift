@@ -49,16 +49,19 @@ enum PatchRunner {
                 success = true
                 message = "\(patch.name) aplicado en \(report.bundleID)."
                 Diagnostics.log(.patch, "\(patch.name) aplicado · \(report.files.count) archivo(s) · \(report.bundleID)")
+                PatchFeedback.apply()
                 VoiceFeedback.announce("Parche aplicado.")
             case .installed:
                 success = true
                 message = "\(patch.name) instalado en el contenedor del cargador."
                 Diagnostics.log(.patch, "\(patch.name) instalado en el contenedor del cargador.")
+                PatchFeedback.apply()
                 VoiceFeedback.announce("Parche aplicado.")
             case .delivered:
                 success = true
                 message = "\(patch.name) entregado al cargador."
                 Diagnostics.log(.patch, "\(patch.name) entregado al cargador.")
+                PatchFeedback.apply()
                 VoiceFeedback.announce("Parche aplicado.")
             case .failed(let detail):
                 message = detail
@@ -110,6 +113,7 @@ enum PatchRunner {
             PatchActivationStore.save(stored)
             let message = "\(patch.name) restaurado · \(count) archivo(s) originales."
             Diagnostics.log(.patch, message)
+            PatchFeedback.restore()
             VoiceFeedback.announce("Parche restaurado.")
             return Outcome(state: .idle, message: message, success: true, share: nil)
         case .failure(let error):
