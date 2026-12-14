@@ -1037,7 +1037,9 @@ async function handleAdminImport(request, env) {
     body = {};
   }
 
-  const raw = Array.isArray(body.keys) ? body.keys : body.key ? [body.key] : [];
+  const raw = (Array.isArray(body.keys) ? body.keys : body.key ? [body.key] : [])
+    .map((value) => (typeof value === "string" ? { key: value } : value))
+    .filter((value) => value && typeof value === "object");
   if (raw.length === 0) return envelope(400, null, { message: "Sin keys." });
   if (raw.length > 200) return envelope(400, null, { message: "Demasiadas keys por lote." });
 
@@ -1049,11 +1051,16 @@ async function handleAdminImport(request, env) {
   const imported = [];
   const skipped = [];
   for (const value of raw) {
-    const key = String(value || "").toUpperCase().trim();
+    const key = String(value.key || "").toUpperCase().trim();
     if (!KEY_SHAPE.test(key)) {
       skipped.push({ key, reason: "formato" });
       continue;
     }
+    // A generator that knows the real expiry keeps it; otherwise the batch
+    // default applies. Expiries in the past are clamped forward so an import
+    // never creates a dead key by accident.
+    const claimed = Math.floor(Number(value.expires) || 0);
+    const expires = claimed > now ? claimed : now + span * 86400;
     const existing = await env.LICENSES.get(`k:${key}`, "json");
     if (existing) {
       skipped.push({ key, reason: "existe" });
@@ -1064,13 +1071,13 @@ async function handleAdminImport(request, env) {
       device: null,
       udid: null,
       issued: now,
-      expires: now + span * 86400,
+      expires,
       revoked: false,
       source: "import",
       owner: String(body.owner || "").slice(0, 64),
     };
     await env.LICENSES.put(`k:${key}`, JSON.stringify(entry));
-    imported.push({ key, expires: entry.expires });
+    imported.push({ key, expires });
   }
   return envelope(200, { imported, skipped, days: span, plan: planName });
 }
