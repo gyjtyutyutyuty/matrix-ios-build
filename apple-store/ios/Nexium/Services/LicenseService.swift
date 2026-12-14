@@ -179,8 +179,9 @@ final class LicenseService {
     }
 
     /// Mirrors the web client: strip separators, uppercase, clamp length so a
-    /// pasted wall of text cannot reach the network. NEXM-XXXXXX-XXXXXX-XXXXXX
-    /// is 25 characters including its separators.
+    /// pasted wall of text cannot reach the network. The live format is
+    /// NEXM-XXXX-XXXX-XXXX (18 characters); the older 6-character layout is
+    /// 25 and is still accepted.
     func normalize(_ raw: String) -> String {
         let cleaned = raw
             .uppercased()
@@ -189,8 +190,12 @@ final class LicenseService {
         return cleaned
     }
 
+    /// The worker and the Telegram bot mint `NEXM-XXXX-XXXX-XXXX`. Tolerating
+    /// 4 to 6 characters per group keeps every key those tools ever produced
+    /// usable while still refusing free text. Whether a well-formed key is
+    /// actually registered is the server's call, not the field's.
     func isWellFormed(_ key: String) -> Bool {
-        let pattern = "^NEXM-[A-Z0-9]{6}-[A-Z0-9]{6}-[A-Z0-9]{6}$"
+        let pattern = "^NEXM(-[A-Z0-9]{4,6}){3}$"
         return key.range(of: pattern, options: .regularExpression) != nil
     }
 }

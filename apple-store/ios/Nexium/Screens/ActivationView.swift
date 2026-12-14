@@ -101,7 +101,8 @@ struct ActivationView: View {
                     .opacity(termsAccepted ? 1 : 0.45)
                     .onChange(of: state.keyInput) { _, value in
                         let clean = value.uppercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
-                        if clean.count > 24 { state.keyInput = String(clean.prefix(24)) }
+                        // 18 for NEXM-XXXX-XXXX-XXXX, 25 for the older layout.
+                        if clean.count > 25 { state.keyInput = String(clean.prefix(25)) }
                         else if clean != value { state.keyInput = clean }
                         state.keyError = nil
                     }
