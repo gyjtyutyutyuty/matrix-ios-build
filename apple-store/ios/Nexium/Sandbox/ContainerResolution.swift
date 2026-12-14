@@ -249,7 +249,6 @@ enum ContainerSweep {
         }
         lock.lock()
         directoryCache = (Date(), found)
-        lastCeiling = ceiling
         lock.unlock()
         lastCount = found.count
         return found
