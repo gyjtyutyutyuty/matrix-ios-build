@@ -516,14 +516,14 @@ enum LaunchServicesCatalog {
         add("/private/var/mobile/Library/Caches")
         add("/private/var/db/lsd")
 
-        // lsd runs from a System data container on 27. Listing it is free when
-        // the parent is readable; the xattr or the metadata plist names the
-        // right one. When the parent refuses to list, fsgetpath still resolves
-        // the container directories.
-        var systemHits = 0
+        // The store is not in lsd's own container. It sits in whichever daemon
+        // container owns the LaunchServices cache, so every daemon cache is
+        // inspected. Filtering by identifier was why the store was never
+        // found on 27: the owning container does not answer as com.apple.lsd.
+        var inspected = 0
         for root in [
-            "/private/var/mobile/Containers/Data/System",
             "/private/var/mobile/Containers/Data/InternalDaemon",
+            "/private/var/mobile/Containers/Data/System",
         ] {
             let grant = SandboxAccess.grant(root)
             defer {
@@ -531,31 +531,18 @@ enum LaunchServicesCatalog {
             }
             var candidates = SandboxFS.list(root).filter(\.isDirectory).map(\.path)
             if candidates.isEmpty {
-                candidates = InodeScan.entries(in: root).filter {
-                    UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
+                candidates = InodeScan.entries(in: root).filter { path in
+                    let leaf = (path as NSString).lastPathComponent
+                    return !leaf.isEmpty && !leaf.hasPrefix(".") && !leaf.contains(".")
                 }
             }
             notes.append("\(abbreviate(root)) \(candidates.count) dirs")
             for path in candidates {
-                if identifierAttribute(path) == "com.apple.lsd" {
-                    add(path + "/Library/Caches")
-                    systemHits += 1
-                    continue
-                }
-                let token = SandboxAccess.grant(path)
-                guard token >= 0 else { continue }
-                defer { SandboxAccess.release(token) }
-                guard
-                    let data = SandboxFS.read(path + "/" + ContainerMetadata.fileName, limit: 64 * 1024),
-                    ContainerMetadata.identifier(from: data) == "com.apple.lsd"
-                else {
-                    continue
-                }
                 add(path + "/Library/Caches")
-                systemHits += 1
+                inspected += 1
             }
         }
-        if systemHits > 0 { notes.append("System lsd \(systemHits)") }
+        notes.append("daemon caches \(inspected)")
         return directories
     }
 
