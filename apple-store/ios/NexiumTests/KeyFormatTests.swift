@@ -28,6 +28,14 @@ final class KeyFormatTests: XCTestCase {
 
     func testNormalizeStripsAndUppercases() {
         XCTAssertEqual(service.normalize(" nexm-ab12-cd34-ef56\n"), "NEXM-AB12-CD34-EF56")
-        XCTAssertEqual(service.normalize("NEXM-AB12-CD34-EF56 ok"), "NEXM-AB12-CD34-EF56OK")
+        XCTAssertEqual(service.normalize("NEXM-AB12-CD34-EF56 ok"), "NEXM-AB12-CD34-EF56")
+    }
+
+    func testNormalizeFindsTheKeyInsideBotText() {
+        XCTAssertEqual(service.normalize("Key: NEXM-AB12-CD34-EF56"), "NEXM-AB12-CD34-EF56")
+        XCTAssertEqual(
+            service.normalize("MATRIX IOS\nTu key: nexm-ab12-cd34-ef56\nVence: 14-01-2027"),
+            "NEXM-AB12-CD34-EF56"
+        )
     }
 }

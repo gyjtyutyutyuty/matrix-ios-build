@@ -178,14 +178,22 @@ final class LicenseService {
         )
     }
 
-    /// Mirrors the web client: strip separators, uppercase, clamp length so a
-    /// pasted wall of text cannot reach the network. The live format is
-    /// NEXM-XXXX-XXXX-XXXX (18 characters); the older 6-character layout is
-    /// 25 and is still accepted.
+    /// Pulls the key out of whatever the bot reply or clipboard actually
+    /// contains. A message like "Key: nexm-ab12-cd34-ef56" used to normalize to
+    /// a 25-character blob and fail the shape check, which read as "your key is
+    /// wrong" even though it was fine.
     func normalize(_ raw: String) -> String {
-        let cleaned = raw
-            .uppercased()
-            .filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        let upper = raw.uppercased()
+        // Match inside the raw text: filtering first would glue the key to the
+        // words after it and turn a valid key into a longer, invalid token.
+        if let range = upper.range(
+            of: "NEXM-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}(?![A-Z0-9])",
+            options: .regularExpression
+        ) {
+            return String(upper[range])
+        }
+
+        let cleaned = upper.filter { $0.isLetter || $0.isNumber || $0 == "-" }
         guard cleaned.count <= 25 else { return String(cleaned.prefix(25)) }
         return cleaned
     }
