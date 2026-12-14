@@ -1,4 +1,6 @@
+import Darwin
 import Foundation
+import ObjectiveC
 
 /// Which out-of-sandbox route the build claims for this OS.
 enum EscapeCapability: Equatable {
@@ -69,6 +71,48 @@ struct AppContainerMatch {
     let evidence: String
 }
 
+/// LaunchServices knows every installed app's data container before any
+/// sandbox grant is involved: the path is metadata, not file access. That is
+/// the one lookup that still answers on iOS 27 when `container_query` refuses
+/// to enumerate and the parent directory cannot be listed. Private API, but
+/// this build is signed outside the App Store anyway.
+enum SystemContainer {
+    private static let frameworks = [
+        "/System/Library/PrivateFrameworks/MobileCoreServices.framework/MobileCoreServices",
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/LaunchServices",
+        "/System/Library/PrivateFrameworks/CoreServices.framework/CoreServices",
+    ]
+
+    private static let loadFrameworks: Void = {
+        for path in frameworks {
+            dlopen(path, RTLD_NOW)
+        }
+    }()
+
+    private typealias ProxyFunction = @convention(c) (AnyObject, Selector, NSString) -> Unmanaged<AnyObject>?
+
+    static func path(for bundleID: String) -> String? {
+        _ = loadFrameworks
+        let selector = NSSelectorFromString("applicationProxyForIdentifier:")
+        guard
+            let cls = NSClassFromString("LSApplicationProxy"),
+            let method = class_getClassMethod(cls, selector)
+        else {
+            return nil
+        }
+        let function = unsafeBitCast(method_getImplementation(method), to: ProxyFunction.self)
+        guard
+            let proxy = function(cls as AnyObject, selector, bundleID as NSString)?.takeUnretainedValue(),
+            let object = proxy as? NSObject
+        else {
+            return nil
+        }
+        if let url = object.value(forKey: "dataContainerURL") as? URL { return url.path }
+        if let text = object.value(forKey: "dataContainerURL") as? String { return text }
+        return nil
+    }
+}
+
 /// Walks the app containers after worse_query granted the parent, matching by
 /// container identity, never by directory order.
 enum AppContainerLocator {
@@ -81,6 +125,11 @@ enum AppContainerLocator {
         for bundle in bundles {
             if let path = map[bundle], SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "worse_query")
+            }
+        }
+        for bundle in bundles {
+            if let path = SystemContainer.path(for: bundle), SandboxFS.exists(path) {
+                return AppContainerMatch(path: path, identifier: bundle, evidence: "launchservices")
             }
         }
         return walk { ContainerMetadata.isMatch($0, bundles: bundles) }

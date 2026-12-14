@@ -130,14 +130,9 @@ enum SandboxAccess {
         case .worseQuery:
             prepare()
             guard hasAppGroup else { return cache(false) }
-            if let group = appGroup,
-               let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                let groupHandle = grant(url.path)
-                if groupHandle >= 0 {
-                    release(groupHandle)
-                    return cache(true)
-                }
-            }
+            // The group grant is what worse_query uses internally; it must not
+            // be mistaken for container access. Readiness is the container
+            // root, which is the path the install actually needs.
             let handle = grant("/var/mobile/Containers/Data/Application")
             if handle >= 0 {
                 release(handle)
@@ -198,23 +193,18 @@ enum SandboxAccess {
                     detail: "Falta el App Group en la firma; pega la app con un perfil que lo incluya."
                 )
             }
-            var ok = false
-            if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                let groupHandle = grant(url.path)
-                ok = groupHandle >= 0
-                if ok { release(groupHandle) }
-            }
-            if !ok {
-                let handle = grant("/var/mobile/Containers/Data/Application")
-                ok = handle >= 0
-                if ok { release(handle) }
-            }
+            // A grant on the group only proves the entitlement; the install
+            // needs the container root. Reporting the group as success hid a
+            // closed container behind a green badge.
+            let handle = grant("/var/mobile/Containers/Data/Application")
+            let ok = handle >= 0
+            if ok { release(handle) }
             cache(ok)
             return ProbeReport(
                 backend: backend,
                 available: ok,
                 detail: ok
-                    ? "worse_query activo · \(group)"
+                    ? "worse_query activo · Data/Application concedido · \(group)"
                     : "worse_query con grupo \(group), sin token sobre Data/Application."
             )
         }

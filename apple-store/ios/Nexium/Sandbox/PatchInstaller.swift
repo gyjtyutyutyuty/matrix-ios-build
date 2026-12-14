@@ -87,6 +87,10 @@ enum PatchInstaller {
         for path in reverse where usableContainer(path) {
             return path
         }
+        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
+            Diagnostics.log(.sandbox, "LaunchServices resolvió \(bundleID) → \(path)")
+            return path
+        }
         return scanContainers(for: bundleID)
     }
 
@@ -108,9 +112,17 @@ enum PatchInstaller {
     }
 
     private static func usableContainer(_ path: String) -> Bool {
+        let documents = (path as NSString).appendingPathComponent("Documents")
         let handle = SandboxAccess.grant(path)
         defer { SandboxAccess.release(handle) }
-        return SandboxFS.exists(path + "/Documents") || SandboxFS.isWritable(path)
+        if handle >= 0, SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
+            return true
+        }
+        // The container root can be refused while the folder the patch lands
+        // in is still grantable. Try the precise destination before giving up.
+        let nested = SandboxAccess.grant(documents)
+        defer { SandboxAccess.release(nested) }
+        return nested >= 0 && SandboxFS.exists(documents)
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a
@@ -126,10 +138,13 @@ enum PatchInstaller {
             let mapped = SandboxAccess.identifierPaths().count
             let listing = SandboxFS.list(applicationRoot)
             let readable = listing.filter(\.isDirectory).count
+            let launched = SystemContainer.path(for: bundleID) != nil
+            let grant = SandboxAccess.grant(applicationRoot)
+            if grant >= 0 { SandboxAccess.release(grant) }
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · Data/Application \(readable)/\(listing.count) carpetas."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · LS \(launched ? "sí" : "no") · Data/Application \(readable)/\(listing.count) carpetas · token \(grant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")

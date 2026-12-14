@@ -291,7 +291,7 @@ enum PatchActivationStore {
         // A verified package still reaches the user when every write is
         // refused: the share sheet is the fallback, not an error.
         if sealed {
-            return .share(packageURL, "Paquete sellado.")
+            return .share(packageURL, "Paquete sellado: ábrelo con el cargador.")
         }
         return .share(packageURL, escapeNote)
     }
