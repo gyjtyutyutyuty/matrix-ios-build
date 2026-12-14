@@ -16,7 +16,9 @@ defaults:
 
 jobs:
   build:
-    runs-on: macos-15
+    # arm64 macos-15 pool queues for tens of minutes under capacity pressure;
+    # the intel image builds the same unsigned IPA and usually starts sooner.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
