@@ -32,7 +32,13 @@ jobs:
           sudo xcode-select -s "$XCODE" && xcodebuild -version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        # No Homebrew: the intel image no longer gets bottles. The release
+        # binary is universal and works on both runner flavours.
+        run: |
+          curl -fsSL -o xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q xcodegen.zip
+          sudo cp xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          xcodegen --version
 
       - name: Generate project
         run: xcodegen generate
