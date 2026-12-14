@@ -245,33 +245,39 @@ enum PatchActivationStore {
         // applies, so the loader sees exactly the files it wrote itself.
         var escapeNote: String?
         if !sealed, SandboxAccess.isSupported {
+            // A failed whole-root grant is not the end of the road: the
+            // container manager and LaunchServices hand out a token for the
+            // one path the install needs. `PatchInstaller` resolves and
+            // verifies that path itself, so attempt it every time and let the
+            // install report the precise step that failed.
             let ready = await Task.detached(priority: .userInitiated) {
-                SandboxAccess.isReady || SandboxAccess.activate()
+                SandboxAccess.activate()
+            }.value
+            if !ready {
+                Diagnostics.log(
+                    .sandbox,
+                    "\(SandboxAccess.backend.title): sin token global; intentando ruta por contenedor"
+                )
+            }
+
+            let bundles = PatchTargets.bundles(for: patch)
+            let installed = await Task.detached(priority: .userInitiated) {
+                PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
             }.value
 
-            if ready {
-                let bundles = PatchTargets.bundles(for: patch)
-                let installed = await Task.detached(priority: .userInitiated) {
-                    PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
-                }.value
-
-                switch installed {
-                case .success(let report):
-                    Diagnostics.log(
-                        .sandbox,
-                        "\(SandboxAccess.backend.title) aplicó \(report.project): \(report.files.count) archivo(s) en \(report.bundleID)"
-                    )
-                    return .applied(report)
-                case .failure(let error):
-                    escapeNote = error.errorDescription
-                    Diagnostics.log(
-                        .sandbox,
-                        "\(SandboxAccess.backend.title): sin escritura para \(patch.id) · \(error.errorDescription ?? "sin detalle")"
-                    )
-                }
-            } else {
-                escapeNote = "La cadena \(SandboxAccess.backend.title) no activó en iOS \(environment.osVersion)."
-                Diagnostics.log(.sandbox, escapeNote ?? "")
+            switch installed {
+            case .success(let report):
+                Diagnostics.log(
+                    .sandbox,
+                    "\(SandboxAccess.backend.title) aplicó \(report.project): \(report.files.count) archivo(s) en \(report.bundleID)"
+                )
+                return .applied(report)
+            case .failure(let error):
+                escapeNote = error.errorDescription
+                Diagnostics.log(
+                    .sandbox,
+                    "\(SandboxAccess.backend.title): sin escritura para \(patch.id) · \(error.errorDescription ?? "sin detalle")"
+                )
             }
         }
 

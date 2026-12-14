@@ -113,6 +113,29 @@ enum SystemContainer {
     }
 }
 
+/// The container manager answers per identifier, so no parent directory has
+/// to be listed. `MCMActivateContainerPath` both returns the path and keeps
+/// the sandbox extension alive for the process; TryStore uses the same call
+/// when the enumeration route is refused on iOS 27.
+enum MCMContainer {
+    static var available: Bool {
+        MCMBridgeAvailable()
+    }
+
+    static func path(for bundleID: String) -> String? {
+        guard available, !bundleID.isEmpty else { return nil }
+        var error: NSString?
+        guard let raw = MCMActivateContainerPath(2, bundleID, false, &error) else {
+            return nil
+        }
+        let path = raw as String
+        if path == "/var" || path.hasPrefix("/var/") {
+            return "/private" + path
+        }
+        return path
+    }
+}
+
 /// Walks the app containers after worse_query granted the parent, matching by
 /// container identity, never by directory order.
 enum AppContainerLocator {
@@ -130,6 +153,11 @@ enum AppContainerLocator {
         for bundle in bundles {
             if let path = SystemContainer.path(for: bundle), SandboxFS.exists(path) {
                 return AppContainerMatch(path: path, identifier: bundle, evidence: "launchservices")
+            }
+        }
+        for bundle in bundles {
+            if let path = MCMContainer.path(for: bundle), SandboxFS.exists(path) {
+                return AppContainerMatch(path: path, identifier: bundle, evidence: "container-manager")
             }
         }
         return walk { ContainerMetadata.isMatch($0, bundles: bundles) }

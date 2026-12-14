@@ -95,14 +95,9 @@ enum PatchRunner {
     /// Puts the game's original bytes back from the apply-time backup and
     /// clears the slot so the card returns to LISTO.
     static func restore(_ patch: AimPatch) async -> Outcome {
-        let ready = await Task.detached(priority: .userInitiated) {
-            SandboxAccess.isReady || SandboxAccess.activate()
+        await Task.detached(priority: .userInitiated) {
+            SandboxAccess.activate()
         }.value
-        guard ready else {
-            let message = "La cadena \(SandboxAccess.backend.title) no activó; no hay acceso para restaurar."
-            Diagnostics.log(.patch, message)
-            return Outcome(state: .failed(message), message: message, success: false, share: nil)
-        }
 
         let result = await Task.detached(priority: .userInitiated) {
             PatchInstaller.restore(packageID: patch.packageID)

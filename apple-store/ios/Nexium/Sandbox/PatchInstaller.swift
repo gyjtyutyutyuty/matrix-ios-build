@@ -91,6 +91,10 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "LaunchServices resolvió \(bundleID) → \(path)")
             return path
         }
+        if let path = MCMContainer.path(for: bundleID), usableContainer(path) {
+            Diagnostics.log(.sandbox, "ContainerManager resolvió \(bundleID) → \(path)")
+            return path
+        }
         return scanContainers(for: bundleID)
     }
 
@@ -113,6 +117,11 @@ enum PatchInstaller {
 
     private static func usableContainer(_ path: String) -> Bool {
         let documents = (path as NSString).appendingPathComponent("Documents")
+        // The container manager keeps its own extension alive, so the path can
+        // already be open before worse_query is asked for anything.
+        if SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
+            return true
+        }
         let handle = SandboxAccess.grant(path)
         defer { SandboxAccess.release(handle) }
         if handle >= 0, SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
@@ -122,7 +131,7 @@ enum PatchInstaller {
         // in is still grantable. Try the precise destination before giving up.
         let nested = SandboxAccess.grant(documents)
         defer { SandboxAccess.release(nested) }
-        return nested >= 0 && SandboxFS.exists(documents)
+        return SandboxFS.exists(documents)
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a
@@ -139,12 +148,13 @@ enum PatchInstaller {
             let listing = SandboxFS.list(applicationRoot)
             let readable = listing.filter(\.isDirectory).count
             let launched = SystemContainer.path(for: bundleID) != nil
+            let managed = MCMContainer.path(for: bundleID) != nil
             let grant = SandboxAccess.grant(applicationRoot)
             if grant >= 0 { SandboxAccess.release(grant) }
             return ProbeResult(
                 container: nil,
                 writable: false,
-                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · LS \(launched ? "sí" : "no") · Data/Application \(readable)/\(listing.count) carpetas · token \(grant)."
+                detail: "Contenedor de \(bundleID) no encontrado · mapa \(mapped) · LS \(launched ? "sí" : "no") · MCM \(managed ? "sí" : "no") · Data/Application \(readable)/\(listing.count) carpetas · token \(grant)."
             )
         }
         let target = (container as NSString).appendingPathComponent("Documents/.nexium-probe")
@@ -199,7 +209,11 @@ enum PatchInstaller {
         }
 
         let root = primary.0
-        guard SandboxAccess.grant(root) >= 0 else {
+        // A grant on the root is not the only way in: the container manager
+        // keeps its own token alive for the exact path, so a refused
+        // worse_query grant still leaves the destination readable.
+        let handle = SandboxAccess.grant(root)
+        if handle < 0, !SandboxFS.exists(root) {
             return .failure(.noGrant(root))
         }
 
