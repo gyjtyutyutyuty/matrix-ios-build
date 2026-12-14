@@ -198,16 +198,13 @@ enum ContainerSweep {
     private static let lock = NSLock()
     private static var cache: [String: String] = [:]
     private static var cacheAt = Date.distantPast
+    private static var missAt = Date.distantPast
     private static let lifetime: TimeInterval = 120
     private(set) static var lastCount = 0
+    private(set) static var lastReport = ""
 
     static func directories(limit: UInt64 = 2_000_000) -> [String] {
-        let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
-        let found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
-            // Pathleak strips the /private alias; the rest of the pipeline is
-            // written against the canonical /private/var spelling.
-            path.hasPrefix("/var/") ? "/private" + path : path
-        }.filter {
+        let found = InodeScan.entries(in: applicationRoot, limit: limit).filter {
             UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
         }
         lastCount = found.count
@@ -216,53 +213,90 @@ enum ContainerSweep {
 
     static func locate(bundles: [String]) -> AppContainerMatch? {
         guard !bundles.isEmpty else { return nil }
+        let wanted = Set(bundles.map { $0.lowercased() })
+
         lock.lock()
         if Date().timeIntervalSince(cacheAt) < lifetime,
-           let hit = bundles.compactMap({ bundle in cache[bundle].map { (bundle, $0) } }).first {
+           let hit = bundles.compactMap({ bundle in cache[bundle.lowercased()].map { (bundle, $0) } }).first {
             lock.unlock()
             return AppContainerMatch(path: hit.1, identifier: hit.0, evidence: "cache")
         }
+        if Date().timeIntervalSince(missAt) < lifetime {
+            let recent = lastReport
+            lock.unlock()
+            Diagnostics.log(.sandbox, "Barrido reciente sin coincidencia · \(recent)")
+            return nil
+        }
         lock.unlock()
 
-        let wanted = Set(bundles.map { $0.lowercased() })
         let directories = directories()
-        guard !directories.isEmpty else { return nil }
+        guard !directories.isEmpty else {
+            recordMiss("inodo 0")
+            return nil
+        }
 
         // The xattr read needs no grant on 27.0.x; that is the whole point of
         // this pass. Only containers without it pay for a grant below.
+        var xattrCount = 0
         for directory in directories {
-            guard
-                let identifier = attributeIdentifier(directory),
-                wanted.contains(identifier.lowercased())
-            else {
-                continue
-            }
+            guard let identifier = attributeIdentifier(directory) else { continue }
+            xattrCount += 1
             remember(identifier, directory)
-            return AppContainerMatch(path: directory, identifier: identifier, evidence: "xattr")
+            if wanted.contains(identifier.lowercased()) {
+                Diagnostics.log(.sandbox, "Barrido: xattr \(xattrCount)/\(directories.count) → \(identifier)")
+                return AppContainerMatch(path: directory, identifier: identifier, evidence: "xattr")
+            }
         }
 
+        var grants = 0
+        var readable = 0
         for directory in directories {
             let handle = SandboxAccess.grant(directory)
             guard handle >= 0 else { continue }
+            grants += 1
             defer { SandboxAccess.release(handle) }
+
+            // The preference file is named after the bundle and survives the
+            // metadata plist changes across 27.x. One stat per candidate is
+            // cheaper than trusting a plist that may no longer exist.
+            if let bundle = bundles.first(where: {
+                SandboxFS.exists(directory + "/Library/Preferences/" + $0 + ".plist")
+            }) {
+                remember(bundle, directory)
+                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) prefs → \(bundle)")
+                return AppContainerMatch(path: directory, identifier: bundle, evidence: "prefs")
+            }
+
             guard
                 let data = SandboxFS.read(directory + "/" + ContainerMetadata.fileName, limit: 64 * 1024),
-                let identifier = ContainerMetadata.identifier(from: data),
-                wanted.contains(identifier.lowercased())
+                let identifier = ContainerMetadata.identifier(from: data)
             else {
                 continue
             }
+            readable += 1
             remember(identifier, directory)
-            return AppContainerMatch(path: directory, identifier: identifier, evidence: "metadata")
+            if wanted.contains(identifier.lowercased()) {
+                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) metadata \(readable) → \(identifier)")
+                return AppContainerMatch(path: directory, identifier: identifier, evidence: "metadata")
+            }
         }
+        recordMiss("dirs \(directories.count) · xattr \(xattrCount) · grants \(grants) · metadata \(readable)")
         return nil
     }
 
     private static func remember(_ identifier: String, _ path: String) {
         lock.lock()
-        cache[identifier] = path
+        cache[identifier.lowercased()] = path
         cacheAt = Date()
         lock.unlock()
+    }
+
+    private static func recordMiss(_ report: String) {
+        lock.lock()
+        missAt = Date()
+        lastReport = report
+        lock.unlock()
+        Diagnostics.log(.sandbox, "Barrido sin coincidencia · \(report)")
     }
 
     private static func attributeIdentifier(_ path: String) -> String? {
@@ -271,6 +305,19 @@ enum ContainerSweep {
         guard length > 0 else { return nil }
         let value = String(cString: buffer)
         return value.isEmpty ? nil : value
+    }
+}
+
+enum InodeScan {
+    /// Paths directly inside `directory`, resolved through `fsgetpath`. No
+    /// listing, no grant: the vnode cache answers for the whole volume.
+    static func entries(in directory: String, limit: UInt64 = 2_000_000) -> [String] {
+        let ceiling = Pathleak.dynamicMaxInode(directory: directory, ceiling: limit)
+        let leaked = Pathleak.list(directory: directory, maxInode: ceiling)
+        let wantsPrivate = directory.hasPrefix("/private/")
+        return leaked.map { path in
+            wantsPrivate && path.hasPrefix("/var/") ? "/private" + path : path
+        }
     }
 }
 
@@ -309,66 +356,54 @@ enum LaunchServicesCatalog {
             }
         }
 
-        guard let newest = storeCandidates().max(by: { left, right in
-            if left.modified != right.modified { return left.modified < right.modified }
-            return left.size < right.size
-        }) else {
+        var notes: [String] = []
+        var best: (snapshot: LaunchServicesSnapshot, signature: String, bytes: Int, path: String)?
+
+        for directory in storeDirectories(notes: &notes) {
+            let names = fileNames(in: directory, notes: &notes)
+            for name in names {
+                let path = (directory as NSString).appendingPathComponent(name)
+                let (data, token) = read(path, parent: directory)
+                guard let data else {
+                    notes.append("\(name) ilegible token \(token)")
+                    continue
+                }
+                guard data.count <= LaunchServicesStore.maximumStoreBytes else {
+                    notes.append("\(name) \(data.count) B")
+                    continue
+                }
+                guard let parsed = LaunchServicesStore.parse(data) else {
+                    notes.append("\(name) parse \(data.count) B")
+                    continue
+                }
+                notes.append("\(name) \(parsed.layoutLabel)/\(parsed.mappedContainerCount)")
+                if best == nil || parsed.mappedContainerCount > best!.snapshot.mappedContainerCount {
+                    best = (parsed, "\(path)|\(data.count)", data.count, path)
+                }
+            }
+        }
+
+        lastError = notes.joined(separator: " · ")
+        guard let best else {
             lastSummary = "no"
-            lastError = "store no encontrado"
             cache = ("none", Date(), nil)
-            Diagnostics.log(.sandbox, "LaunchServices store: no encontrado")
+            Diagnostics.log(.sandbox, "lsd: \(lastError.isEmpty ? "sin candidatos" : lastError)")
             return nil
         }
 
-        let signature = "\(newest.url.path)|\(newest.size)|\(newest.modified.timeIntervalSince1970)"
-        if let cached = cache, cached.signature == signature {
-            cache = (signature, Date(), cached.snapshot)
-            return cached.snapshot
-        }
-
-        let handle = SandboxAccess.grant(newest.parent)
-        defer {
-            if handle >= 0 { SandboxAccess.release(handle) }
-        }
-        guard
-            let data = try? Data(contentsOf: newest.url, options: .mappedIfSafe),
-            data.count <= LaunchServicesStore.maximumStoreBytes
-        else {
-            lastSummary = "ilegible"
-            lastError = "lectura denegada \(newest.url.lastPathComponent) token \(handle)"
-            cache = (signature, Date(), nil)
-            Diagnostics.log(.sandbox, "LaunchServices store ilegible \(newest.url.path) token \(handle)")
-            return nil
-        }
-        guard let snapshot = LaunchServicesStore.parse(data) else {
-            lastSummary = "parse falló"
-            lastError = "parse \(data.count) B"
-            cache = (signature, Date(), nil)
-            Diagnostics.log(.sandbox, "LaunchServices store parse falló bytes=\(data.count)")
-            return nil
-        }
-
-        lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
-        lastError = ""
-        cache = (signature, Date(), snapshot)
+        lastSummary = "\(best.snapshot.layoutLabel)/\(best.snapshot.mappedContainerCount)"
+        cache = (best.signature, Date(), best.snapshot)
         Diagnostics.log(
             .sandbox,
-            "LaunchServices store \(newest.url.lastPathComponent) layout=\(snapshot.layoutLabel) contenedores=\(snapshot.mappedContainerCount) bytes=\(data.count)"
+            "lsd: \(best.path) layout=\(best.snapshot.layoutLabel) contenedores=\(best.snapshot.mappedContainerCount) bytes=\(best.bytes) · \(lastError)"
         )
-        return snapshot
+        return best.snapshot
     }
 
-    private struct Candidate {
-        let url: URL
-        let parent: String
-        let size: Int
-        let modified: Date
-    }
-
-    private static func storeCandidates() -> [Candidate] {
+    private static func storeDirectories(notes: inout [String]) -> [String] {
         var directories: [String] = []
         var seen = Set<String>()
-        func addDirectory(_ raw: String) {
+        func add(_ raw: String) {
             let path = canonical(raw)
             guard !path.isEmpty, seen.insert(path).inserted else { return }
             directories.append(path)
@@ -376,57 +411,97 @@ enum LaunchServicesCatalog {
 
         var lsdError: NSString?
         if let lsd = MCMActivateContainerPath(10, "com.apple.lsd", false, &lsdError) {
-            addDirectory((lsd as String) + "/Library/Caches")
-        }
-        addDirectory("/private/var/mobile/Library/Caches")
-        addDirectory("/private/var/db/lsd")
-
-        // iOS 27 keeps lsd in the System data containers. The listing is free
-        // when the parent is readable; the metadata names the right one.
-        let systemRoot = "/private/var/mobile/Containers/Data/System"
-        let systemGrant = SandboxAccess.grant(systemRoot)
-        defer {
-            if systemGrant >= 0 { SandboxAccess.release(systemGrant) }
-        }
-        for entry in SandboxFS.list(systemRoot) where entry.isDirectory {
-            if identifierAttribute(entry.path) == "com.apple.lsd" {
-                addDirectory(entry.path + "/Library/Caches")
-            }
+            add((lsd as String) + "/Library/Caches")
+            notes.append("MCM lsd sí")
+        } else {
+            notes.append("MCM lsd \(lsdError.map(String.init) ?? "no")")
         }
 
-        var candidates: [Candidate] = []
-        for directory in directories {
-            let grant = SandboxAccess.grant(directory)
+        add("/private/var/mobile/Library/Caches")
+        add("/private/var/db/lsd")
+
+        // lsd runs from a System data container on 27. Listing it is free when
+        // the parent is readable; the xattr or the metadata plist names the
+        // right one. When the parent refuses to list, fsgetpath still resolves
+        // the container directories.
+        var systemHits = 0
+        for root in [
+            "/private/var/mobile/Containers/Data/System",
+            "/private/var/mobile/Containers/Data/InternalDaemon",
+        ] {
+            let grant = SandboxAccess.grant(root)
             defer {
                 if grant >= 0 { SandboxAccess.release(grant) }
             }
-            let manager = FileManager.default
-            guard let names = try? manager.contentsOfDirectory(atPath: directory) else { continue }
-            for name in names
-            where name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix(".csstore") {
-                let path = (directory as NSString).appendingPathComponent(name)
+            var candidates = SandboxFS.list(root).filter(\.isDirectory).map(\.path)
+            if candidates.isEmpty {
+                candidates = InodeScan.entries(in: root).filter {
+                    UUID(uuidString: ($0 as NSString).lastPathComponent) != nil
+                }
+            }
+            for path in candidates {
+                if identifierAttribute(path) == "com.apple.lsd" {
+                    add(path + "/Library/Caches")
+                    systemHits += 1
+                    continue
+                }
+                let token = SandboxAccess.grant(path)
+                guard token >= 0 else { continue }
+                defer { SandboxAccess.release(token) }
                 guard
-                    let attributes = try? manager.attributesOfItem(atPath: path),
-                    let size = attributes[.size] as? NSNumber,
-                    size.intValue >= LaunchServicesStore.minimumStoreBytes,
-                    size.intValue <= LaunchServicesStore.maximumStoreBytes,
-                    let modified = attributes[.modificationDate] as? Date,
-                    let header = try? FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+                    let data = SandboxFS.read(path + "/" + ContainerMetadata.fileName, limit: 64 * 1024),
+                    ContainerMetadata.identifier(from: data) == "com.apple.lsd"
                 else {
                     continue
                 }
-                let magic = (try? header.read(upToCount: 4)) ?? Data()
-                try? header.close()
-                guard magic == Data([0x62, 0x64, 0x73, 0x6C]) else { continue }
-                candidates.append(Candidate(
-                    url: URL(fileURLWithPath: path),
-                    parent: directory,
-                    size: size.intValue,
-                    modified: modified
-                ))
+                add(path + "/Library/Caches")
+                systemHits += 1
             }
         }
-        return candidates
+        if systemHits > 0 { notes.append("System lsd \(systemHits)") }
+        return directories
+    }
+
+    private static func fileNames(in directory: String, notes: inout [String]) -> [String] {
+        func wanted(_ path: String) -> Bool {
+            let name = (path as NSString).lastPathComponent
+            return name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix(".csstore")
+        }
+
+        let grant = SandboxAccess.grant(directory)
+        defer {
+            if grant >= 0 { SandboxAccess.release(grant) }
+        }
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: directory) {
+            let hits = names.filter { $0.hasPrefix("com.apple.LaunchServices-") && $0.hasSuffix(".csstore") }
+            notes.append("\(abbreviate(directory)) token \(grant) \(names.count) nombres \(hits.count) store")
+            return hits
+        }
+
+        // The directory refuses to list even with the grant. Resolve the store
+        // entries by inode instead; that needs no directory access at all.
+        let hits = InodeScan.entries(in: directory)
+            .filter(wanted)
+            .map { ($0 as NSString).lastPathComponent }
+        notes.append("\(abbreviate(directory)) token \(grant) inodo \(hits.count) store")
+        return hits
+    }
+
+    private static func read(_ path: String, parent: String) -> (Data?, Int64) {
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe) {
+            return (data, -1)
+        }
+        let token = SandboxAccess.grant(parent)
+        defer {
+            if token >= 0 { SandboxAccess.release(token) }
+        }
+        return (try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe), token)
+    }
+
+    private static func abbreviate(_ path: String) -> String {
+        path.replacingOccurrences(of: "/private/var/mobile/Containers/Data/", with: "")
+            .replacingOccurrences(of: "/private/var/mobile", with: "~")
+            .replacingOccurrences(of: "/private/var", with: "var")
     }
 
     private static func canonical(_ path: String) -> String {

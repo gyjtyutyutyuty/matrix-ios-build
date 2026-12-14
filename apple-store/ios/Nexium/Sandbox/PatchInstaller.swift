@@ -77,32 +77,52 @@ enum PatchInstaller {
     /// the metadata plist second. Returns nil when the app is not installed.
     static func container(for bundleID: String) -> String? {
         let mapped = SandboxAccess.identifierPaths()
-        if let path = mapped[bundleID], usableContainer(path) {
-            return path
+        if let path = mapped[bundleID] {
+            let usable = usableContainer(path)
+            Diagnostics.log(.sandbox, "mapa \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
+            if usable { return path }
+        } else {
+            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas")
         }
+
         let reverse = SandboxAccess.pathIdentifiers()
             .filter { $0.value == bundleID }
             .map(\.key)
             .sorted()
         for path in reverse where usableContainer(path) {
+            Diagnostics.log(.sandbox, "mapa inverso resolvió \(bundleID) → \(path)")
             return path
         }
-        if let path = InstalledApps.containerPath(for: bundleID), usableContainer(path) {
-            Diagnostics.log(.sandbox, "MobileInstallation resolvió \(bundleID) → \(path)")
-            return path
+
+        if let path = InstalledApps.containerPath(for: bundleID) {
+            let exists = SandboxFS.exists(path)
+            let token = SandboxAccess.grant(path)
+            if token >= 0 { SandboxAccess.release(token) }
+            Diagnostics.log(.sandbox, "MobileInstallation \(bundleID) → \(path) · existe \(exists ? "sí" : "no") · token \(token)")
+            if usableContainer(path) { return path }
+        } else {
+            Diagnostics.log(.sandbox, "MobileInstallation sin ruta para \(bundleID) · \(InstalledApps.available ? "activo" : "no disponible")")
         }
-        if let path = LaunchServicesCatalog.containerPath(for: bundleID), usableContainer(path) {
-            Diagnostics.log(.sandbox, "Store de LaunchServices resolvió \(bundleID) → \(path)")
-            return path
+
+        if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
+            Diagnostics.log(.sandbox, "Store de lsd \(bundleID) → \(path)")
+            if usableContainer(path) { return path }
         }
-        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
-            Diagnostics.log(.sandbox, "LaunchServices resolvió \(bundleID) → \(path)")
-            return path
+
+        if let path = SystemContainer.path(for: bundleID) {
+            Diagnostics.log(.sandbox, "LSApplicationProxy \(bundleID) → \(path)")
+            if usableContainer(path) { return path }
+        } else {
+            Diagnostics.log(.sandbox, "LSApplicationProxy sin ruta para \(bundleID)")
         }
-        if let path = MCMContainer.path(for: bundleID), usableContainer(path) {
-            Diagnostics.log(.sandbox, "ContainerManager resolvió \(bundleID) → \(path)")
-            return path
+
+        if let path = MCMContainer.path(for: bundleID) {
+            Diagnostics.log(.sandbox, "ContainerManager \(bundleID) → \(path)")
+            if usableContainer(path) { return path }
+        } else {
+            Diagnostics.log(.sandbox, "ContainerManager sin ruta para \(bundleID) · \(MCMContainer.lastError)")
         }
+
         if let swept = ContainerSweep.locate(bundles: [bundleID]), usableContainer(swept.path) {
             Diagnostics.log(.sandbox, "Barrido \(swept.evidence) resolvió \(bundleID) → \(swept.path)")
             return swept.path
@@ -135,15 +155,28 @@ enum PatchInstaller {
             return true
         }
         let handle = SandboxAccess.grant(path)
-        defer { SandboxAccess.release(handle) }
-        if handle >= 0, SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
-            return true
+        if handle >= 0 {
+            defer { SandboxAccess.release(handle) }
+            if SandboxFS.exists(documents) || SandboxFS.isWritable(path) {
+                return true
+            }
         }
         // The container root can be refused while the folder the patch lands
         // in is still grantable. Try the precise destination before giving up.
         let nested = SandboxAccess.grant(documents)
-        defer { SandboxAccess.release(nested) }
-        return SandboxFS.exists(documents)
+        if nested >= 0 {
+            defer { SandboxAccess.release(nested) }
+            if SandboxFS.exists(documents) { return true }
+        }
+        // A refused probe is not a wrong path. lstat is metadata only, so a
+        // real container directory is kept and the install reports the exact
+        // step that denied the write instead of claiming the app is missing.
+        var info = stat()
+        let real = lstat(path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+        if real {
+            Diagnostics.log(.sandbox, "\(path) existe sin acceso directo; se usa al aplicar")
+        }
+        return real
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a
