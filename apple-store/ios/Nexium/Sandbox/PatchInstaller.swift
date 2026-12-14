@@ -79,7 +79,43 @@ enum PatchInstaller {
     /// ThreeOneOSSix's `ContainerStore.resolveAppContainerPath`: LaunchServices
     /// store, then the container manager, then worse_query's index, then the
     /// metadata plist. No other source is consulted.
+    private static let resolvedKey = "nexium.container.resolved"
+    private static let resolvedLock = NSLock()
+    private static var resolvedCache: [String: String] = [:]
+    private static var resolvedLoaded = false
+
+    private static func rememberedContainer(for bundleID: String) -> String? {
+        resolvedLock.lock()
+        if !resolvedLoaded {
+            resolvedCache = (UserDefaults.standard.dictionary(forKey: resolvedKey) as? [String: String]) ?? [:]
+            resolvedLoaded = true
+        }
+        let hit = resolvedCache[bundleID]
+        resolvedLock.unlock()
+        return hit
+    }
+
+    private static func rememberContainer(_ path: String, for bundleID: String) {
+        resolvedLock.lock()
+        resolvedCache[bundleID] = path
+        UserDefaults.standard.set(resolvedCache, forKey: resolvedKey)
+        resolvedLock.unlock()
+    }
+
     static func container(for bundleID: String) -> String? {
+        // The path is stable for the life of an install; one lstat is all the
+        // confirmation it needs before the slow sources are skipped.
+        if let cached = rememberedContainer(for: bundleID), usableContainer(cached) {
+            return cached
+        }
+        if let resolved = resolveContainer(for: bundleID) {
+            rememberContainer(resolved, for: bundleID)
+            return resolved
+        }
+        return nil
+    }
+
+    private static func resolveContainer(for bundleID: String) -> String? {
         if let own = Bundle.main.bundleIdentifier, own == bundleID {
             let home = NSHomeDirectory()
             if usableContainer(home) {

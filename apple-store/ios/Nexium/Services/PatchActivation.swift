@@ -243,8 +243,12 @@ enum PatchActivationStore {
         // decode the package and write each rule into the real destination
         // inside the target container. This is the same payload shape TryStore
         // applies, so the loader sees exactly the files it wrote itself.
+        // A package whose envelope carries no in-band key still gets the
+        // install attempt: PatchInstaller decodes and verifies on its own and
+        // reports the exact reason. Skipping here made every card fall back to
+        // the loader with a "sealed" note the packages do not deserve.
         var escapeNote: String?
-        if !sealed, SandboxAccess.isSupported {
+        if SandboxAccess.isSupported {
             // A failed whole-root grant is not the end of the road: the
             // container manager and LaunchServices hand out a token for the
             // one path the install needs. `PatchInstaller` resolves and
@@ -295,9 +299,10 @@ enum PatchActivationStore {
         }
 
         // A verified package still reaches the user when every write is
-        // refused: the share sheet is the fallback, not an error.
+        // refused: the share sheet is the fallback, and the note carries the
+        // precise step that failed instead of a generic "sealed" label.
         if sealed {
-            return .share(packageURL, "Paquete sellado: ábrelo con el cargador.")
+            return .share(packageURL, escapeNote ?? "El cargador importa este paquete.")
         }
         return .share(packageURL, escapeNote)
     }

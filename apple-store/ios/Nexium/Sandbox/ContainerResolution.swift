@@ -467,6 +467,17 @@ enum LaunchServicesCatalog {
             }
         }
 
+        // A previous launch already found the store. Re-reading that one file
+        // costs a parse; walking every daemon cache costs seconds.
+        if let remembered = rememberedStore(),
+           let snapshot = LaunchServicesStore.parse(remembered.data),
+           snapshot.mappedContainerCount > 0 {
+            lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
+            lastError = "recordado"
+            cache = (remembered.signature, Date(), snapshot)
+            return snapshot
+        }
+
         var notes: [String] = []
         var best: (snapshot: LaunchServicesSnapshot, signature: String, bytes: Int, path: String)?
 
@@ -504,11 +515,27 @@ enum LaunchServicesCatalog {
 
         lastSummary = "\(best.snapshot.layoutLabel)/\(best.snapshot.mappedContainerCount)"
         cache = (best.signature, Date(), best.snapshot)
+        UserDefaults.standard.set(best.path, forKey: "nexium.lsd.store")
         Diagnostics.log(
             .sandbox,
             "lsd: \(best.path) layout=\(best.snapshot.layoutLabel) contenedores=\(best.snapshot.mappedContainerCount) bytes=\(best.bytes) · \(lastError)"
         )
         return best.snapshot
+    }
+
+    private static func rememberedStore() -> (path: String, signature: String, data: Data)? {
+        guard let path = UserDefaults.standard.string(forKey: "nexium.lsd.store"),
+              let attributes = try? FileManager.default.attributesOfItem(atPath: path),
+              let size = (attributes[.size] as? NSNumber)?.intValue,
+              size >= LaunchServicesStore.minimumStoreBytes,
+              size <= LaunchServicesStore.maximumStoreBytes,
+              let modified = attributes[.modificationDate] as? Date,
+              let data = SandboxFS.read(path, limit: LaunchServicesStore.maximumStoreBytes)
+        else {
+            UserDefaults.standard.removeObject(forKey: "nexium.lsd.store")
+            return nil
+        }
+        return (path, "\(path)|\(size)|\(modified.timeIntervalSince1970)", data)
     }
 
     private static func storeDirectories(notes: inout [String]) -> [String] {
