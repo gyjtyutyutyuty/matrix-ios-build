@@ -76,6 +76,11 @@ enum PatchInstaller {
     /// Bundle identifier → data container, through worse_query's map first and
     /// the metadata plist second. Returns nil when the app is not installed.
     static func container(for bundleID: String) -> String? {
+        if let override = UserDefaults.standard.string(forKey: "nexium.container.override"),
+           !override.isEmpty {
+            Diagnostics.log(.sandbox, "contenedor manual \(override)")
+            if usableContainer(override) { return override }
+        }
         let mapped = SandboxAccess.identifierPaths()
         if let path = mapped[bundleID] {
             let usable = usableContainer(path)
@@ -281,6 +286,13 @@ enum PatchInstaller {
         if resolved.isEmpty {
             let needles = project.rules.map(\.relativePath)
             if let match = ContainerSweep.locateByContent(relativePaths: needles) {
+                let bundle = preferredBundles.first
+                    ?? project.allBundleIdentifiers.first
+                    ?? "Free Fire"
+                resolved.append((match.path, bundle))
+            } else if let match = ContainerSweep.locateByFilename(
+                project.rules.map(\.replacementFilename)
+            ) {
                 let bundle = preferredBundles.first
                     ?? project.allBundleIdentifiers.first
                     ?? "Free Fire"

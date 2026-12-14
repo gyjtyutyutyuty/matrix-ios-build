@@ -14,6 +14,8 @@ struct SettingsView: View {
     @State private var escapeProbe: String?
     @State private var probingEscape = false
     @State private var showingLogs = false
+    @State private var containers: [String] = []
+    @State private var manualContainer = UserDefaults.standard.string(forKey: "nexium.container.override") ?? ""
 
     var body: some View {
         ScreenScroll(topPadding: 14) {
@@ -152,6 +154,32 @@ struct SettingsView: View {
             GhostButton(title: "Abrir Free Fire MAX", systemImage: "play.fill") {
                 _ = GameLauncher.open(bundleID: "com.dts.freefiremax")
                 MobileInstallationMap.refresh()
+            }
+            GhostButton(title: "Escanear contenedores", systemImage: "folder") {
+                containers = ContainerSweep.directories()
+            }
+            if !containers.isEmpty {
+                Menu {
+                    Button("Automático") {
+                        manualContainer = ""
+                        UserDefaults.standard.removeObject(forKey: "nexium.container.override")
+                    }
+                    ForEach(containers, id: \.self) { path in
+                        Button((path as NSString).lastPathComponent) {
+                            manualContainer = path
+                            UserDefaults.standard.set(path, forKey: "nexium.container.override")
+                        }
+                    }
+                } label: {
+                    Text(manualContainer.isEmpty
+                         ? "Elegir contenedor (\(containers.count))"
+                         : (manualContainer as NSString).lastPathComponent)
+                        .font(Theme.mono(12))
+                        .foregroundStyle(Theme.ice)
+                }
+            }
+            if !manualContainer.isEmpty {
+                KeyRow(label: "Manual", value: manualContainer, mono: true)
             }
             Text("El contenedor aparece cuando el juego se abre una vez. Vuelve después y aplica el parche.")
                 .font(Theme.body(11))

@@ -294,6 +294,49 @@ enum ContainerSweep {
         return nil
     }
 
+    /// Finds the game container by the name of the files a package replaces,
+    /// regardless of the directories above them. The package path may not
+    /// match the live layout on 27.x; the asset file name does.
+    static func locateByFilename(_ names: [String], capPerContainer: Int = 8000) -> AppContainerMatch? {
+        let wanted = Set(names.map { ($0 as NSString).lastPathComponent })
+        guard !wanted.isEmpty else { return nil }
+
+        var granted = 0
+        var scanned = 0
+        for directory in directories() {
+            let root = SandboxAccess.grant(directory)
+            guard root >= 0 else { continue }
+            granted += 1
+            defer { SandboxAccess.release(root) }
+
+            var queue: [(path: String, depth: Int)] = [
+                (directory + "/Documents", 0),
+                (directory + "/Library", 0),
+            ]
+            var visited = 0
+            while let current = queue.first {
+                queue.removeFirst()
+                guard visited < capPerContainer else { break }
+                let entries = SandboxFS.list(current.path)
+                if entries.isEmpty { continue }
+                scanned += 1
+                for entry in entries {
+                    visited += 1
+                    if wanted.contains(entry.name) {
+                        Diagnostics.log(.sandbox, "Barrido por nombre: \(granted) grants → \(entry.path)")
+                        return AppContainerMatch(path: directory, identifier: "", evidence: "nombre")
+                    }
+                    if entry.isDirectory, current.depth < 6, !entry.name.hasPrefix(".") {
+                        queue.append((entry.path, current.depth + 1))
+                    }
+                    if visited >= capPerContainer { break }
+                }
+            }
+        }
+        Diagnostics.log(.sandbox, "Barrido por nombre sin coincidencia · \(granted) grants · \(scanned) carpetas")
+        return nil
+    }
+
     static func locate(bundles: [String]) -> AppContainerMatch? {
         guard !bundles.isEmpty else { return nil }
         let wanted = Set(bundles.map { $0.lowercased() })
