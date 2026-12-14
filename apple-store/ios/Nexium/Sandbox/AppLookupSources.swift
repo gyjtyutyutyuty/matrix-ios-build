@@ -44,7 +44,7 @@ enum MobileInstallationMap {
             defer { SandboxAccess.release(parentGrant) }
 
             guard let data = SandboxFS.read(path, limit: 32 << 20) else {
-                notes.append("\(path.split(separator: "/").last ?? "?") ilegible")
+                notes.append("\((path as NSString).lastPathComponent) ilegible")
                 continue
             }
             guard
@@ -54,7 +54,7 @@ enum MobileInstallationMap {
                     format: nil
                 )
             else {
-                notes.append("\(path.split(separator: "/").last ?? "?") no es plist")
+                notes.append("\((path as NSString).lastPathComponent) no es plist")
                 continue
             }
             var collected: [String: String] = [:]
@@ -62,7 +62,7 @@ enum MobileInstallationMap {
             for (identifier, container) in collected where found[identifier.lowercased()] == nil {
                 found[identifier.lowercased()] = container
             }
-            notes.append("\(path.split(separator: "/").last ?? "?") \(collected.count)")
+            notes.append("\((path as NSString).lastPathComponent) \(collected.count)")
         }
 
         lock.lock()
