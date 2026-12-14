@@ -11,8 +11,10 @@ import UIKit
 ///   2. A live hash of `__TEXT,__text` recomputed from the loaded Mach-O and
 ///      compared against the manifest.
 ///
-/// Patching a check in the binary changes the text section. Re-signing it
-/// requires the release key, which never leaves the build machine.
+/// The manifest also carries the license verification key, so the key that
+/// decides whether a token is genuine is only ever as trustworthy as the
+/// build. Patching a check to accept a forged token changes the text section,
+/// which the same manifest records.
 enum IntegrityGuard {
     struct Report {
         let sealed: Bool
@@ -25,7 +27,7 @@ enum IntegrityGuard {
         var failures: [String] {
             var list: [String] = []
             guard sealed else { return list }
-            if !manifestVerified { list.append("manifest signature invalid") }
+            if !manifestVerified { list.append("manifest ausente o firma inválida") }
             if !textMatches { list.append("text section digest mismatch") }
             list.append(contentsOf: resourceFailures.map { "resource drift: \($0)" })
             return list
@@ -37,7 +39,46 @@ enum IntegrityGuard {
     static let manifestName = "IntegrityManifest.json"
     static let signatureName = "IntegrityManifest.sig"
 
-    static func verify() -> Report {
+    // MARK: - Manifest
+
+    private static let manifestLock = NSLock()
+    private static var manifestCache: (signed: Bool, body: [String: Any]?)?
+
+    /// Parses the manifest once and keeps it only after its Ed25519 signature
+    /// verifies against the bootstrap key. Callers get `nil` for anything that
+    /// is missing, malformed or unsigned.
+    static func signedManifest() -> [String: Any]? {
+        manifestLock.lock()
+        defer { manifestLock.unlock() }
+        if let cache = manifestCache { return cache.body }
+
+        let result = loadSignedManifest()
+        manifestCache = result
+        return result.body
+    }
+
+    /// Public keys embedded by the sealer. `nil` when the manifest is absent
+    /// or its signature does not verify.
+    static func manifestKeys() -> (license: Data, integrity: Data)? {
+        guard
+            let body = signedManifest(),
+            let keys = body["keys"] as? [String: Any],
+            let licenseText = keys["license"] as? String,
+            let integrityText = keys["integrity"] as? String,
+            let license = Data(base64Encoded: licenseText),
+            let integrity = Data(base64Encoded: integrityText),
+            license.count == 32,
+            integrity.count == 32
+        else {
+            return nil
+        }
+        // A manifest signed by the key we compile in cannot claim a different
+        // one; if it does, something swapped bodies.
+        guard integrity == KeyRegistry.integrity else { return nil }
+        return (license, integrity)
+    }
+
+    private static func loadSignedManifest() -> (signed: Bool, body: [String: Any]?) {
         let bundle = Bundle.main
         let base = bundle.bundleURL
 
@@ -48,46 +89,48 @@ enum IntegrityGuard {
             let signatureText = try? String(contentsOf: signatureURL, encoding: .utf8).trimmed(),
             let signature = Data(base64Encoded: signatureText)
         else {
-            // No manifest means no seal was ever written: that is how direct
-            // installs (Sideloadly, AltStore, TrollStore) and debug builds
-            // ship. An absent proof cannot be treated as tamper evidence, or
-            // every unsigned install would lock itself out. Once a manifest
-            // exists, the checks below become authoritative again.
-            return Report(
-                sealed: false,
-                manifestVerified: false,
-                textDigest: textSectionDigest(),
-                textMatches: true,
-                resourceFailures: [],
-                cryptid: cryptid()
-            )
+            return (false, nil)
         }
 
-        let signatureValid = CryptoBox.verifyEd25519(
+        guard CryptoBox.verifyEd25519(
             signature: signature,
             message: manifestData,
-            publicKey: Keys.integrity
-        )
-        guard signatureValid else {
+            publicKey: KeyRegistry.integrity
+        ) else {
+            return (true, nil)
+        }
+
+        guard let body = (try? JSONSerialization.jsonObject(with: manifestData)) as? [String: Any] else {
+            return (true, nil)
+        }
+        return (true, body)
+    }
+
+    static func verify() -> Report {
+        let requiresSeal = KeyRegistry.requiresSeal
+        guard let body = signedManifest() else {
+            // Unsealed builds (simulator, local dev) have no proof to check.
+            // A sealed build without one is exactly what a repack looks like.
             return Report(
-                sealed: true,
+                sealed: requiresSeal,
                 manifestVerified: false,
                 textDigest: textSectionDigest(),
-                textMatches: false,
+                textMatches: !requiresSeal,
                 resourceFailures: [],
                 cryptid: cryptid()
             )
         }
 
-        let decoded = (try? JSONSerialization.jsonObject(with: manifestData)) as? [String: Any]
-        let expectedText = decoded?["text"] as? String
-        let resources = decoded?["resources"] as? [String: String] ?? [:]
-        let recordedCryptid = (decoded?["cryptid"] as? NSNumber)?.uint32Value ?? 0
+        let base = Bundle.main.bundleURL
+        let expectedText = body["text"] as? String
+        let resources = body["resources"] as? [String: String] ?? [:]
+        let recordedCryptid = (body["cryptid"] as? NSNumber)?.uint32Value ?? 0
+        let recordedBundle = body["bundle"] as? String
 
         let liveCryptid = cryptid() ?? 0
         let encrypted = recordedCryptid == 1 || liveCryptid == 1
         let live = textSectionDigest()
-        let textMatches = encrypted || expectedText == nil || expectedText == live
+        var textMatches = encrypted || expectedText == nil || expectedText == live
 
         var failures: [String] = []
         for (relative, expected) in resources {
@@ -99,6 +142,16 @@ enum IntegrityGuard {
             if actual != expected {
                 failures.append(relative)
             }
+        }
+
+        // A repack that keeps the manifest but swaps the bundle identifier is
+        // still a different product.
+        if let recordedBundle, recordedBundle != Bundle.main.bundleIdentifier {
+            failures.append("bundle id")
+        }
+        if manifestKeys() == nil {
+            failures.append("keys")
+            textMatches = false
         }
 
         return Report(
@@ -222,22 +275,6 @@ enum IntegrityGuard {
         return nil
         #endif
     }
-}
-
-/// Pinned verification keys. The private halves live only in the build and
-/// license server secrets; publishing these is harmless.
-enum Keys {
-    static let license = Data([
-        0x33, 0x53, 0x40, 0x3D, 0x15, 0x5C, 0x96, 0x36, 0x9B, 0xF6, 0x84, 0xF9,
-        0x47, 0xF0, 0x2D, 0x3E, 0xDD, 0x84, 0x17, 0x6B, 0x63, 0xEF, 0x6E, 0x0A,
-        0xA3, 0xE4, 0x3D, 0xEC, 0xB0, 0xBE, 0xB4, 0xCE,
-    ])
-
-    static let integrity = Data([
-        0x84, 0x43, 0xC6, 0xC8, 0x19, 0x21, 0xDC, 0x7B, 0x29, 0xA7, 0x28, 0xA4,
-        0x98, 0x6C, 0x25, 0x8C, 0xB6, 0x87, 0x97, 0xD1, 0xCC, 0x16, 0xCE, 0xD1,
-        0x80, 0xA1, 0x02, 0xE9, 0x44, 0xAC, 0x40, 0xD1,
-    ])
 }
 
 extension String {

@@ -34,7 +34,7 @@ final class FeedService {
             let data = try? Data(contentsOf: cacheURL),
             let signatureText = try? String(contentsOf: signatureURL, encoding: .utf8),
             let signature = CryptoBox.base64urlDecode(signatureText.trimmingCharacters(in: .whitespacesAndNewlines)),
-            CryptoBox.verifyEd25519(signature: signature, message: data, publicKey: Keys.license),
+            CryptoBox.verifyEd25519(signature: signature, message: data, publicKey: KeyRegistry.license),
             let decoded = try? JSONDecoder().decode(RemoteFeed.self, from: data)
         else {
             return nil
@@ -49,9 +49,9 @@ final class FeedService {
             guard
                 let header = response.value(forHTTPHeaderField: S.feedSigHeader),
                 let signature = CryptoBox.base64urlDecode(header),
-                CryptoBox.verifyEd25519(signature: signature, message: data, publicKey: Keys.license)
+                CryptoBox.verifyEd25519(signature: signature, message: data, publicKey: KeyRegistry.license)
             else {
-                Diagnostics.log(.feed, "Feed sin firma válida; se usa la copia local.")
+                Diagnostics.log(.feed, "Feed sin firma vÃ¡lida; se usa la copia local.")
                 return cached()
             }
 

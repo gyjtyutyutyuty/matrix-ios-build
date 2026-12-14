@@ -150,7 +150,11 @@ enum AntiDebug {
 enum PrologueGuard {
     private static let lock = NSLock()
     private static var baseline: [String: String] = [:]
-    private static let symbols = ["ptrace", "sysctl", "getppid", "open", "stat", "dlopen"]
+    private static let symbols = [
+        "ptrace", "sysctl", "getppid", "open", "stat", "dlopen",
+        "posix_spawn", "fork", "task_get_exception_ports", "csops",
+        "mach_vm_region", "thread_get_state", "csops_audittoken",
+    ]
     private static let sample = 24
 
     static func capture() {

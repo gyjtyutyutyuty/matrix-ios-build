@@ -26,7 +26,11 @@ struct RootView: View {
         ZStack {
             PlexusBackground()
 
-            if state.updateRequired {
+            if state.introPending {
+                IntroStage { state.introPending = false }
+                    .transition(.opacity)
+                    .zIndex(2)
+            } else if state.updateRequired {
                 UpdateGateView()
                     .transition(.opacity)
             } else if !state.ready {
@@ -45,6 +49,7 @@ struct RootView: View {
 
             ToastOverlay(toast: state.toast)
         }
+        .animation(.easeInOut(duration: 0.4), value: state.introPending)
         .animation(.easeInOut(duration: 0.35), value: state.ready)
         .animation(.easeInOut(duration: 0.35), value: state.unlocked)
         .animation(.easeInOut(duration: 0.35), value: state.updateRequired)
@@ -54,7 +59,10 @@ struct RootView: View {
             state.consumePendingPatch()
         }
         .onChange(of: phase) { _, next in
-            if next == .active { state.consumePendingPatch() }
+            if next == .active {
+                state.syncEntitlement()
+                state.consumePendingPatch()
+            }
         }
     }
 }

@@ -13,9 +13,16 @@ enum PatchRunner {
     }
 
     static func run(_ patch: AimPatch, licenseKey: String) async -> Outcome {
-        guard !licenseKey.isEmpty else {
-            return Outcome(state: .failed("Sin key"), message: "Activa una key para descargar parches.", success: false, share: nil)
+        // The caller's key is a hint, never the proof: the grant is re-derived
+        // here from the signed token, so a patched screen that skips its own
+        // check still lands in a runner that refuses.
+        let grant = Entitlement.evaluate()
+        guard case .granted(let token) = grant else {
+            let reason = grant.reason.isEmpty ? "Activa una key para descargar parches." : grant.reason
+            Diagnostics.log(.patch, "\(patch.name) bloqueado: \(reason)")
+            return Outcome(state: .failed(reason), message: reason, success: false, share: nil)
         }
+        let licenseKey = token.key
 
         let environment = RuntimeEnvironment.probe()
 

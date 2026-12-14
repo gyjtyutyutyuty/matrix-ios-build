@@ -3,7 +3,7 @@ import Foundation
 /// A license token as issued by the license server.
 ///
 /// Wire format: `<base64url(canonical JSON)>.<base64url(ed25519 signature)>`
-/// verified against `Keys.license`. Anything that decodes but fails the
+/// verified against `KeyRegistry.license`. Anything that decodes but fails the
 /// signature is treated as hostile input, not as "maybe valid".
 struct LicenseToken: Equatable {
     let key: String
@@ -69,7 +69,7 @@ enum LicenseVerifier {
             return .malformed
         }
 
-        guard CryptoBox.verifyEd25519(signature: signature, message: payloadData, publicKey: Keys.license) else {
+        guard CryptoBox.verifyEd25519(signature: signature, message: payloadData, publicKey: KeyRegistry.license) else {
             return .badSignature
         }
 
@@ -129,8 +129,7 @@ enum ClockGuard {
 
     /// Returns true when the clock looks rolled back.
     @discardableResult
-    static func observe(_ now: Int64 = Int64(Date().timeIntervalSince1970)) -> Bool {
-        lock.lock()
+    static func observe(_ now: Int64 = Int64(Date().timeIntervalSince1970)) -> Bool {        lock.lock()
         defer { lock.unlock() }
         let previous = Int64(SecureStore.loadString(account: S.keychainClock) ?? "") ?? 0
         if now + tolerance < previous {
@@ -146,5 +145,15 @@ enum ClockGuard {
         lock.lock()
         defer { lock.unlock() }
         SecureStore.remove(account: S.keychainClock)
+    }
+
+    /// Read-only view used by the entitlement check: it must not move the
+    /// stored high-water mark while deciding.
+    static var isRolledBack: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        let previous = Int64(SecureStore.loadString(account: S.keychainClock) ?? "") ?? 0
+        guard previous > 0 else { return false }
+        return Int64(Date().timeIntervalSince1970) + tolerance < previous
     }
 }

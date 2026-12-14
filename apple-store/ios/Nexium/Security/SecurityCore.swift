@@ -78,6 +78,9 @@ enum SecurityCore {
         for signal in AntiDebug.signals() {
             tamper.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
         }
+        for finding in Sentinel.findings() {
+            tamper.append(ThreatSignal(code: finding.code, weight: finding.weight, detail: finding.detail))
+        }
         for signal in JailbreakDetector.signals() {
             environmentSignals.append(ThreatSignal(code: signal.code, weight: signal.weight, detail: signal.detail))
         }
@@ -85,9 +88,11 @@ enum SecurityCore {
             environmentSignals.append(ThreatSignal(code: "jb.frida.port", weight: 60, detail: "frida agent port open"))
         }
 
-        let integrity = IntegrityGuard.verify()
+        let integrity = Entitlement.integrity()
         if !integrity.valid {
-            tamper.append(ThreatSignal(code: "integrity", weight: 65,
+            // Binary drift blocks on its own: 80 is above the hostile line, so
+            // a repack cannot become "suspicious but usable".
+            tamper.append(ThreatSignal(code: "integrity", weight: 80,
                                        detail: integrity.failures.joined(separator: "; ")))
         }
 

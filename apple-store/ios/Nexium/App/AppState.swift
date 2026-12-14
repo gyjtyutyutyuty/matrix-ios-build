@@ -54,6 +54,10 @@ final class AppState: ObservableObject {
     @Published var pendingPatchID: String?
     @Published var presentedSheet: Screen?
 
+    /// True for the first frame of the process only. The intro consumes it and
+    /// nothing sets it back, so a background/foreground cycle never replays it.
+    @Published var introPending = true
+
     /// The patch the voice command applies. It follows the last pill the user
     /// picked and survives a relaunch.
     @Published var selectedPatchID: String = UserDefaults.standard.string(forKey: "nexium.patch.selected") ?? "drag" {
@@ -62,7 +66,7 @@ final class AppState: ObservableObject {
 
     // Gate
     @Published var ready = false
-    @Published var unlocked = false
+    @Published private(set) var unlocked = false
     @Published var keyInput = ""
     @Published var udidInput = DeviceIdentity.udid
     @Published var keyError: String?
@@ -166,6 +170,9 @@ final class AppState: ObservableObject {
     func requestPatch(_ id: String) {
         let clean = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !clean.isEmpty else { return }
+        // A queued patch outranks the intro: the shortcut is the user asking
+        // for an action, not for the opening animation.
+        introPending = false
         screen = .home
         pendingPatchID = clean
     }
@@ -173,6 +180,15 @@ final class AppState: ObservableObject {
     func consumePendingPatch() {
         if let id = PendingPatchStore.take() {
             requestPatch(id)
+        }
+    }
+
+    /// Re-runs the gate a debugger cannot edit at runtime. Called when the app
+    /// returns to the foreground and after every license operation.
+    func syncEntitlement() {
+        let granted = Entitlement.isUnlocked
+        if unlocked != granted {
+            unlocked = granted
         }
     }
 
@@ -199,6 +215,10 @@ final class AppState: ObservableObject {
 
     func boot() {
         guard bootTask == nil else { return }
+        // A shortcut launched the app: skip the intro and run the patch.
+        if PendingPatchStore.peek() != nil {
+            introPending = false
+        }
         bootTask = Task { [weak self] in
             await self?.runBoot()
         }
@@ -224,6 +244,7 @@ final class AppState: ObservableObject {
 
         let report = SecurityCore.evaluate()
         threat = report
+        Sentinel.start()
 
         if report.isBlocking {
             license = LicenseSnapshot(
@@ -248,8 +269,11 @@ final class AppState: ObservableObject {
             license = .empty
         } else if let cached = licenseService.restoreCached(fallbackKey: "") {
             license = cached
-            unlocked = cached.isActive
         }
+
+        // The panel opens only when the token, the seal and the clock all
+        // agree, not because a cached snapshot said `active`.
+        unlocked = Entitlement.isUnlocked
 
         ready = true
 
@@ -308,8 +332,8 @@ final class AppState: ObservableObject {
         do {
             let snapshot = try await licenseService.activate(key: key, udid: udid, threat: threat)
             license = snapshot
-            if snapshot.isActive {
-                unlocked = true
+            unlocked = Entitlement.isUnlocked
+            if snapshot.isActive, unlocked {
                 keyInput = ""
                 Haptics.success()
                 Diagnostics.log(.license, "Key activa · \(snapshot.plan) · \(snapshot.daysLeft) días")
@@ -334,9 +358,7 @@ final class AppState: ObservableObject {
         do {
             let snapshot = try await licenseService.verify(key: key, udid: DeviceIdentity.udid)
             license = snapshot
-            if !snapshot.isActive {
-                unlocked = false
-            }
+            unlocked = Entitlement.isUnlocked
         } catch {
             Diagnostics.log(.license, "Verificación falló: \(error.localizedDescription)")
             if !quiet {
@@ -386,7 +408,10 @@ final class AppState: ObservableObject {
     // MARK: - Player
 
     func refreshPlayer(force: Bool = false) async {
-        guard unlocked else { return }
+        guard Entitlement.isUnlocked else {
+            unlocked = false
+            return
+        }
         if !force, let last = lastPlayerFetch, Date().timeIntervalSince(last) < 45 {
             return
         }

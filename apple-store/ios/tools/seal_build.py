@@ -19,6 +19,7 @@ import argparse
 import base64
 import hashlib
 import json
+import plistlib
 import socket
 import ssl
 import struct
@@ -127,6 +128,11 @@ def collect_resources(app: Path) -> dict[str, str]:
             continue
         if relative.endswith(".dSYM"):
             continue
+        # The installer re-signs nested extensions, which rewrites their
+        # executable. They run sandboxed with no access to the token or the
+        # game container, so they are not part of the trust boundary.
+        if relative.startswith("PlugIns/"):
+            continue
         resources[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
     return resources
 
@@ -175,20 +181,42 @@ def main(argv: list[str]) -> None:
 
     resources = {} if args.no_resources else collect_resources(app)
 
+    # The license verification key ships in the signed manifest instead of the
+    # binary. Swapping it now requires re-signing the manifest, which needs the
+    # integrity private key that never leaves the build runner.
+    license_key = (ROOT / "tools" / "license_public.key").read_text(encoding="utf-8").strip()
+    license_bytes = base64.b64decode(license_key)
+    if len(license_bytes) != 32:
+        raise SystemExit(f"license public key is {len(license_bytes)} bytes, expected 32")
+
+    private = ed25519.Ed25519PrivateKey.from_private_bytes(
+        (SECRETS / "integrity_ed25519.key").read_bytes()
+    )
+    integrity_public = private.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+
+    info_path = app / "Info.plist"
+    info = plistlib.loads(info_path.read_bytes()) if info_path.exists() else {}
+
     manifest = {
-        "version": 1,
+        "version": 2,
         "build": app.stem,
+        "bundle": info.get("CFBundleIdentifier", ""),
+        "short": info.get("CFBundleShortVersionString", ""),
+        "number": info.get("CFBundleVersion", ""),
         "text": macho["digest"],
         "text_size": macho["size"],
         "cryptid": macho["cryptid"],
+        "keys": {
+            "license": base64.b64encode(license_bytes).decode(),
+            "integrity": base64.b64encode(integrity_public).decode(),
+        },
         "resources": resources,
         "issued": int(time.time()),
     }
     manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
 
-    private = ed25519.Ed25519PrivateKey.from_private_bytes(
-        (SECRETS / "integrity_ed25519.key").read_bytes()
-    )
     signature = private.sign(manifest_bytes)
 
     (app / "IntegrityManifest.json").write_bytes(manifest_bytes)

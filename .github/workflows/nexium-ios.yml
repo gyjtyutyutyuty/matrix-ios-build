@@ -57,6 +57,11 @@ jobs:
             SEAL=1
           fi
           echo "integrity seal: $SEAL (${NEXIUM_PYTHON:-python3})"
+          # Sealed builds require the manifest at runtime; an unsealed one must
+          # still run on a dev machine. This is a compile-time switch so
+          # deleting the manifest on disk cannot turn the check off.
+          COND=""
+          if [ "$SEAL" = "1" ]; then COND="NEXIUM_SEALED"; fi
           xcodebuild \
             -project Nexium.xcodeproj \
             -scheme Nexium \
@@ -64,6 +69,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             NEXIUM_SEAL="$SEAL" \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="$COND" \
             CODE_SIGNING_ALLOWED=NO \
             build
 

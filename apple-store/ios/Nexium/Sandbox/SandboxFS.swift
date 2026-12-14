@@ -52,11 +52,10 @@ enum SandboxFS {
         let handle = dirfd(dir)
         var entries: [Entry] = []
         while let raw = readdir(dir) {
-            var nameField = raw.pointee.d_name
-            let name = withUnsafePointer(to: &nameField) {
-                $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: nameField)) {
-                    String(cString: $0)
-                }
+            // Copy the field once: taking a pointer to the tuple while also
+            // reading its size trips exclusivity.
+            let name = withUnsafeBytes(of: raw.pointee.d_name) { buffer -> String in
+                String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
             }
             guard !name.isEmpty, name != ".", name != ".." else { continue }
 
