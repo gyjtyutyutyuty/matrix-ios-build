@@ -28,6 +28,7 @@ struct SettingsView: View {
             diagnostics
             logsCard
             environmentCard
+            compatibilityCard
             accountCard
             preferences
             dataCard
@@ -615,6 +616,106 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
+    }
+
+    // MARK: - Compatibility
+
+    private struct CompatibilityEntry: Identifiable {
+        let id: String
+        let label: String
+        let range: String
+        let backend: String
+        let active: Bool
+    }
+
+    private var compatibilityEntries: [CompatibilityEntry] {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let major = version.majorVersion
+        let minor = version.minorVersion
+        let patch = version.patchVersion
+        return [
+            .init(id: "17", label: "iOS 17", range: "17.0 – 17.7.x", backend: "kernel",
+                  active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
+            .init(id: "18", label: "iOS 18", range: "18.0 – 18.7.1", backend: "kernel",
+                  active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
+            .init(id: "26", label: "iOS 26", range: "26.0 – 26.6.1", backend: "bad_query",
+                  active: ExploitSupportPolicy.supportsBadQuery(major: major, minor: minor, patch: patch)),
+            .init(id: "26.7", label: "iOS 26.7", range: "26.7 – 26.7.2", backend: "worse_query",
+                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
+            .init(id: "27", label: "iOS 27", range: "27.0 – 27.2", backend: "worse_query",
+                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
+        ]
+    }
+
+    private var compatibilityCard: some View {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let major = version.majorVersion
+        let minor = version.minorVersion
+        let patch = version.patchVersion
+        let supported = ExploitSupportPolicy.isSupported(major: major, minor: minor, patch: patch)
+        let backend = ExploitSupportPolicy.backendName(major: major, minor: minor, patch: patch)
+        let entries = compatibilityEntries
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: supported ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(supported ? Theme.success : Theme.danger)
+                Text("COMPATIBILIDAD")
+                    .font(Theme.body(10, weight: .heavy))
+                    .tracking(2)
+                    .foregroundStyle(Theme.textMuted)
+                Spacer()
+                Pill(
+                    text: supported ? "COMPATIBLE" : "NO COMPATIBLE",
+                    tint: supported ? Theme.success : Theme.danger
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("iOS \(major).\(minor).\(patch)")
+                    .font(Theme.mono(12, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Text(supported ? "Ruta de escritura: \(backend)" : "Sin ruta de escritura para este build")
+                    .font(Theme.body(10))
+                    .foregroundStyle(supported ? Theme.textMuted : Theme.danger)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(entry.active ? Theme.success : Theme.stroke)
+                            .frame(width: 6, height: 6)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.label)
+                                .font(Theme.body(11, weight: .heavy))
+                                .foregroundStyle(entry.active ? Theme.text : Theme.textMuted)
+                            Text("\(entry.range) · \(entry.backend)")
+                                .font(Theme.mono(9, weight: .regular))
+                                .foregroundStyle(Theme.textFaint)
+                        }
+                        Spacer(minLength: 6)
+                        if entry.active {
+                            Pill(text: "ACTUAL", tint: Theme.success)
+                        }
+                    }
+                    .padding(.vertical, 8)
+
+                    if index < entries.count - 1 {
+                        Rectangle()
+                            .fill(Theme.stroke)
+                            .frame(height: 0.6)
+                    }
+                }
+            }
+
+            Text("Rangos verificados por el escape incluido. Fuera de la tabla el paquete se entrega al cargador, sin escritura directa.")
+                .font(Theme.body(10))
+                .foregroundStyle(Theme.textFaint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .nxCard(padding: 14)
     }
 
     private func relative(_ date: Date) -> String {

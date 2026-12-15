@@ -306,6 +306,13 @@ enum PatchActivationStore {
             return .installed(installed)
         }
 
+        // HOLO BLUE is a skin, not a loadout package: the share sheet's
+        // save option only invited people to download a file they cannot
+        // import by hand. A failure reports the reason instead.
+        if patch.group == "holo" || patch.id == "holo-blue" {
+            return .failed(escapeNote ?? "No se pudo escribir \(patch.name) en el contenedor.")
+        }
+
         // A verified package still reaches the user when every write is
         // refused: the share sheet is the fallback, and the note carries the
         // precise step that failed instead of a generic "sealed" label.
