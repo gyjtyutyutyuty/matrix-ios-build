@@ -46,6 +46,11 @@ enum SandboxAccess {
     private static var inFlight = false
     private static var preparedOnce = false
 
+    // 26.0-26.6 ships bad_query, but on a few builds the class-13 token no
+    // longer covers the data root. The App Group route is tried before the
+    // tap is declared failed, and every later grant follows the same chain.
+    private static var worseFallback = false
+
     static var isSimulator: Bool {
 #if targetEnvironment(simulator)
         true
@@ -264,10 +269,21 @@ enum SandboxAccess {
         case .kernel:
             return sandbox_access_is_active() == 1 ? 0 : -1
         case .badQuery:
-            var buffer = Array(clean.utf8CString)
-            return buffer.withUnsafeMutableBufferPointer { pointer in
-                bad_query(pointer.baseAddress, true, nil, false)
+            lock.lock()
+            let fallback = worseFallback
+            lock.unlock()
+            if !fallback {
+                var buffer = Array(clean.utf8CString)
+                let handle = buffer.withUnsafeMutableBufferPointer { pointer in
+                    bad_query(pointer.baseAddress, true, nil, false)
+                }
+                if handle >= 0 { return handle }
+                guard hasAppGroup else { return handle }
+                lock.lock()
+                worseFallback = true
+                lock.unlock()
             }
+            return clean.withCString { worse_query_grant($0) }
         case .worseQuery:
             return clean.withCString { worse_query_grant($0) }
         case .unsupported:
@@ -288,7 +304,15 @@ enum SandboxAccess {
     static func release(_ handle: Int64) {
         guard handle > 0 else { return }
         switch backend {
-        case .badQuery: bad_query_release(handle)
+        case .badQuery:
+            lock.lock()
+            let fallback = worseFallback
+            lock.unlock()
+            if fallback {
+                worse_query_release(handle)
+            } else {
+                bad_query_release(handle)
+            }
         case .worseQuery: worse_query_release(handle)
         case .kernel, .unsupported: break
         }
