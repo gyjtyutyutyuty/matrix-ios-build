@@ -617,6 +617,15 @@ enum LaunchServicesCatalog {
                     best = (parsed, "\(path)|\(data.count)", data.count, path)
                 }
             }
+            // One store maps every container; the remaining mirrors are older
+            // and probing a denied one costs a containermanagerd timeout (the
+            // three-minute first apply on 27.0). Stop at the first full map
+            // there; 26.x keeps the full scan because its mirrors differ.
+            if SandboxAccess.backend == .worseQuery,
+               let found = best, found.snapshot.mappedContainerCount >= 64 {
+                notes.append("\(abbreviate(directory)) suficiente")
+                break
+            }
         }
 
         lastError = notes.joined(separator: " · ")
@@ -671,9 +680,6 @@ enum LaunchServicesCatalog {
             notes.append("MCM lsd \(lsdError.map(String.init) ?? "no")")
         }
 
-        add("/private/var/mobile/Library/Caches")
-        add("/private/var/db/lsd")
-
         // The store is not in lsd's own container. It sits in whichever daemon
         // container owns the LaunchServices cache, so every daemon cache is
         // inspected. Filtering by identifier was why the store was never
@@ -709,6 +715,11 @@ enum LaunchServicesCatalog {
                 inspected += 1
             }
         }
+        // Last: on iOS 27 both are denied, and a refused grant can stall
+        // inside containermanagerd for a minute each. The daemon cache above
+        // already carries the full map, so these only matter elsewhere.
+        add("/private/var/mobile/Library/Caches")
+        add("/private/var/db/lsd")
         notes.append("daemon caches \(inspected)")
         return directories
     }
