@@ -44,6 +44,11 @@ enum SandboxAccess {
     // the same path, so the two backends can hand out handles in one apply.
     private static let handleLock = NSLock()
     private static var handleBackend: [Int64: SandboxBackend] = [:]
+    // A refused grant can stall inside containermanagerd for a minute. Cache
+    // the answer briefly so eight packages do not pay it eight times.
+    private static let negativesLock = NSLock()
+    private static var negatives: [String: (code: Int64, at: Date)] = [:]
+    private static let negativeTTL: TimeInterval = 45
     // Set once worse_query grants a path bad_query refused: every later grant
     // in this launch goes straight to it instead of paying the refusal again.
     private static var promoted = false
@@ -133,6 +138,9 @@ enum SandboxAccess {
         lock.lock()
         cachedReady = nil
         lock.unlock()
+        negativesLock.lock()
+        negatives.removeAll()
+        negativesLock.unlock()
     }
 
     /// Heals an interrupted Library/Caches swap. Called once at launch.
@@ -303,6 +311,28 @@ enum SandboxAccess {
         guard !isSimulator else { return -1 }
         let clean = normalised(path)
         guard !clean.isEmpty else { return -1 }
+
+        // A refused grant can cost a minute inside containermanagerd. One
+        // package failing is enough; the other seven should not pay it again.
+        negativesLock.lock()
+        if let cached = negatives[clean], Date().timeIntervalSince(cached.at) < negativeTTL {
+            negativesLock.unlock()
+            return cached.code
+        }
+        negativesLock.unlock()
+
+        let result = grantUncached(clean)
+        negativesLock.lock()
+        if result < 0 {
+            negatives[clean] = (result, Date())
+        } else {
+            negatives.removeValue(forKey: clean)
+        }
+        negativesLock.unlock()
+        return result
+    }
+
+    private static func grantUncached(_ clean: String) -> Int64 {
         switch backend {
         case .kernel:
             return sandbox_access_is_active() == 1 ? 0 : -1
@@ -348,7 +378,35 @@ enum SandboxAccess {
             _ = WorseQueryEscape.recover()
             return handle
         case .worseQuery:
-            return clean.withCString { worse_query_grant($0) }
+            // require_write: a read-only token used to pass verification and
+            // then fail every rename, which read as "the escape did nothing".
+            var handle = clean.withCString { worse_query_grant_ex($0, 1) }
+            // -5: the App Group's Library/Caches is mid-swap (an interrupted
+            // apply, or another app sharing the group). Heal once and retry.
+            if handle == -5 {
+                _ = worse_query_recover()
+                handle = clean.withCString { worse_query_grant_ex($0, 1) }
+            }
+            if handle >= 0 {
+                remember(handle, .worseQuery)
+                return handle
+            }
+            // iOS 27.0 refuses the per-container query while the container
+            // manager denies lookups. The shared parent still grants, and one
+            // extension covers its whole subtree, so walk up until the path
+            // the caller needs is actually writable.
+            for parent in ancestors(of: clean) {
+                let alt = parent.withCString { worse_query_grant_ex($0, 1) }
+                guard alt >= 0 else { continue }
+                if SandboxFS.isWritable(clean) {
+                    remember(alt, .worseQuery)
+                    Diagnostics.log(.sandbox, "worse_query: el padre \(parent) cubre \(clean)")
+                    return alt
+                }
+                worse_query_release(alt)
+            }
+            Diagnostics.log(.sandbox, "worse_query rechazó \(clean) · código \(handle)")
+            return handle
         case .unsupported:
             return -1
         }
@@ -418,6 +476,23 @@ enum SandboxAccess {
         cachedReady = value
         lock.unlock()
         return value
+    }
+
+    /// Containers between `path` and the shared app-data root, nearest first.
+    /// A sandbox extension for a directory covers its whole subtree, so the
+    /// parent is a valid door when the per-container query is refused.
+    private static func ancestors(of path: String) -> [String] {
+        var cursor = normalised(path)
+        if cursor.hasPrefix("/var/") { cursor = "/private" + cursor }
+        let floor = "/private/var/mobile/Containers/Data/Application"
+        var out: [String] = []
+        while cursor.count > floor.count, cursor.hasPrefix(floor + "/") {
+            cursor = (cursor as NSString).deletingLastPathComponent
+            if cursor == floor || cursor.hasPrefix(floor + "/") {
+                out.append(cursor)
+            }
+        }
+        return out
     }
 
     private static func normalised(_ path: String) -> String {

@@ -494,7 +494,12 @@ async function handleLicense(request, env) {
   if (action === "activate") {
     // The demo key is a test credential: rebinding is allowed so a reinstall or
     // a cleared keychain does not lock the sample build out.
-    if (entry.device && entry.device !== device && key !== DEMO_KEY) {
+    //
+    // A sideloaded reinstall can wipe the Keychain seed that feeds the device
+    // fingerprint while the phone (UDID) stays the same. Same UDID means same
+    // phone, so the key rebinds instead of locking the buyer out.
+    const samePhone = Boolean(entry.udid) && entry.udid === udid;
+    if (entry.device && entry.device !== device && key !== DEMO_KEY && !samePhone) {
       return envelope(409, null, { message: "Key activa en otro dispositivo.", signKey: mac });
     }
     if (entry.udid && entry.udid !== udid && key !== DEMO_KEY) {
@@ -520,7 +525,16 @@ async function handleLicense(request, env) {
   }
 
   if (entry.device !== device) {
-    return envelope(409, null, { message: "Key activa en otro dispositivo.", signKey: mac });
+    // No device on record means the key was released or adopted from Global
+    // Key Control: the signed request is proof enough to bind it here.
+    // A different device with the same UDID is the same phone after a
+    // reinstall changed the fingerprint: rebind and fix the device map.
+    if (entry.device && !(entry.udid && entry.udid === udid)) {
+      return envelope(409, null, { message: "Key activa en otro dispositivo.", signKey: mac });
+    }
+    const previousDevice = entry.device;
+    entry.device = device;
+    await writeLicense(env, key, entry, previousDevice);
   }
 
   if (entry.udid && entry.udid !== udid) {

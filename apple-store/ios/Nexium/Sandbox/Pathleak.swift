@@ -54,14 +54,16 @@ enum Pathleak {
         let coarseStep: UInt64 = 8_192
         var probe = ceiling
         while probe > coarseStep {
-            if token?.isCancelled == true { return ceiling }
+            // A cancelled probe must not start the full walk it was measuring.
+            if token?.isCancelled == true { return 0 }
             if exists(probe) { break }
             probe &-= coarseStep
         }
         if probe <= coarseStep {
-            // Nothing found in the coarse sweep; keep the full range rather
-            // than risk missing containers.
-            return ceiling
+            // Nothing found in the coarse sweep. The reference client walks a
+            // fixed 2M inodes; use that as the floor instead of the 16M
+            // ceiling, so a denied fsgetpath does not cost 16M dead calls.
+            return min(ceiling, 2_000_000)
         }
 
         // Fine pass: probe upward from the coarse hit one inode at a time

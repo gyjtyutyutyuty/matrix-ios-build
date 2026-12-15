@@ -205,15 +205,23 @@ enum ContainerSweep {
     private static var cache: [String: String] = [:]
     private static var cacheAt = Date.distantPast
     private static var missAt = Date.distantPast
-    private static var directoryCache: (at: Date, list: [String])?
+    private static var missedBundles = Set<String>()
+    private static var directoryCache: (at: Date, list: [String], walked: Bool)?
     private static let lifetime: TimeInterval = 120
     private(set) static var lastCount = 0
     private(set) static var lastCeiling: UInt64 = 0
     private(set) static var lastReport = ""
 
-    static func directories(limit: UInt64 = 16_000_000) -> [String] {
+    /// On bad_query the parent Data/Application cannot be granted: the daemon
+    /// answers with a result but refuses the token for a container parent.
+    /// A specific child container does get a token, so the UUIDs have to be
+    /// enumerated first. The inode walk is the only source that does not need
+    /// a grant on the parent; it runs once, then the per-container grants and
+    /// the identifier cache make the next apply instant.
+    static func directories(limit: UInt64 = 16_000_000, allowVolumeWalk: Bool = false) -> [String] {
         lock.lock()
-        if let cached = directoryCache, Date().timeIntervalSince(cached.at) < lifetime {
+        if let cached = directoryCache, Date().timeIntervalSince(cached.at) < lifetime,
+           !cached.list.isEmpty || !allowVolumeWalk || cached.walked {
             lock.unlock()
             lastCount = cached.list.count
             return cached.list
@@ -225,42 +233,47 @@ enum ContainerSweep {
         // cap silently dropped every container created after it, which is how
         // a recently installed game went missing from a 246-app list.
         // Same order as ThreeOneOSSix: a plain directory listing when the
-        // grant allows it, fsgetpath inode walk only as the fallback.
+        // sandbox allows it, fsgetpath inode walk only as the fallback.
         let rootGrant = SandboxAccess.grant(applicationRoot)
-        var found: [String] = []
-        if rootGrant >= 0 {
-            if let names = try? FileManager.default.contentsOfDirectory(atPath: applicationRoot), !names.isEmpty {
-                found = names.map { (applicationRoot as NSString).appendingPathComponent($0) }
-            }
-            SandboxAccess.release(rootGrant)
-        }
+        if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
+        // The listing is attempted whether or not the grant was issued. A
+        // failed parent grant does not mean readdir is denied, and on the
+        // builds where it answers this is the whole enumeration for free.
+        var found = SandboxFS.list(applicationRoot).map(\.path)
+        var walked = false
         if found.isEmpty {
-            // bad_query on 26.x cannot list Data/Application, and the fsgetpath
-            // walk it would fall back to scans millions of inodes: minutes for
-            // one apply. TryStore never sweeps there, and the container manager
-            // answers anyway, so the walk stays on worse_query.
-            if SandboxAccess.avoidsVolumeWalk {
+            // bad_query on 26.x cannot grant the shared Application parent,
+            // and a parent grant is what the direct listing needs. The inode
+            // walk answers with the UUIDs and needs no parent access at all.
+            // LaunchServices still skips it: its daemon caches are a different
+            // tree and the store is not worth minutes on the first apply.
+            if SandboxAccess.avoidsVolumeWalk && !allowVolumeWalk {
                 lastCeiling = 0
                 lock.lock()
-                directoryCache = (Date(), [])
+                directoryCache = (Date(), [], false)
                 lock.unlock()
                 lastCount = 0
                 return []
             }
+            let started = DispatchTime.now().uptimeNanoseconds
             let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
             found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
                 path.hasPrefix("/var/") ? "/private" + path : path
             }
             lastCeiling = ceiling
+            walked = true
+            let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+            Diagnostics.log(.sandbox, "barrido de inodos: \(found.count) dirs · techo \(ceiling) · \(ms) ms")
         } else {
             lastCeiling = 0
+            Diagnostics.log(.sandbox, "listado directo: \(found.count) containers")
         }
         found = found.filter { path -> Bool in
             let leaf = (path as NSString).lastPathComponent
             return !leaf.isEmpty && !leaf.hasPrefix(".") && !leaf.contains(".")
         }
         lock.lock()
-        directoryCache = (Date(), found)
+        directoryCache = (Date(), found, walked)
         lock.unlock()
         lastCount = found.count
         return found
@@ -280,11 +293,10 @@ enum ContainerSweep {
         var granted = 0
         var withDocuments = 0
         var withContentCache = 0
-        for directory in directories() {
+        for directory in directories(allowVolumeWalk: true) {
             let root = SandboxAccess.grant(directory)
             guard root >= 0 else { continue }
             granted += 1
-            defer { SandboxAccess.release(root) }
 
             if SandboxFS.exists(directory + "/Documents") { withDocuments += 1 }
             if SandboxFS.exists(directory + "/Documents/contentcache") {
@@ -292,6 +304,7 @@ enum ContainerSweep {
                 Diagnostics.log(.sandbox, "contentcache en \(directory)")
             }
 
+            var match: String?
             for relative in paths {
                 let components = relative.split(separator: "/").map(String.init)
                 guard !components.isEmpty else { continue }
@@ -312,9 +325,17 @@ enum ContainerSweep {
                 }
                 if held >= 0 { SandboxAccess.release(held) }
                 if visible {
-                    Diagnostics.log(.sandbox, "Barrido por contenido: \(granted) grants → \(directory)")
-                    return AppContainerMatch(path: directory, identifier: "", evidence: "contenido")
+                    match = directory
+                    break
                 }
+            }
+            // The token is released per directory, not at function exit: a
+            // defer inside the loop held one extension per container until the
+            // whole sweep returned.
+            SandboxAccess.release(root)
+            if let match {
+                Diagnostics.log(.sandbox, "Barrido por contenido: \(granted) grants → \(match)")
+                return AppContainerMatch(path: match, identifier: "", evidence: "contenido")
             }
         }
         Diagnostics.log(.sandbox, "Barrido por contenido sin coincidencia · \(granted) grants · \(withDocuments) con Documents · \(withContentCache) con contentcache · inodo \(lastCeiling)")
@@ -331,7 +352,7 @@ enum ContainerSweep {
             lock.unlock()
             return AppContainerMatch(path: hit.1, identifier: hit.0, evidence: "cache")
         }
-        if Date().timeIntervalSince(missAt) < lifetime {
+        if Date().timeIntervalSince(missAt) < lifetime, wanted.isSubset(of: missedBundles) {
             let recent = lastReport
             lock.unlock()
             Diagnostics.log(.sandbox, "Barrido reciente sin coincidencia · \(recent)")
@@ -339,9 +360,9 @@ enum ContainerSweep {
         }
         lock.unlock()
 
-        let directories = directories()
+        let directories = directories(allowVolumeWalk: true)
         guard !directories.isEmpty else {
-            recordMiss("inodo 0")
+            recordMiss("inodo 0", bundles: bundles)
             return nil
         }
 
@@ -365,7 +386,6 @@ enum ContainerSweep {
             let handle = SandboxAccess.grant(directory)
             guard handle >= 0 else { continue }
             grants += 1
-            defer { SandboxAccess.release(handle) }
 
             // Readable names under Library/Preferences are the last per-app
             // identity left on 27.x once the xattr and the metadata plist are
@@ -380,18 +400,22 @@ enum ContainerSweep {
             // The preference file is named after the bundle and survives the
             // metadata plist changes across 27.x. One stat per candidate is
             // cheaper than trusting a plist that may no longer exist.
-            if let bundle = bundles.first(where: {
+            let prefMatch = bundles.first(where: {
                 SandboxFS.exists(directory + "/Library/Preferences/" + $0 + ".plist")
-            }) {
-                remember(bundle, directory)
-                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) prefs → \(bundle)")
-                return AppContainerMatch(path: directory, identifier: bundle, evidence: "prefs")
+            })
+
+            let metadata = SandboxFS.read(directory + "/" + ContainerMetadata.fileName, limit: 64 * 1024)
+            // Released per container: a defer in the loop would hold one
+            // extension per directory until the sweep ended.
+            SandboxAccess.release(handle)
+
+            if let prefMatch {
+                remember(prefMatch, directory)
+                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) prefs → \(prefMatch)")
+                return AppContainerMatch(path: directory, identifier: prefMatch, evidence: "prefs")
             }
 
-            guard
-                let data = SandboxFS.read(directory + "/" + ContainerMetadata.fileName, limit: 64 * 1024),
-                let identifier = ContainerMetadata.identifier(from: data)
-            else {
+            guard let data = metadata, let identifier = ContainerMetadata.identifier(from: data) else {
                 continue
             }
             readable += 1
@@ -401,7 +425,7 @@ enum ContainerSweep {
                 return AppContainerMatch(path: directory, identifier: identifier, evidence: "metadata")
             }
         }
-        recordMiss("dirs \(directories.count) (inodo \(lastCeiling)) · xattr \(xattrCount) · grants \(grants) · metadata \(readable)")
+        recordMiss("dirs \(directories.count) (inodo \(lastCeiling)) · xattr \(xattrCount) · grants \(grants) · metadata \(readable)", bundles: bundles)
         let sample = seenPreferences.sorted().prefix(60).joined(separator: ",")
         Diagnostics.log(.sandbox, "prefs \(seenPreferences.count) · \(sample)")
         return nil
@@ -410,14 +434,16 @@ enum ContainerSweep {
     private static func remember(_ identifier: String, _ path: String) {
         lock.lock()
         cache[identifier.lowercased()] = path
+        missedBundles.remove(identifier.lowercased())
         cacheAt = Date()
         lock.unlock()
     }
 
-    private static func recordMiss(_ report: String) {
+    private static func recordMiss(_ report: String, bundles: [String]) {
         lock.lock()
         missAt = Date()
         lastReport = report
+        missedBundles.formUnion(bundles.map { $0.lowercased() })
         lock.unlock()
         Diagnostics.log(.sandbox, "Barrido sin coincidencia · \(report)")
     }
@@ -453,6 +479,69 @@ enum LaunchServicesCatalog {
     private(set) static var lastSummary = "no"
     private(set) static var lastError = ""
 
+    /// Parsed snapshot on disk. The byte parser costs minutes on a 12 MB
+    /// store, and every launch paid it again because only the raw store path
+    /// was remembered. Storing the decoded maps makes the second launch
+    /// instant; the signature (path + size + mtime) invalidates it.
+    private struct Persisted: Codable {
+        let signature: String
+        let containerBundleIDs: [String: String]
+        let displayNames: [String: String]
+        let bundleNames: [String: String]
+        let containerPaths: [String]
+        let bundlePaths: [String: String]
+        let layoutLabel: String
+        let mappedContainerCount: Int
+        let decodedNameCount: Int
+    }
+
+    private static var snapshotFile: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let directory = base.appendingPathComponent("Nexium", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("lsd-snapshot.json")
+    }
+
+    private static func loadPersisted(signature: String) -> LaunchServicesSnapshot? {
+        guard signature != "none",
+              let file = snapshotFile,
+              let data = try? Data(contentsOf: file),
+              data.count < 32 * 1024 * 1024,
+              let stored = try? JSONDecoder().decode(Persisted.self, from: data),
+              stored.signature == signature,
+              stored.mappedContainerCount > 0
+        else { return nil }
+        return LaunchServicesSnapshot(
+            containerBundleIDs: stored.containerBundleIDs,
+            displayNames: stored.displayNames,
+            bundleNames: stored.bundleNames,
+            containerPaths: stored.containerPaths,
+            bundlePaths: stored.bundlePaths,
+            layoutLabel: stored.layoutLabel,
+            mappedContainerCount: stored.mappedContainerCount,
+            decodedNameCount: stored.decodedNameCount
+        )
+    }
+
+    private static func persist(_ snapshot: LaunchServicesSnapshot, signature: String) {
+        guard signature != "none", let file = snapshotFile else { return }
+        let stored = Persisted(
+            signature: signature,
+            containerBundleIDs: snapshot.containerBundleIDs,
+            displayNames: snapshot.displayNames,
+            bundleNames: snapshot.bundleNames,
+            containerPaths: snapshot.containerPaths,
+            bundlePaths: snapshot.bundlePaths,
+            layoutLabel: snapshot.layoutLabel,
+            mappedContainerCount: snapshot.mappedContainerCount,
+            decodedNameCount: snapshot.decodedNameCount
+        )
+        guard let data = try? JSONEncoder().encode(stored) else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+
     static func summary() -> String {
         _ = snapshot()
         return lastSummary
@@ -480,17 +569,27 @@ enum LaunchServicesCatalog {
             }
         }
 
-        // A previous launch already found the store. Re-reading that one file
-        // costs a parse; walking every daemon cache costs seconds.
-        if let remembered = rememberedStore(),
-           let snapshot = LaunchServicesStore.parse(remembered.data),
-           snapshot.mappedContainerCount > 0 {
-            lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
-            lastError = "recordado"
-            cache = (remembered.signature, Date(), snapshot)
-            let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
-            Diagnostics.log(.sandbox, "lsd recordado · \(ms) ms · \(remembered.data.count) B")
-            return snapshot
+        // A previous launch already found the store. The decoded snapshot is
+        // on disk; parsing the same file again costs minutes on a 12 MB store.
+        if let remembered = rememberedStore() {
+            if let stored = loadPersisted(signature: remembered.signature) {
+                lastSummary = "\(stored.layoutLabel)/\(stored.mappedContainerCount)"
+                lastError = "recordado en disco"
+                cache = (remembered.signature, Date(), stored)
+                let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+                Diagnostics.log(.sandbox, "lsd instantáneo · \(ms) ms · \(stored.mappedContainerCount) contenedores")
+                return stored
+            }
+            if let snapshot = LaunchServicesStore.parse(remembered.data),
+               snapshot.mappedContainerCount > 0 {
+                persist(snapshot, signature: remembered.signature)
+                lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
+                lastError = "recordado"
+                cache = (remembered.signature, Date(), snapshot)
+                let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+                Diagnostics.log(.sandbox, "lsd recordado · \(ms) ms · \(remembered.data.count) B")
+                return snapshot
+            }
         }
 
         var notes: [String] = []
@@ -529,6 +628,7 @@ enum LaunchServicesCatalog {
         }
 
         lastSummary = "\(best.snapshot.layoutLabel)/\(best.snapshot.mappedContainerCount)"
+        persist(best.snapshot, signature: best.signature)
         cache = (best.signature, Date(), best.snapshot)
         UserDefaults.standard.set(best.path, forKey: "nexium.lsd.store")
         let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)

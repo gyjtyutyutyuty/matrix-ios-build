@@ -54,7 +54,7 @@ struct Wordmark: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Nexium External")
+        .accessibilityLabel("MATRIX")
     }
 }
 

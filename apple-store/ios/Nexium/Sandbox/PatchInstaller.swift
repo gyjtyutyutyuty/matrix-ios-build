@@ -120,10 +120,15 @@ enum PatchInstaller {
         resolveFlight.lock()
         defer { resolveFlight.unlock() }
 
-        // The path is stable for the life of an install; one lstat is all the
-        // confirmation it needs before the slow sources are skipped.
-        if let cached = rememberedContainer(for: bundleID), usableContainer(cached) {
-            return cached
+        // The path is stable for the life of an install; one grant is the
+        // proof. A reinstall hands out a new UUID, and a stale path that still
+        // looks plausible would otherwise fail every write.
+        if let cached = rememberedContainer(for: bundleID), plausibleContainer(cached) {
+            let handle = SandboxAccess.ensure(cached)
+            if handle >= 0 {
+                SandboxAccess.release(handle)
+                return cached
+            }
         }
         if let resolved = resolveContainer(for: bundleID) {
             rememberContainer(resolved, for: bundleID)
@@ -164,20 +169,32 @@ enum PatchInstaller {
         // route TryStore takes first on 26.x; asking MobileInstallation for the
         // whole installed-app table before it blocked the first apply for
         // minutes, and LaunchServices was already answering anyway.
-        if let path = MCMContainer.path(for: bundleID), usableContainer(path) {
+        if let path = MCMContainer.path(for: bundleID), plausibleContainer(path) {
             return hit(path, "mcm")
+        }
+        if !MCMContainer.lastError.isEmpty {
+            Diagnostics.log(.sandbox, "mcm \(bundleID) · \(MCMContainer.lastError)")
+        }
+
+        // MobileInstallation carries the data container in its own metadata,
+        // so it costs no grant and no directory listing. On 26.x this is the
+        // one table that still names the container after the container
+        // manager refuses the lookup; asking it first for a single bundle is
+        // one dictionary read, not the whole catalog.
+        if let path = InstalledApps.containerPath(for: bundleID), plausibleContainer(path) {
+            return hit(path, "mobileinstallation")
         }
 
         // LaunchServices answers from metadata, with no grant and no walk.
         // Read it before the on-disk store: locating that store means listing
         // daemon caches, and on 26.x the fallback for a refused listing is a
         // volume walk measured in minutes.
-        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
+        if let path = SystemContainer.path(for: bundleID), plausibleContainer(path) {
             return hit(path, "launchservices")
         }
 
         if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
-            let usable = usableContainer(path)
+            let usable = plausibleContainer(path)
             Diagnostics.log(.sandbox, "lsd \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
             if usable { return path }
         }
@@ -188,18 +205,23 @@ enum PatchInstaller {
             return hit(path, "barrido")
         }
 
-        // Last resort: xattr + fsgetpath. ContainerSweep refuses the inode walk
-        // on bad_query when the root grant failed, so 26.x never pays it.
+        // Last resort: enumerate the app containers once, then match by xattr,
+        // preference file or metadata plist. On bad_query the parent grant is
+        // refused, so the UUIDs come from the inode walk; the result is cached
+        // and the next apply never pays for it again.
         if let match = ContainerSweep.locate(bundles: [bundleID]) {
             return hit(match.path, "inodo/xattr \(match.evidence)")
         }
 
         if SandboxAccess.backend == .worseQuery,
-           let path = SandboxAccess.identifierPaths()[bundleID], usableContainer(path) {
+           let path = SandboxAccess.identifierPaths()[bundleID], plausibleContainer(path) {
             return hit(path, "mapa tardío")
         }
 
-        Diagnostics.log(.sandbox, "resolve \(bundleID) · sin ruta · \(elapsed()) ms")
+        Diagnostics.log(
+            .sandbox,
+            "resolve \(bundleID) · sin ruta · \(elapsed()) ms · barrido \(ContainerSweep.lastCount)/\(ContainerSweep.lastCeiling) · \(ContainerSweep.lastReport)"
+        )
         return nil
     }
 
@@ -250,9 +272,24 @@ enum PatchInstaller {
     }
 
     private static func usableContainer(_ path: String) -> Bool {
-        let canonical = path.hasPrefix("/var/") ? "/private" + path : path
         // Only a data container qualifies. LSApplicationProxy also exposes
         // `containerURL`, and that one points at the .app bundle.
+        guard plausibleContainer(path) else { return false }
+        let canonical = path.hasPrefix("/var/") ? "/private" + path : path
+        // Used only where access already exists (own container, worse_query
+        // maps); every cross-app source goes through `plausibleContainer`.
+        var info = stat()
+        return lstat(canonical, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+    }
+
+    /// The shape of a data container, without touching the filesystem.
+    ///
+    /// On bad_query the sandbox denies lstat on another app's container even
+    /// when the container manager hands out the right path, so a probe that
+    /// must succeed would reject every real answer. The path is metadata; the
+    /// grant the install takes is what proves access.
+    private static func plausibleContainer(_ path: String) -> Bool {
+        let canonical = path.hasPrefix("/var/") ? "/private" + path : path
         guard canonical.hasPrefix("/private/var/mobile/Containers/Data/Application/") else {
             return false
         }
@@ -260,14 +297,7 @@ enum PatchInstaller {
         // is not the place to insist: a renamed scheme would hide the game
         // while the path itself is still correct.
         let leaf = (canonical as NSString).lastPathComponent
-        guard !leaf.isEmpty, !leaf.contains(".") else { return false }
-        // A path is accepted on metadata alone, the way TryStore accepts it.
-        // Probing it with bad_query here cost a containermanagerd round-trip
-        // per candidate and could not change the answer: access is proved by
-        // the single grant the install takes, and a refused probe used to keep
-        // a real container out of the ladder.
-        var info = stat()
-        return lstat(canonical, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
+        return !leaf.isEmpty && !leaf.contains(".")
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a
@@ -380,11 +410,11 @@ enum PatchInstaller {
         // Every identifier source can decline on 27 while the escape itself
         // still grants containers. The rules name exact game files, so a
         // container that already holds one of them is the right one.
-        guard let primary = resolved.first else {
+        guard var primary = resolved.first else {
             return .failure(.noContainer(preferredBundles.first ?? project.allBundleIdentifiers.first ?? "Free Fire"))
         }
 
-        let root = primary.0
+        var root = primary.0
         // Grants taken for this apply are held until the last write: bad_query
         // revokes access the moment the handle is released, and worse_query
         // swaps per path, so a released token midway leaves the rest refused.
@@ -395,9 +425,29 @@ enum PatchInstaller {
         // A grant on the root is not the only way in: the container manager
         // keeps its own token alive for the exact path, so a refused
         // worse_query grant still leaves the destination readable.
-        let handle = SandboxAccess.ensure(root)
+        var handle = SandboxAccess.ensure(root)
         if handle > 0 { held.append(handle) }
         if handle < 0, !SandboxFS.exists(root) {
+            // lsd can keep a tombstoned path and MCM denies lookups on 27.0,
+            // so a metadata answer may name a container that is gone. Sweep
+            // for the install that actually holds the files this package
+            // names — but only when the escape already covers the parent, or
+            // the sweep itself pays a volume walk.
+            let relatives = project.rules.map(\.relativePath) + project.directories.map(\.relativePath)
+            let parent = SandboxAccess.ensure(ContainerSweep.applicationRoot)
+            if parent > 0 { SandboxAccess.release(parent) }
+            if parent >= 0,
+               let match = ContainerSweep.locateByContent(relativePaths: relatives),
+               match.path != root {
+                Diagnostics.log(.sandbox, "sin grant en \(root) · barrido → \(match.path)")
+                root = match.path
+                primary = (root, primary.1)
+                handle = SandboxAccess.ensure(root)
+                if handle > 0 { held.append(handle) }
+            }
+        }
+        if handle < 0, !SandboxFS.exists(root) {
+            Diagnostics.log(.sandbox, "sin acceso a \(root) · grant \(handle)")
             return .failure(.noGrant(root))
         }
 
