@@ -65,9 +65,9 @@ struct SocialView: View {
     private func row(_ link: SocialLink) -> some View {
         Button {
             Haptics.tap()
-            if link.id == "discord", let url = URL(string: "https://discord.gg/yMFt4Bm6y") {
+            if let destination = link.url, let url = URL(string: destination) {
                 UIApplication.shared.open(url)
-                state.show(Toast(text: "Abriendo Discord.", kind: .info))
+                state.show(Toast(text: "Abriendo \(link.label).", kind: .info))
                 return
             }
             UIPasteboard.general.string = link.handle

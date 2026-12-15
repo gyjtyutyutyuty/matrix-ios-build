@@ -225,6 +225,9 @@ struct SocialLink: Identifiable, Hashable, Decodable {
     let label: String
     let handle: String
     let glyph: String
+    /// Direct destination. When nil the row copies the handle instead, which
+    /// is the only option for channels that have no public URL.
+    var url: String? = nil
 }
 
 // MARK: - Envelope
