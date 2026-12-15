@@ -165,14 +165,18 @@ enum PatchInstaller {
             return hit(path, "mcm")
         }
 
+        // LaunchServices answers from metadata, with no grant and no walk.
+        // Read it before the on-disk store: locating that store means listing
+        // daemon caches, and on 26.x the fallback for a refused listing is a
+        // volume walk measured in minutes.
+        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
+            return hit(path, "launchservices")
+        }
+
         if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
             let usable = usableContainer(path)
             Diagnostics.log(.sandbox, "lsd \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
             if usable { return path }
-        }
-
-        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
-            return hit(path, "launchservices")
         }
 
         // The directory walk is cheap once the root grant is active, and the

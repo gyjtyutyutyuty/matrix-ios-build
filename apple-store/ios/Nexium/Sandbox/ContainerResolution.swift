@@ -239,7 +239,7 @@ enum ContainerSweep {
             // walk it would fall back to scans millions of inodes: minutes for
             // one apply. TryStore never sweeps there, and the container manager
             // answers anyway, so the walk stays on worse_query.
-            if SandboxAccess.backend == .badQuery {
+            if SandboxAccess.avoidsVolumeWalk {
                 lastCeiling = 0
                 lock.lock()
                 directoryCache = (Date(), [])
@@ -594,8 +594,8 @@ enum LaunchServicesCatalog {
                 // millions of inodes: five minutes on the first apply of a cold
                 // device, and the answer is cached afterwards, which is exactly
                 // the "first time slow, then instant" the device showed.
-                if SandboxAccess.backend == .badQuery {
-                    notes.append("\(abbreviate(root)) sin listar")
+                if SandboxAccess.avoidsVolumeWalk {
+                    notes.append("\(abbreviate(root)) recorrido omitido")
                     continue
                 }
                 candidates = InodeScan.entries(in: root).filter { path in
@@ -643,8 +643,8 @@ enum LaunchServicesCatalog {
         // for every cache directory in the search: five minutes on the first
         // apply, cached afterwards. bad_query skips it and relies on the
         // directories that do list.
-        guard SandboxAccess.backend != .badQuery else {
-            notes.append("\(abbreviate(directory)) sin listar")
+        guard !SandboxAccess.avoidsVolumeWalk else {
+            notes.append("\(abbreviate(directory)) recorrido omitido")
             return []
         }
         let hits = InodeScan.entries(in: directory)

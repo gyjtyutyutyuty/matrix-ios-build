@@ -94,6 +94,16 @@ enum SandboxAccess {
         return selected
     }
 
+    /// 26.0-26.6 grants come from bad_query. When a grant is refused, the
+    /// discovery code falls back to fsgetpath, which walks the whole volume:
+    /// minutes on a cold device. The answer is read from the version, not from
+    /// `backend`, because the walk must be skipped before the first grant
+    /// exists and after a worse_query promotion inside bad_query.
+    static var avoidsVolumeWalk: Bool {
+        let v = version
+        return ExploitSupportPolicy.supportsBadQuery(major: v.major, minor: v.minor, patch: v.patch)
+    }
+
     static var isSupported: Bool { backend != .unsupported }
 
     /// Cheap capability check used by badges: the kernel chain answers from the
