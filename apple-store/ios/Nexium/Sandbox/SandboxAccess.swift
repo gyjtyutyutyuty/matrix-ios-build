@@ -39,6 +39,22 @@ enum SandboxAccess {
     private static var cachedBackend: SandboxBackend?
     private static var cachedReady: Bool?
 
+    // A handle is an opaque token, and the release call belongs to whoever
+    // issued it. On 26.x a bad_query refusal can be covered by worse_query for
+    // the same path, so the two backends can hand out handles in one apply.
+    private static let handleLock = NSLock()
+    private static var handleBackend: [Int64: SandboxBackend] = [:]
+    // Set once worse_query grants a path bad_query refused: every later grant
+    // in this launch goes straight to it instead of paying the refusal again.
+    private static var promoted = false
+
+    private static func remember(_ handle: Int64, _ backend: SandboxBackend) {
+        guard handle > 0 else { return }
+        handleLock.lock()
+        handleBackend[handle] = backend
+        handleLock.unlock()
+    }
+
     // The chain is a one-shot per launch: once a grant exists every caller
     // goes straight to the write. `flight` also collapses the burst of taps a
     // user produces into a single run of the exploit.
@@ -284,10 +300,38 @@ enum SandboxAccess {
             // TryStore grants every path through bad_query directly. No
             // fallback state: a refused root grant must not make later
             // per-container grants skip the chain that actually works.
+            if promoted, WorseQueryEscape.available {
+                let alt = clean.withCString { worse_query_grant($0) }
+                if alt >= 0 {
+                    remember(alt, .worseQuery)
+                    return alt
+                }
+            }
             var buffer = Array(clean.utf8CString)
-            return buffer.withUnsafeMutableBufferPointer { pointer in
+            let handle = buffer.withUnsafeMutableBufferPointer { pointer in
                 bad_query(pointer.baseAddress, true, nil, false)
             }
+            if handle >= 0 {
+                remember(handle, .badQuery)
+                return handle
+            }
+            // 26.x can refuse a container that the group query still grants.
+            // TryStore stops worse_query at 26.7, but the primitive is the
+            // same container query the device already runs on 27, and the
+            // signing profile carries the App Group. One attempt, healed after.
+            guard WorseQueryEscape.available else { return handle }
+            let alt = clean.withCString { worse_query_grant($0) }
+            if alt >= 0 {
+                promoted = true
+                remember(alt, .worseQuery)
+                Diagnostics.log(
+                    .sandbox,
+                    "bad_query rechazó \(clean) · worse_query concedió · se usa worse_query"
+                )
+                return alt
+            }
+            _ = WorseQueryEscape.recover()
+            return handle
         case .worseQuery:
             return clean.withCString { worse_query_grant($0) }
         case .unsupported:
@@ -307,7 +351,10 @@ enum SandboxAccess {
 
     static func release(_ handle: Int64) {
         guard handle > 0 else { return }
-        switch backend {
+        handleLock.lock()
+        let issuer = handleBackend.removeValue(forKey: handle) ?? backend
+        handleLock.unlock()
+        switch issuer {
         case .badQuery: bad_query_release(handle)
         case .worseQuery: worse_query_release(handle)
         case .kernel, .unsupported: break
