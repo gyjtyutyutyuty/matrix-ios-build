@@ -633,18 +633,49 @@ struct SettingsView: View {
         let major = version.majorVersion
         let minor = version.minorVersion
         let patch = version.patchVersion
-        return [
-            .init(id: "17", label: "iOS 17", range: "17.0 – 17.7.x", backend: "kernel",
-                  active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
-            .init(id: "18", label: "iOS 18", range: "18.0 – 18.7.1", backend: "kernel",
-                  active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
-            .init(id: "26", label: "iOS 26", range: "26.0 – 26.6.x", backend: "bad_query",
-                  active: ExploitSupportPolicy.supportsBadQuery(major: major, minor: minor, patch: patch)),
-            .init(id: "26.7", label: "iOS 26.7", range: "26.7 – 26.7.3", backend: "worse_query",
-                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
-            .init(id: "27", label: "iOS 27", range: "27.0 – 27.3", backend: "worse_query",
-                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
-        ]
+        let build = ExploitSupportPolicy.osBuild
+
+        // One row per major, and for the major the device runs, every version
+        // the 3105 table verified with its build IDs. 26.6.2 and everything
+        // below is listed by number instead of hidden behind a range.
+        var entries: [CompatibilityEntry] = []
+        for supported in ExploitSupportPolicy.supportedMajorVersions {
+            let versions = ExploitSupportPolicy.versions(forMajor: supported)
+            guard !versions.isEmpty else { continue }
+            let last = versions[versions.count - 1]
+            entries.append(
+                .init(
+                    id: "major-\(supported)",
+                    label: "iOS \(supported)",
+                    range: "\(versions.count) versiones verificadas",
+                    backend: ExploitSupportPolicy.backendName(
+                        major: last.major,
+                        minor: last.minor,
+                        patch: last.patch
+                    ),
+                    active: supported == major
+                )
+            )
+            guard supported == major else { continue }
+            for entry in versions.reversed() {
+                entries.append(
+                    .init(
+                        id: "\(entry.major).\(entry.minor).\(entry.patch)",
+                        label: entry.version,
+                        range: entry.builds.joined(separator: " · "),
+                        backend: ExploitSupportPolicy.backendName(
+                            major: entry.major,
+                            minor: entry.minor,
+                            patch: entry.patch
+                        ),
+                        active: entry.minor == minor
+                            && entry.patch == patch
+                            && entry.builds.contains(build)
+                    )
+                )
+            }
+        }
+        return entries
     }
 
     private var compatibilityCard: some View {
