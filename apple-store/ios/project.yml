@@ -33,9 +33,8 @@ targets:
           # Notes are not app resources: two of them share a basename and the
           # bundle copy would collide on README.md.
           - "**/*.md"
-      # Packages ship in the app so activation never waits on a download.
-      - path: Nexium/Resources/Patches
-        buildPhase: resources
+      # Packages are served by the edge and cached on device; none ship in
+      # the IPA. The catalogue and its hashes stay in ContentData.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external
@@ -45,7 +44,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "42"
+        CURRENT_PROJECT_VERSION: "43"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_EMIT_LOC_STRINGS: NO
         DEAD_CODE_STRIPPING: YES
@@ -103,7 +102,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external.widgets
         PRODUCT_NAME: NexiumWidgets
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "42"
+        CURRENT_PROJECT_VERSION: "43"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         TARGETED_DEVICE_FAMILY: "1"

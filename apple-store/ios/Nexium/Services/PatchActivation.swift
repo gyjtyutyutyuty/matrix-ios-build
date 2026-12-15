@@ -282,7 +282,10 @@ enum PatchActivationStore {
                 )
                 return .applied(report)
             case .failure(let error):
-                escapeNote = error.errorDescription
+                // Name the chain in the note: on 26.x a refused bad_query
+                // must not look like a missing container.
+                let detail = error.errorDescription ?? "sin detalle"
+                escapeNote = "\(SandboxAccess.backend.title): \(detail)"
                 Diagnostics.log(
                     .sandbox,
                     "\(SandboxAccess.backend.title): sin escritura para \(patch.id) · \(error.errorDescription ?? "sin detalle")"

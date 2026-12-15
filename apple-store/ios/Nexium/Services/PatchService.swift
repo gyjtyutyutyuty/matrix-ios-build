@@ -48,6 +48,17 @@ final class PatchService {
         return nil
     }
 
+    /// Pulls the catalogue once the license is warm so the first tap finds
+    /// every package in Caches instead of waiting on the edge. Failures stay
+    /// silent: the tap retries and reports its own error.
+    func prefetch(_ patches: [AimPatch], licenseKey: String) async {
+        guard !licenseKey.isEmpty else { return }
+        for patch in patches {
+            if cachedFile(for: patch) != nil { continue }
+            _ = try? await package(for: patch, licenseKey: licenseKey)
+        }
+    }
+
     /// Bundled, cached or freshly downloaded, always verified against the
     /// catalogue hash before it can be applied.
     func package(for patch: AimPatch, licenseKey: String) async throws -> URL {

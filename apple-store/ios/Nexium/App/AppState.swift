@@ -284,6 +284,14 @@ final class AppState: ObservableObject {
         if unlocked {
             await refreshLicense(quiet: true)
             await refreshPlayer(force: true)
+
+            // Download the packages while the panel is being looked at, so
+            // the first tap does not pay for the network.
+            let key = Entitlement.key
+            let catalogue = aimPatches
+            Task.detached(priority: .utility) {
+                await PatchService.shared.prefetch(catalogue, licenseKey: key)
+            }
         }
     }
 
