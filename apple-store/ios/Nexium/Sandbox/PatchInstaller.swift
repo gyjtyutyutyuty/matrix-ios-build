@@ -428,7 +428,7 @@ enum PatchInstaller {
                 return .failure(.backup(folder.path))
             }
 
-            guard SandboxFS.write(rule.replacementData, to: target) else {
+            guard SandboxFS.replace(rule.replacementData, at: target) else {
                 rollback(manifest, folder: folder)
                 return .failure(.write(target, "escritura rechazada"))
             }
@@ -487,7 +487,7 @@ enum PatchInstaller {
                 else {
                     return .failure(.restore(entry.target))
                 }
-                guard SandboxFS.write(bytes, to: entry.target) else {
+                guard SandboxFS.replace(bytes, at: entry.target) else {
                     return .failure(.restore(entry.target))
                 }
                 guard

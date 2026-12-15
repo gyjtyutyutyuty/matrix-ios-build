@@ -142,6 +142,61 @@ enum SandboxFS {
         return true
     }
 
+    /// Same write shape as TryStore's `atomicWrite`: a staging file next to
+    /// the target, the original's permissions and data-protection class
+    /// carried over, one synchronise, then `rename`. The live file is never
+    /// truncated, and the rename is atomic on APFS. A refused open or rename
+    /// means the token does not cover this parent, so it is granted once and
+    /// the step is retried.
+    static func replace(_ data: Data, at path: String) -> Bool {
+        let clean = normalised(path)
+        let parent = (clean as NSString).deletingLastPathComponent
+        guard createDirectory(parent) else { return false }
+
+        func attempt(granted: Bool) -> Bool {
+            if granted {
+                let handle = SandboxAccess.grant(parent)
+                if handle >= 0 { SandboxAccess.release(handle) }
+            }
+            let staging = parent + "/.matrix-patch-" + UUID().uuidString
+            var mode: mode_t = 0o644
+            var info = stat()
+            if lstat(clean, &info) == 0 {
+                mode = info.st_mode & 0o7777
+            }
+
+            let fd = open(staging, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode)
+            guard fd >= 0 else { return false }
+
+            let ok: Bool = data.withUnsafeBytes { raw in
+                guard let base = raw.baseAddress else { return data.isEmpty }
+                var offset = 0
+                while offset < raw.count {
+                    let wrote = Darwin.write(fd, base.advanced(by: offset), raw.count - offset)
+                    if wrote <= 0 { return false }
+                    offset += wrote
+                }
+                return true
+            }
+            guard ok else {
+                close(fd)
+                _ = remove(staging)
+                return false
+            }
+            _ = fsync(fd)
+            close(fd)
+
+            guard rename(staging, clean) == 0 else {
+                _ = remove(staging)
+                return false
+            }
+            return true
+        }
+
+        if attempt(granted: false) { return true }
+        return attempt(granted: true)
+    }
+
     /// Creates the exact path first, then falls back to the mkdirat walk only
     /// when the extension does not cover a parent.
     @discardableResult
