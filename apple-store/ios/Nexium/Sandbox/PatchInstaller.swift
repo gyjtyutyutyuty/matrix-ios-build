@@ -35,7 +35,10 @@ enum PatchInstaller {
             case .noContainer(let bundle):
                 return "No encontré el contenedor de \(bundle). ¿Free Fire instalado?"
             case .noGrant(let path):
-                return "worse_query no dio acceso a \(path)."
+                if SandboxAccess.backend == .worseQuery && !SandboxAccess.hasAppGroup {
+                    return "worse_query necesita un App Group en la firma; este IPA se firmó sin uno."
+                }
+                return "El escape no dio acceso a \(path)."
             case .write(let path, let detail):
                 return "No se pudo escribir \(path): \(detail)"
             case .verify(let path):
@@ -144,6 +147,14 @@ enum PatchInstaller {
         if let path = scanContainers(for: bundleID) {
             Diagnostics.log(.sandbox, "barrido \(bundleID) → \(path)")
             return path
+        }
+
+        // TryStore finds the game on 26.5+ through the xattr / fsgetpath sweep
+        // after a plain listing is refused. The same sweep already lives in
+        // ContainerSweep; use it instead of stopping at the empty listing.
+        if let match = AppContainerLocator.locate(bundles: [bundleID]) {
+            Diagnostics.log(.sandbox, "resolver completo \(bundleID) → \(match.path) · \(match.evidence)")
+            return match.path
         }
 
         let mapped = SandboxAccess.identifierPaths()

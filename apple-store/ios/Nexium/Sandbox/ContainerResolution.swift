@@ -31,16 +31,11 @@ enum EscapeCapability: Equatable {
     /// The chain is chosen from the OS version, then `SandboxAccess` runs it.
     /// A version inside a range whose chain fails still falls through to the
     /// loader instead of pretending the container was written.
-    static func forVersion(
-        major: Int,
-        minor: Int,
-        patch: Int,
-        build: String = ExploitSupportPolicy.osBuild
-    ) -> EscapeCapability {
+    static func forVersion(major: Int, minor: Int, patch: Int) -> EscapeCapability {
         if ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch) {
             return .kernel
         }
-        if ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch, build: build) {
+        if ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch) {
             return .worseQuery
         }
         if ExploitSupportPolicy.supportsBadQuery(major: major, minor: minor, patch: patch) {

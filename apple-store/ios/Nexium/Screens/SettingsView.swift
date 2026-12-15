@@ -633,20 +633,17 @@ struct SettingsView: View {
         let major = version.majorVersion
         let minor = version.minorVersion
         let patch = version.patchVersion
-        let build = ExploitSupportPolicy.osBuild
         return [
             .init(id: "17", label: "iOS 17", range: "17.0 – 17.7.x", backend: "kernel",
                   active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
             .init(id: "18", label: "iOS 18", range: "18.0 – 18.7.1", backend: "kernel",
                   active: ExploitSupportPolicy.supportsKernel(major: major, minor: minor, patch: patch)),
-            .init(id: "26", label: "iOS 26", range: "26.0 – 26.6.1", backend: "bad_query",
+            .init(id: "26", label: "iOS 26", range: "26.0 – 26.6.x", backend: "bad_query",
                   active: ExploitSupportPolicy.supportsBadQuery(major: major, minor: minor, patch: patch)),
-            .init(id: "26.7", label: "iOS 26.7", range: "26.7 – 26.7.2", backend: "worse_query",
-                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch, build: build)),
-            .init(id: "27", label: "iOS 27", range: "27.0 – 27.2", backend: "worse_query",
-                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch, build: build)),
-            .init(id: "27.3", label: "iOS 27.3 beta 1", range: "27.3.0 · build 24C5037i", backend: "worse_query",
-                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch, build: build)),
+            .init(id: "26.7", label: "iOS 26.7", range: "26.7 – 26.7.3", backend: "worse_query",
+                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
+            .init(id: "27", label: "iOS 27", range: "27.0 – 27.3", backend: "worse_query",
+                  active: ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)),
         ]
     }
 
@@ -656,8 +653,8 @@ struct SettingsView: View {
         let minor = version.minorVersion
         let patch = version.patchVersion
         let build = ExploitSupportPolicy.osBuild
-        let supported = ExploitSupportPolicy.isSupported(major: major, minor: minor, patch: patch, build: build)
-        let backend = ExploitSupportPolicy.backendName(major: major, minor: minor, patch: patch, build: build)
+        let supported = ExploitSupportPolicy.isSupported(major: major, minor: minor, patch: patch)
+        let backend = ExploitSupportPolicy.backendName(major: major, minor: minor, patch: patch)
         let entries = compatibilityEntries
 
         return VStack(alignment: .leading, spacing: 12) {

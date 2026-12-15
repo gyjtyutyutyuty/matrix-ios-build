@@ -21,12 +21,7 @@ enum WorseQueryEscape {
     }
 
     static func osSupported(major: Int, minor: Int, patch: Int) -> Bool {
-        ExploitSupportPolicy.supportsWorseQuery(
-            major: major,
-            minor: minor,
-            patch: patch,
-            build: ExploitSupportPolicy.osBuild
-        )
+        ExploitSupportPolicy.supportsWorseQuery(major: major, minor: minor, patch: patch)
     }
 
     static func recover() -> Bool {
