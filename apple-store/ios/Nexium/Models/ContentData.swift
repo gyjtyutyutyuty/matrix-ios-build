@@ -237,7 +237,7 @@ enum ContentData {
         NewsItem(
             id: "drop-04",
             tag: "DROP 04",
-            title: "MATRIX IOS v2.0",
+            title: "MATRIX v2.0",
             body: "Nuevo motor de licencias firmado, verificación de integridad del binario y afinado de la cadencia de stats. El panel ahora responde en menos de un segundo.",
             date: "11 DIC 2026"
         ),
@@ -259,7 +259,7 @@ enum ContentData {
             id: "atajos",
             tag: "ATAJOS",
             title: "Instalación por Atajos",
-            body: "Flujo oficial: descarga el perfil, acepta la instalación y abre Nexium desde el icono. Sin perfiles de terceros.",
+            body: "Flujo oficial: descarga el perfil, acepta la instalación y abre MATRIX desde el icono. Sin perfiles de terceros.",
             date: "28 NOV 2026"
         ),
     ]

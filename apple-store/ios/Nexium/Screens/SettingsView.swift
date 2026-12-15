@@ -607,7 +607,7 @@ struct SettingsView: View {
 
     private var footer: some View {
         VStack(spacing: 6) {
-            Text("MATRIX IOS · Build \(BuildInfo.version)")
+            Text("MATRIX · Build \(BuildInfo.version)")
                 .font(Theme.mono(9, weight: .regular))
                 .foregroundStyle(Theme.textFaint)
             Text("Key ligada al dispositivo. No compartas tu key.")

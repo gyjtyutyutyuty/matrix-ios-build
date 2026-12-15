@@ -14,7 +14,7 @@ enum PatchChoice: String, AppEnum, CaseIterable {
     case cuelloDrag = "cuello-drag"
     case holoBlue = "holo-blue"
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Parche NEXIUM"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Parche MATRIX"
 
     static var caseDisplayRepresentations: [PatchChoice: DisplayRepresentation] = [
         .head: "CABEZA",
@@ -40,8 +40,8 @@ enum PatchChoice: String, AppEnum, CaseIterable {
 /// cached license is available and runs the same `PatchRunner` as the manual
 /// button, so a shortcut ends with the package applied, not just the app open.
 struct ActivatePatchIntent: AppIntent {
-    static var title: LocalizedStringResource = "Activar parche NEXIUM"
-    static var description = IntentDescription("Abre MATRIX IOS y aplica el parche elegido.")
+    static var title: LocalizedStringResource = "Activar parche MATRIX"
+    static var description = IntentDescription("Abre MATRIX y aplica el parche elegido.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Parche")
@@ -56,14 +56,14 @@ struct ActivatePatchIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         PendingPatchStore.enqueue(patch.rawValue)
-        return .result(dialog: "Aplicando \(patch.displayName) en MATRIX IOS.")
+        return .result(dialog: "Aplicando \(patch.displayName) en MATRIX.")
     }
 }
 
 /// Puts the original bytes back for a patch that has a backup on disk.
 struct RestorePatchIntent: AppIntent {
-    static var title: LocalizedStringResource = "Restaurar parche NEXIUM"
-    static var description = IntentDescription("Abre MATRIX IOS y restaura los archivos originales del parche.")
+    static var title: LocalizedStringResource = "Restaurar parche MATRIX"
+    static var description = IntentDescription("Abre MATRIX y restaura los archivos originales del parche.")
     static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Parche")
@@ -81,7 +81,7 @@ struct RestorePatchIntent: AppIntent {
             return .result(dialog: "Ese parche no está en este build.")
         }
         PendingPatchStore.enqueue("restore:" + patch.rawValue)
-        return .result(dialog: "Restaurando \(patch.displayName) en MATRIX IOS.")
+        return .result(dialog: "Restaurando \(patch.displayName) en MATRIX.")
     }
 }
 

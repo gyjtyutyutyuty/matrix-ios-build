@@ -91,7 +91,8 @@ def main(argv: list[str]) -> int:
     manifest = json.loads(manifest_bytes)
 
     expected_text = manifest.get("text", "")
-    live_text = text_digest(read("Nexium"))
+    exe = info.get("CFBundleExecutable") or "Nexium"
+    live_text = text_digest(read(exe))
     if live_text != expected_text:
         failures.append(f"text digest mismatch ({live_text[:12]} != {expected_text[:12]})")
     print(f"text  {live_text[:16]}…  match={live_text == expected_text}")
@@ -126,7 +127,7 @@ def main(argv: list[str]) -> int:
     if not any(name.startswith(f"{app}/Metadata.appintents/") for name in names):
         failures.append("App Intents metadata missing")
 
-    binary = read("Nexium")
+    binary = read(exe)
     for needle in FORBIDDEN:
         if needle in binary:
             failures.append(f"binary still contains {needle.decode()}")

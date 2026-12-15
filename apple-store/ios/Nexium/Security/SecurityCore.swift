@@ -191,7 +191,7 @@ enum BuildInfo {
     /// the URLSession shape and refuses bare script clients.
     static var userAgent: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
-        return "Nexium/\(short) CFNetwork/1498.700.2 Darwin/23.6.0"
+        return "MATRIX/\(short) CFNetwork/1498.700.2 Darwin/23.6.0"
     }
 
     static var isDebug: Bool {

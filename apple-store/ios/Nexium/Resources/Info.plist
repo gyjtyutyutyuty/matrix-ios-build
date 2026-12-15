@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>es</string>
     <key>CFBundleDisplayName</key>
-    <string>MATRIX IOS</string>
+    <string>MATRIX</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -70,9 +70,9 @@
         <true/>
     </dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>MATRIX IOS escucha «activar» para aplicar el parche seleccionado.</string>
+    <string>MATRIX escucha «activar» para aplicar el parche seleccionado.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>MATRIX IOS convierte «activar» en la activación del parche seleccionado.</string>
+    <string>MATRIX convierte «activar» en la activación del parche seleccionado.</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -80,7 +80,7 @@
             <string>com.nexium.external</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>nexium</string>
+                <string>matrix</string>
             </array>
         </dict>
     </array>

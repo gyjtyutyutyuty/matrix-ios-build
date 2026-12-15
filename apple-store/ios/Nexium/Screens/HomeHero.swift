@@ -202,7 +202,7 @@ struct HomeHeroStage: View {
             HStack(spacing: 5) {
                 Circle().fill(.white.opacity(0.7)).frame(width: 3, height: 3)
                 Text("OUTFIT")
-                Text("· NEXIUM EXTERNAL").foregroundStyle(.white.opacity(0.4))
+                Text("· MATRIX").foregroundStyle(.white.opacity(0.4))
             }
             .font(Theme.mono(6.5, weight: .medium))
             .tracking(1)

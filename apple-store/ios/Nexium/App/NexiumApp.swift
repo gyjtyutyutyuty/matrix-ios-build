@@ -83,7 +83,7 @@ struct UpdateGateView: View {
                     .font(Theme.display(24))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
-                Text("Instala la versión publicada en el canal oficial y vuelve a abrir MATRIX IOS.")
+                Text("Instala la versión publicada en el canal oficial y vuelve a abrir MATRIX.")
                     .font(Theme.body(13))
                     .foregroundStyle(Theme.textMuted)
                     .multilineTextAlignment(.center)
@@ -95,7 +95,7 @@ struct UpdateGateView: View {
             Spacer()
             PrimaryButton(title: "Ir al canal oficial", systemImage: "arrow.up.right") {
                 Haptics.tap()
-                if let url = URL(string: "https://t.me/nexiumexternal") {
+                if let url = URL(string: "https://discord.gg/yMFt4Bm6y") {
                     UIApplication.shared.open(url)
                 }
             }

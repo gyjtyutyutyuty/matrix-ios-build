@@ -125,14 +125,14 @@ struct HoloPatchCard: View {
             Button("Abrir Atajos") {
                 openShortcuts()
             }
-            Button("Copiar enlace nexium://") {
-                UIPasteboard.general.string = "nexium://patch/holo-blue"
+            Button("Copiar enlace matrix://") {
+                UIPasteboard.general.string = "matrix://patch/holo-blue"
                 Haptics.success()
-                state.show(Toast(text: "Enlace nexium://patch/holo-blue copiado.", kind: .info))
+                state.show(Toast(text: "Enlace matrix://patch/holo-blue copiado.", kind: .info))
             }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("En Atajos busca MATRIX IOS y elige «Activar parche NEXIUM»: el parche se aplica al abrir la app. También puedes usar «Abrir URL» con nexium://patch/holo-blue.")
+            Text("En Atajos busca MATRIX y elige «Activar parche MATRIX»: el parche se aplica al abrir la app. También puedes usar «Abrir URL» con matrix://patch/holo-blue.")
         }
     }
 
@@ -247,7 +247,7 @@ struct HoloPatchCard: View {
         guard let url = URL(string: "shortcuts://") else { return }
         UIApplication.shared.open(url) { opened in
             if !opened {
-                state.show(Toast(text: "Abre Atajos y busca MATRIX IOS.", kind: .info))
+                state.show(Toast(text: "Abre Atajos y busca MATRIX.", kind: .info))
             }
         }
     }

@@ -382,7 +382,7 @@ struct ActivationView: View {
                         .font(Theme.body(8, weight: .heavy))
                         .tracking(1.8)
                         .foregroundStyle(Theme.textMuted)
-                    Text("Discord MATRIX IOS")
+                    Text("Discord MATRIX")
                         .font(Theme.title(15))
                         .foregroundStyle(Theme.text)
                     Text("Soporte, avisos y drops antes que nadie.")
@@ -419,7 +419,7 @@ struct ActivationView: View {
             )
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel("Abrir el Discord de MATRIX IOS")
+        .accessibilityLabel("Abrir el Discord de MATRIX")
     }
 
     private var support: some View {
