@@ -820,35 +820,39 @@ async function handleBanner(request, env) {
   const region = (url.searchParams.get("region") || "BD").trim().toUpperCase();
   if (!/^\d+$/.test(uid)) return envelope(400, null, { message: "UID inválido." });
 
-  // Proxy the bytes instead of redirecting: a Location header would hand the
-  // upstream key to every client that follows it.
-  const base = env.UPSTREAM_BASE || "https://siambhau69.eu.cc";
-  const target = `${base}/banner/profile?` + new URLSearchParams({
-    uid,
-    region,
-    key: env.UPSTREAM_KEY || "",
-  });
+  const cacheKey = `bn:${uid}:${region}`;
+  const cached = await env.FEED.getWithMetadata(cacheKey, "arrayBuffer");
 
+  // The upstream throttles this Worker's egress per IP, and the banner is the
+  // first thing the panel paints. One fetch per UID every six hours, and a
+  // stale image beats a 429 on screen.
   try {
-    const upstreamResponse = await fetch(target, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        Accept: "image/*,*/*",
-      },
-      cf: { cacheTtl: 300, cacheEverything: true },
+    const response = await upstreamRetry(env, "/banner/profile", { uid, region }, 3);
+    const bytes = await response.arrayBuffer();
+    if (!bytes || bytes.byteLength === 0) throw new Error("empty banner");
+    const contentType = response.headers.get("content-type") || "image/png";
+    await env.FEED.put(cacheKey, bytes, {
+      expirationTtl: 6 * 3600,
+      metadata: { contentType },
     });
-    if (!upstreamResponse.ok) {
-      return envelope(upstreamResponse.status, null, { message: "Banner no disponible." });
-    }
-    return new Response(await upstreamResponse.arrayBuffer(), {
+    return new Response(bytes, {
       headers: {
-        "Content-Type": upstreamResponse.headers.get("content-type") || "image/png",
-        "Cache-Control": "private, max-age=300",
+        "Content-Type": contentType,
+        "Cache-Control": "private, max-age=1800",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
-    return envelope(502, null, { message: `Banner no disponible: ${error.message}` });
+    if (cached.value && cached.value.byteLength > 0) {
+      return new Response(cached.value, {
+        headers: {
+          "Content-Type": (cached.metadata && cached.metadata.contentType) || "image/png",
+          "Cache-Control": "private, max-age=300",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    return envelope(502, null, { message: "Banner no disponible." });
   }
 }
 
