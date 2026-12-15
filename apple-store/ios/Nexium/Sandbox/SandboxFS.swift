@@ -134,9 +134,8 @@ enum SandboxFS {
         return true
     }
 
-    /// Walks from `/` with `mkdirat`, so a container extension is honoured at
-    /// every component instead of being re-checked by Foundation.
-    @discardableResult
+    /// Creates the exact path first, then falls back to the mkdirat walk only
+    /// when the extension does not cover a parent.
     @discardableResult
     static func createDirectory(_ path: String) -> Bool {
         let clean = normalised(path)
