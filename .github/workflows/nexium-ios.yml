@@ -46,8 +46,8 @@ jobs:
       - name: Restore integrity key
         run: |
           if [ -z "${INTEGRITY_KEY_B64}" ]; then
-            echo "no integrity key in secrets; shipping an unsealed build"
-            exit 0
+            echo "INTEGRITY_KEY_B64 is required: an unsealed release cannot verify itself" >&2
+            exit 1
           fi
           mkdir -p secrets
           printf '%s' "$INTEGRITY_KEY_B64" | base64 --decode > secrets/integrity_ed25519.key

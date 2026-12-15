@@ -48,6 +48,9 @@ enum AntiDebug {
         if PrologueGuard.drifted() {
             found.append(Signal(code: "dbg.prologue", weight: 30, detail: "libsystem prologue changed"))
         }
+        if hasInjectedImages() {
+            found.append(Signal(code: "dbg.image", weight: 35, detail: "instrumentation dylib loaded"))
+        }
         #if !targetEnvironment(simulator)
         if getppid() != 1 {
             found.append(Signal(code: "dbg.parent", weight: 20, detail: "unexpected parent process"))
@@ -108,6 +111,22 @@ enum AntiDebug {
         #else
         return false
         #endif
+    }
+
+    /// Frida and the hooking families load a dylib into the process before any
+    /// Objective-C runs. The dyld list is the cheapest place to see it, and it
+    /// covers files that never touch `DYLD_INSERT_LIBRARIES`.
+    static func hasInjectedImages() -> Bool {
+        let needles = [
+            "frida", "substrate", "libhooker", "ellekit", "tweakinject",
+            "/var/jb/", "dopamine", "palera1n",
+        ]
+        for index in 0..<_dyld_image_count() {
+            guard let name = _dyld_get_image_name(index) else { continue }
+            let path = String(cString: name).lowercased()
+            if needles.contains(where: { path.contains($0) }) { return true }
+        }
+        return false
     }
 
     private static func isDebuggerAttachedAllowList() -> Bool {

@@ -128,11 +128,17 @@ enum IntegrityGuard {
         let recordedBundle = body["bundle"] as? String
 
         let liveCryptid = cryptid() ?? 0
-        let encrypted = recordedCryptid == 1 || liveCryptid == 1
         let live = textSectionDigest()
-        var textMatches = encrypted || expectedText == nil || expectedText == live
 
+        // This product ships without FairPlay, so `cryptid` is always 0. The
+        // old rule said "cryptid 1 means the text is encrypted, skip the
+        // digest" - one byte a patcher flips before editing code. A live or a
+        // recorded 1 is now a failure by itself.
         var failures: [String] = []
+        if recordedCryptid != 0 || liveCryptid != 0 {
+            failures.append("cryptid \(recordedCryptid)/\(liveCryptid)")
+        }
+        var textMatches = expectedText != nil && expectedText == live
         for (relative, expected) in resources {
             let url = base.appendingPathComponent(relative)
             guard let actual = CryptoBox.sha256Hex(fileAt: url) else {

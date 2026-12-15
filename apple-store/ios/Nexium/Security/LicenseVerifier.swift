@@ -86,6 +86,7 @@ enum LicenseVerifier {
         }
 
         let features = object["features"] as? [String] ?? []
+        let udid = ((object["udid"] as? String) ?? "").uppercased()
         let now = Int64(Date().timeIntervalSince1970)
         let issued = issues.int64Value
         let expires = expiry.int64Value
@@ -96,6 +97,11 @@ enum LicenseVerifier {
         guard issued - skew <= now else { return .notYetValid }
         guard expires > now - skew else { return .expired }
         guard device == expectDevice else { return .deviceMismatch }
+        // The server also checks this, but a token copied to a phone whose
+        // fingerprint was spoofed still names the original UDID.
+        if !udid.isEmpty, udid != DeviceIdentity.udid.uppercased() {
+            return .deviceMismatch
+        }
 
         return .valid(
             LicenseToken(
