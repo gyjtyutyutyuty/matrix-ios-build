@@ -112,9 +112,17 @@ enum SandboxFS {
         let clean = normalised(path)
         let parent = (clean as NSString).deletingLastPathComponent
         guard createDirectory(parent) else { return false }
-        _ = SandboxAccess.grant(parent)
 
-        let fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+        // The caller already holds a grant for the container. Asking again on
+        // every write was one containermanagerd round-trip per file; only a
+        // refused open, which means the token does not cover this parent, has
+        // to pay for one.
+        var fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+        if fd < 0, errno == EACCES {
+            let handle = SandboxAccess.grant(parent)
+            if handle >= 0 { SandboxAccess.release(handle) }
+            fd = open(clean, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+        }
         guard fd >= 0 else { return false }
         defer { close(fd) }
         guard !data.isEmpty else { return true }

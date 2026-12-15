@@ -28,6 +28,32 @@ struct PatchPackage {
     let byteCount: Int
     let payloadBytes: Int
 
+    /// Envelope-only check: password protection and the wrapping scheme are
+    /// plain plist keys, so the note about a sealed package costs one parse.
+    /// Decoding the whole payload for it meant every apply decrypted and
+    /// parsed the package twice.
+    static func isSealed(_ url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]), data.count > 10 else {
+            return true
+        }
+        let body = data.dropFirst(10)
+        guard
+            let object = try? PropertyListSerialization.propertyList(
+                from: Data(body),
+                options: [],
+                format: nil
+            ),
+            let dictionary = object as? [String: Any]
+        else {
+            return true
+        }
+        if let flag = dictionary["isPasswordProtected"] as? Bool, flag { return true }
+        if let number = dictionary["isPasswordProtected"] as? NSNumber, number.boolValue { return true }
+        if let scheme = dictionary["wrappingScheme"] as? String, !scheme.isEmpty { return true }
+        guard let key = dictionary["publicContentKey"] as? Data, key.count == 32 else { return true }
+        return false
+    }
+
     static func inspect(_ url: URL) throws -> PatchPackage {
         let data = try Data(contentsOf: url, options: [.mappedIfSafe])
         guard data.count > 16 else { throw PatchPackageError.truncated }
@@ -230,14 +256,7 @@ enum PatchActivationStore {
         // Only the wording depends on this probe: a package without an in-band
         // key cannot be written here, and the note says so. Every package that
         // does carry one runs the install path below, no exceptions.
-        var sealed = false
-        do {
-            _ = try PatchPayload.decode(packageURL)
-        } catch PatchPackageError.privatePayload {
-            sealed = true
-        } catch {
-            sealed = false
-        }
+        let sealed = PatchPackage.isSealed(packageURL)
 
         // The escape is the primary route: run the chain for this build, then
         // decode the package and write each rule into the real destination

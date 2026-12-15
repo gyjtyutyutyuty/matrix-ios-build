@@ -140,16 +140,6 @@ enum PatchInstaller {
             if usableContainer(home) { return hit(home, "propio") }
         }
 
-        // Metadata answers before any grant. MobileInstallation and
-        // LSApplicationProxy return the data container without listing
-        // anything; TryStore asks these before it ever sweeps inodes.
-        if let path = InstalledApps.containerPath(for: bundleID), usableContainer(path) {
-            return hit(path, "mobileinstallation")
-        }
-        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
-            return hit(path, "launchservices")
-        }
-
         // On 27.2+ the container manager's identifier map is the live source
         // and lsd can keep a tombstoned path.
         if SandboxAccess.backend == .worseQuery {
@@ -162,18 +152,23 @@ enum PatchInstaller {
             }
         }
 
+        // The container manager answers per identifier, activates the sandbox
+        // extension for the path, and costs one XPC round-trip. This is the
+        // route TryStore takes first on 26.x; asking MobileInstallation for the
+        // whole installed-app table before it blocked the first apply for
+        // minutes, and LaunchServices was already answering anyway.
+        if let path = MCMContainer.path(for: bundleID), usableContainer(path) {
+            return hit(path, "mcm")
+        }
+
         if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
             let usable = usableContainer(path)
             Diagnostics.log(.sandbox, "lsd \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
             if usable { return path }
         }
 
-        if let path = MCMContainer.path(for: bundleID) {
-            let usable = usableContainer(path)
-            Diagnostics.log(.sandbox, "MCM \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
-            if usable { return path }
-        } else {
-            Diagnostics.log(.sandbox, "MCM sin ruta \(bundleID) · \(elapsed()) ms · \(MCMContainer.lastError)")
+        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
+            return hit(path, "launchservices")
         }
 
         // The directory walk is cheap once the root grant is active, and the
@@ -182,12 +177,14 @@ enum PatchInstaller {
             return hit(path, "barrido")
         }
 
-        // Last resort: xattr + fsgetpath. Only here does the inode sweep run.
+        // Last resort: xattr + fsgetpath. ContainerSweep refuses the inode walk
+        // on bad_query when the root grant failed, so 26.x never pays it.
         if let match = ContainerSweep.locate(bundles: [bundleID]) {
             return hit(match.path, "inodo/xattr \(match.evidence)")
         }
 
-        if let path = SandboxAccess.identifierPaths()[bundleID], usableContainer(path) {
+        if SandboxAccess.backend == .worseQuery,
+           let path = SandboxAccess.identifierPaths()[bundleID], usableContainer(path) {
             return hit(path, "mapa tardío")
         }
 
@@ -224,35 +221,13 @@ enum PatchInstaller {
         // while the path itself is still correct.
         let leaf = (canonical as NSString).lastPathComponent
         guard !leaf.isEmpty, !leaf.contains(".") else { return false }
-        let documents = (canonical as NSString).appendingPathComponent("Documents")
-        // The container manager keeps its own extension alive, so the path can
-        // already be open before worse_query is asked for anything.
-        if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
-            return true
-        }
-        let handle = SandboxAccess.ensure(canonical)
-        if handle >= 0 {
-            defer { SandboxAccess.release(handle) }
-            if SandboxFS.exists(documents) || SandboxFS.isWritable(canonical) {
-                return true
-            }
-        }
-        // The container root can be refused while the folder the patch lands
-        // in is still grantable. Try the precise destination before giving up.
-        let nested = SandboxAccess.ensure(documents)
-        if nested >= 0 {
-            defer { SandboxAccess.release(nested) }
-            if SandboxFS.exists(documents) { return true }
-        }
-        // A refused probe is not a wrong path. lstat is metadata only, so a
-        // real container directory is kept and the install reports the exact
-        // step that denied the write instead of claiming the app is missing.
+        // A path is accepted on metadata alone, the way TryStore accepts it.
+        // Probing it with bad_query here cost a containermanagerd round-trip
+        // per candidate and could not change the answer: access is proved by
+        // the single grant the install takes, and a refused probe used to keep
+        // a real container out of the ladder.
         var info = stat()
-        let real = lstat(canonical, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
-        if real {
-            Diagnostics.log(.sandbox, "\(canonical) existe sin acceso directo; se usa al aplicar")
-        }
-        return real
+        return lstat(canonical, &info) == 0 && (info.st_mode & S_IFMT) == S_IFDIR
     }
 
     /// Writes one marker inside the game's own Documents and removes it, so a

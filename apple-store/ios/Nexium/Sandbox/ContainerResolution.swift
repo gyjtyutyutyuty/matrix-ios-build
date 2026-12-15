@@ -235,6 +235,18 @@ enum ContainerSweep {
             SandboxAccess.release(rootGrant)
         }
         if found.isEmpty {
+            // bad_query on 26.x cannot list Data/Application, and the fsgetpath
+            // walk it would fall back to scans millions of inodes: minutes for
+            // one apply. TryStore never sweeps there, and the container manager
+            // answers anyway, so the walk stays on worse_query.
+            if SandboxAccess.backend == .badQuery {
+                lastCeiling = 0
+                lock.lock()
+                directoryCache = (Date(), [])
+                lock.unlock()
+                lastCount = 0
+                return []
+            }
             let ceiling = Pathleak.dynamicMaxInode(directory: applicationRoot, ceiling: limit)
             found = Pathleak.list(directory: applicationRoot, maxInode: ceiling).map { path -> String in
                 path.hasPrefix("/var/") ? "/private" + path : path
