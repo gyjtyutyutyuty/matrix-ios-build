@@ -99,6 +99,15 @@ enum SandboxFS {
     }
 
     @discardableResult
+    /// Copy-on-write copy on APFS. The backup must never pay a byte copy of
+    /// a large game file on the first apply.
+    static func clone(from source: String, to destination: String) -> Bool {
+        let src = normalised(source)
+        let dst = normalised(destination)
+        guard !src.isEmpty, !dst.isEmpty else { return false }
+        return clonefile(src, dst, 0) == 0
+    }
+
     static func write(_ data: Data, to path: String) -> Bool {
         let clean = normalised(path)
         let parent = (clean as NSString).deletingLastPathComponent
@@ -128,6 +137,7 @@ enum SandboxFS {
     /// Walks from `/` with `mkdirat`, so a container extension is honoured at
     /// every component instead of being re-checked by Foundation.
     @discardableResult
+    @discardableResult
     static func createDirectory(_ path: String) -> Bool {
         let clean = normalised(path)
         guard clean != "/", !clean.isEmpty else { return true }
@@ -135,9 +145,25 @@ enum SandboxFS {
         var st = stat()
         if lstat(clean, &st) == 0 { return isDirectory(st.st_mode) }
 
+        // A container extension covers the target path; walking from `/`
+        // re-opens components the extension does not cover and is what made
+        // 26.5 return "no se pudo crear la carpeta" on folders that already
+        // exist. Try the exact path first and treat EEXIST as success.
+        if mkdir(clean, 0o755) == 0 { return true }
+        if errno == EEXIST {
+            return lstat(clean, &st) == 0 ? isDirectory(st.st_mode) : true
+        }
+
+        let parent = (clean as NSString).deletingLastPathComponent
+        if parent != clean, !parent.isEmpty, createDirectory(parent) {
+            if mkdir(clean, 0o755) == 0 { return true }
+            if errno == EEXIST { return true }
+        }
+
+        // Last resort: the mkdirat walk, for the cases where the grant only
+        // covers `/` traversal.
         var fd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard fd >= 0 else { return false }
-
         for part in clean.split(separator: "/").map(String.init) {
             var child = part.withCString {
                 openat(fd, $0, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
@@ -159,6 +185,7 @@ enum SandboxFS {
         close(fd)
         return true
     }
+
 
     @discardableResult
     static func remove(_ path: String) -> Bool {

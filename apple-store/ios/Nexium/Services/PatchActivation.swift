@@ -248,6 +248,7 @@ enum PatchActivationStore {
         // reports the exact reason. Skipping here made every card fall back to
         // the loader with a "sealed" note the packages do not deserve.
         var escapeNote: String?
+        let escapeStart = DispatchTime.now().uptimeNanoseconds
         if SandboxAccess.isSupported {
             // A failed whole-root grant is not the end of the road: the
             // container manager and LaunchServices hand out a token for the
@@ -257,22 +258,31 @@ enum PatchActivationStore {
             // A grant from an earlier apply is still valid for this launch;
             // running the chain again only adds seconds.
             var ready = SandboxAccess.isReady
-            if !ready {
+            // bad_query pays per container, not for the whole data root. The
+            // global probe can take minutes on 26.5 and every install then
+            // repeats the per-container grant anyway, so go straight there.
+            if !ready, SandboxAccess.backend != .badQuery {
                 ready = await Task.detached(priority: .userInitiated) {
                     SandboxAccess.activate()
                 }.value
             }
-            if !ready {
+            if !ready, SandboxAccess.backend != .badQuery {
                 Diagnostics.log(
                     .sandbox,
                     "\(SandboxAccess.backend.title): sin token global; intentando ruta por contenedor"
                 )
             }
 
+            Diagnostics.log(
+                .sandbox,
+                "\(SandboxAccess.backend.title) activo en \(elapsed(escapeStart)) ms · ready=\(ready)"
+            )
             let bundles = PatchTargets.bundles(for: patch)
+            let installStart = DispatchTime.now().uptimeNanoseconds
             let installed = await Task.detached(priority: .userInitiated) {
                 PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
             }.value
+            Diagnostics.log(.sandbox, "install \(patch.id) · \(elapsed(installStart)) ms")
 
             switch installed {
             case .success(let report):
@@ -324,6 +334,10 @@ enum PatchActivationStore {
             return .share(packageURL, escapeNote ?? "El cargador importa este paquete.")
         }
         return .share(packageURL, escapeNote)
+    }
+
+    private static func elapsed(_ start: UInt64) -> Int {
+        Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     }
 
     static func state(for outcome: Outcome) -> PatchActivationState {

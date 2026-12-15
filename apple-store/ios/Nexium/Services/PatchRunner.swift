@@ -27,8 +27,11 @@ enum PatchRunner {
         let environment = RuntimeEnvironment.probe()
 
         do {
+            let started = DispatchTime.now().uptimeNanoseconds
             let url = try await PatchService.shared.package(for: patch, licenseKey: verifiedKey)
+            Diagnostics.log(.patch, "\(patch.name) paquete listo · \(elapsed(started)) ms")
             let delivered = await PatchActivationStore.activate(patch, packageURL: url, environment: environment)
+            Diagnostics.log(.patch, "\(patch.name) pipeline · \(elapsed(started)) ms")
             let state = PatchActivationStore.state(for: delivered)
 
             var stored = PatchActivationStore.load()
@@ -75,6 +78,10 @@ enum PatchRunner {
             Diagnostics.log(.patch, "\(patch.name) descarga falló: \(message)")
             return Outcome(state: .failed(message), message: message, success: false, share: nil)
         }
+    }
+
+    private static func elapsed(_ start: UInt64) -> Int {
+        Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     }
 
     static func audit(_ patch: AimPatch) async -> String {

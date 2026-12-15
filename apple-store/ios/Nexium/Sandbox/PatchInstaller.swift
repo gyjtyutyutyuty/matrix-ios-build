@@ -86,6 +86,10 @@ enum PatchInstaller {
     private static let resolvedLock = NSLock()
     private static var resolvedCache: [String: String] = [:]
     private static var resolvedLoaded = false
+    // Two calls must never pay the sweep at the same time: the boot prewarm
+    // and the first tap both ask for the same container, and a duplicated
+    // inode walk was the extra minute.
+    private static let resolveFlight = NSLock()
 
     private static func rememberedContainer(for bundleID: String) -> String? {
         resolvedLock.lock()
@@ -106,6 +110,9 @@ enum PatchInstaller {
     }
 
     static func container(for bundleID: String) -> String? {
+        resolveFlight.lock()
+        defer { resolveFlight.unlock() }
+
         // The path is stable for the life of an install; one lstat is all the
         // confirmation it needs before the slow sources are skipped.
         if let cached = rememberedContainer(for: bundleID), usableContainer(cached) {
@@ -119,59 +126,72 @@ enum PatchInstaller {
     }
 
     private static func resolveContainer(for bundleID: String) -> String? {
+        let started = DispatchTime.now().uptimeNanoseconds
+        func elapsed() -> Int {
+            Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+        }
+        func hit(_ path: String, _ source: String) -> String {
+            Diagnostics.log(.sandbox, "resolve \(bundleID) · \(source) · \(elapsed()) ms · \(path)")
+            return path
+        }
+
         if let own = Bundle.main.bundleIdentifier, own == bundleID {
             let home = NSHomeDirectory()
-            if usableContainer(home) {
-                Diagnostics.log(.sandbox, "propio contenedor \(bundleID)")
-                return home
+            if usableContainer(home) { return hit(home, "propio") }
+        }
+
+        // Metadata answers before any grant. MobileInstallation and
+        // LSApplicationProxy return the data container without listing
+        // anything; TryStore asks these before it ever sweeps inodes.
+        if let path = InstalledApps.containerPath(for: bundleID), usableContainer(path) {
+            return hit(path, "mobileinstallation")
+        }
+        if let path = SystemContainer.path(for: bundleID), usableContainer(path) {
+            return hit(path, "launchservices")
+        }
+
+        // On 27.2+ the container manager's identifier map is the live source
+        // and lsd can keep a tombstoned path.
+        if SandboxAccess.backend == .worseQuery {
+            if let path = SandboxAccess.identifierPaths()[bundleID], usableContainer(path) {
+                return hit(path, "mapa")
+            }
+            if let path = SandboxAccess.pathIdentifiers().first(where: { $0.value == bundleID })?.key,
+               usableContainer(path) {
+                return hit(path, "mapa inverso")
             }
         }
 
         if let path = LaunchServicesCatalog.containerPath(for: bundleID) {
             let usable = usableContainer(path)
-            Diagnostics.log(.sandbox, "Store de lsd \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
+            Diagnostics.log(.sandbox, "lsd \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
             if usable { return path }
         }
 
         if let path = MCMContainer.path(for: bundleID) {
             let usable = usableContainer(path)
-            Diagnostics.log(.sandbox, "ContainerManager \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
+            Diagnostics.log(.sandbox, "MCM \(bundleID) · \(elapsed()) ms · \(usable ? "usable" : "sin acceso") · \(path)")
             if usable { return path }
         } else {
-            Diagnostics.log(.sandbox, "ContainerManager sin ruta para \(bundleID) · \(MCMContainer.lastError)")
+            Diagnostics.log(.sandbox, "MCM sin ruta \(bundleID) · \(elapsed()) ms · \(MCMContainer.lastError)")
         }
 
         // The directory walk is cheap once the root grant is active, and the
-        // identifier maps are not: building them asks containermanagerd for
-        // every app on the device. Walk first, maps only as a last resort.
+        // identifier maps were already tried on 27.x.
         if let path = scanContainers(for: bundleID) {
-            Diagnostics.log(.sandbox, "barrido \(bundleID) → \(path)")
-            return path
+            return hit(path, "barrido")
         }
 
-        // TryStore finds the game on 26.5+ through the xattr / fsgetpath sweep
-        // after a plain listing is refused. The same sweep already lives in
-        // ContainerSweep; use it instead of stopping at the empty listing.
-        if let match = AppContainerLocator.locate(bundles: [bundleID]) {
-            Diagnostics.log(.sandbox, "resolver completo \(bundleID) → \(match.path) · \(match.evidence)")
-            return match.path
+        // Last resort: xattr + fsgetpath. Only here does the inode sweep run.
+        if let match = ContainerSweep.locate(bundles: [bundleID]) {
+            return hit(match.path, "inodo/xattr \(match.evidence)")
         }
 
-        let mapped = SandboxAccess.identifierPaths()
-        if let path = mapped[bundleID] {
-            let usable = usableContainer(path)
-            Diagnostics.log(.sandbox, "mapa \(bundleID) → \(path) · \(usable ? "usable" : "sin acceso")")
-            if usable { return path }
-        } else {
-            Diagnostics.log(.sandbox, "mapa sin \(bundleID) · \(mapped.count) entradas")
+        if let path = SandboxAccess.identifierPaths()[bundleID], usableContainer(path) {
+            return hit(path, "mapa tardío")
         }
 
-        if let path = SandboxAccess.pathIdentifiers().first(where: { $0.value == bundleID })?.key,
-           usableContainer(path) {
-            Diagnostics.log(.sandbox, "mapa inverso resolvió \(bundleID) → \(path)")
-            return path
-        }
-
+        Diagnostics.log(.sandbox, "resolve \(bundleID) · sin ruta · \(elapsed()) ms")
         return nil
     }
 
@@ -366,7 +386,7 @@ enum PatchInstaller {
             _ = SandboxAccess.ensure(parent)
             guard SandboxFS.createDirectory(target) else {
                 rollback(manifest, folder: folder)
-                return .failure(.write(target, "no se pudo crear la carpeta"))
+                return .failure(.write(target, "no se pudo crear la carpeta: \(String(cString: strerror(errno)))"))
             }
             createdDirectories.append(target)
         }
@@ -383,26 +403,38 @@ enum PatchInstaller {
 
             guard SandboxFS.createDirectory(parent) else {
                 rollback(manifest, folder: folder)
-                return .failure(.write(parent, "no se pudo crear la carpeta"))
+                return .failure(.write(parent, "no se pudo crear la carpeta: \(String(cString: strerror(errno)))"))
             }
 
             let existed = SandboxFS.exists(target)
             var backupPath: String?
             var originalDigest: String?
             if existed {
-                guard let original = SandboxFS.read(target, limit: readLimit) else {
-                    rollback(manifest, folder: folder)
-                    return .failure(.backup(target))
-                }
                 let file = folder.appendingPathComponent(rule.id.uuidString + ".orig")
-                do {
-                    try original.write(to: file, options: .atomic)
-                } catch {
-                    rollback(manifest, folder: folder)
-                    return .failure(.backup(target))
+                // APFS clone: metadata + extents, no byte copy. The first
+                // apply used to duplicate every original before writing,
+                // which is where the one-to-three minutes went on a cold
+                // install. Fall back to a real copy only if the clone is
+                // refused (different volume, sandbox, non-APFS).
+                let cloned = SandboxFS.clone(from: target, to: file.path)
+                if cloned, let streamed = CryptoBox.sha256Hex(fileAt: URL(fileURLWithPath: target)) {
+                    backupPath = file.path
+                    originalDigest = streamed
+                } else {
+                    try? FileManager.default.removeItem(at: file)
+                    guard let original = SandboxFS.read(target, limit: readLimit) else {
+                        rollback(manifest, folder: folder)
+                        return .failure(.backup(target))
+                    }
+                    do {
+                        try original.write(to: file, options: .atomic)
+                    } catch {
+                        rollback(manifest, folder: folder)
+                        return .failure(.backup(target))
+                    }
+                    backupPath = file.path
+                    originalDigest = digest(of: original)
                 }
-                backupPath = file.path
-                originalDigest = digest(of: original)
             }
 
             manifest.entries.append(

@@ -61,7 +61,10 @@ final class AppState: ObservableObject {
     /// The patch the voice command applies. It follows the last pill the user
     /// picked and survives a relaunch.
     @Published var selectedPatchID: String = UserDefaults.standard.string(forKey: "nexium.patch.selected") ?? "drag" {
-        didSet { UserDefaults.standard.set(selectedPatchID, forKey: "nexium.patch.selected") }
+        didSet {
+            UserDefaults.standard.set(selectedPatchID, forKey: "nexium.patch.selected")
+            warmSelection()
+        }
     }
 
     // Gate
@@ -160,7 +163,7 @@ final class AppState: ObservableObject {
 
     // MARK: - Boot
 
-    /// Deep link `nexium://patch/<id>` and the Atajos intent both land here.
+    /// Deep link `matrix://patch/<id>` and the Atajos intent both land here.
     func requestPatch(_ id: String) {
         let clean = id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !clean.isEmpty else { return }
@@ -187,7 +190,7 @@ final class AppState: ObservableObject {
     }
 
     func handleURL(_ url: URL) {
-        guard url.scheme?.lowercased() == "nexium" else { return }
+        guard url.scheme?.lowercased() == "matrix" else { return }
         let parts = url.pathComponents.filter { $0 != "/" }
         let identifier: String?
         let host = url.host?.lowercased()
@@ -230,7 +233,9 @@ final class AppState: ObservableObject {
         // paid both: the grant and the ladder, one to two minutes.
         if SandboxAccess.isSupported {
             Task.detached(priority: .userInitiated) {
-                _ = SandboxAccess.activate()
+                if SandboxAccess.backend != .badQuery {
+                    _ = SandboxAccess.activate()
+                }
                 _ = PatchInstaller.container(for: PatchTargets.freeFire.first ?? "com.dts.freefiremax")
             }
         }
@@ -282,16 +287,32 @@ final class AppState: ObservableObject {
         ready = true
 
         if unlocked {
-            await refreshLicense(quiet: true)
-            await refreshPlayer(force: true)
-
-            // Download the packages while the panel is being looked at, so
-            // the first tap does not pay for the network.
+            // Start the downloads before the license/player round-trips.
+            // The selected patch goes first: it is the package the first tap
+            // will ask for, not HOLO at the end of the catalogue.
             let key = Entitlement.key
-            let catalogue = aimPatches
-            Task.detached(priority: .utility) {
+            var catalogue = aimPatches
+            if let index = catalogue.firstIndex(where: { $0.id == selectedPatchID }) {
+                catalogue.insert(catalogue.remove(at: index), at: 0)
+            }
+            Task.detached(priority: .userInitiated) {
                 await PatchService.shared.prefetch(catalogue, licenseKey: key)
             }
+
+            await refreshLicense(quiet: true)
+            await refreshPlayer(force: true)
+        }
+    }
+
+    /// A pill tap should never be the moment the package starts downloading.
+    /// Pulling the selected package in the background makes the first tap a
+    /// local file read when the user takes a second to choose.
+    private func warmSelection() {
+        guard unlocked else { return }
+        let key = Entitlement.key
+        guard !key.isEmpty, let patch = aimPatches.first(where: { $0.id == selectedPatchID }) else { return }
+        Task.detached(priority: .userInitiated) {
+            _ = try? await PatchService.shared.package(for: patch, licenseKey: key)
         }
     }
 
@@ -354,7 +375,7 @@ final class AppState: ObservableObject {
                 keyInput = ""
                 Haptics.success()
                 Diagnostics.log(.license, "Key activa · \(snapshot.plan) · \(snapshot.daysLeft) días")
-                show(Toast(text: "Bienvenido a NEXIUM.", kind: .success))
+                show(Toast(text: "Bienvenido a MATRIX.", kind: .success))
                 await refreshPlayer(force: true)
             } else {
                 keyError = snapshot.state == .deviceMismatch
