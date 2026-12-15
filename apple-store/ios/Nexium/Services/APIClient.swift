@@ -87,7 +87,14 @@ final class APIClient {
             throw APIError.http(http.statusCode)
         }
 
-        if let signature = http.value(forHTTPHeaderField: S.sigHeader), !licenseKey.isEmpty {
+        if !licenseKey.isEmpty {
+            // A signed request must have a signed answer. The old guard skipped
+            // verification when the header was absent, so a proxy could strip
+            // it and hand the app any body it wanted.
+            guard let signature = http.value(forHTTPHeaderField: S.sigHeader),
+                  !signature.isEmpty else {
+                throw APIError.signature
+            }
             let key = RequestSigner.deriveKey(licenseKey: licenseKey)
             let mac = CryptoBox.hmacSHA256(key: key, message: data)
             guard let claimed = CryptoBox.base64urlDecode(signature),

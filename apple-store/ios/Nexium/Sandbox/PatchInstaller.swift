@@ -24,6 +24,7 @@ enum PatchInstaller {
     enum Failure: LocalizedError {
         case noContainer(String)
         case noGrant(String)
+        case noLicense(String)
         case write(String, String)
         case verify(String)
         case backup(String)
@@ -34,6 +35,8 @@ enum PatchInstaller {
             switch self {
             case .noContainer(let bundle):
                 return "No encontré el contenedor de \(bundle). ¿Free Fire instalado?"
+            case .noLicense(let reason):
+                return reason.isEmpty ? "Activa una key para aplicar parches." : reason
             case .noGrant(let path):
                 if SandboxAccess.backend == .worseQuery && !SandboxAccess.hasAppGroup {
                     return "worse_query necesita un App Group en la firma; este IPA se firmó sin uno."
@@ -332,6 +335,13 @@ enum PatchInstaller {
         preferredBundles: [String],
         expectedSHA: String? = nil
     ) -> Result<Report, Failure> {
+        // Restore is deliberately not gated: an expired key must still be
+        // able to put the game's original files back.
+        let grant = Entitlement.evaluate(fresh: true)
+        guard case .granted = grant else {
+            return .failure(.noLicense(grant.reason))
+        }
+
         let decoded: PatchPayload.Decoded
         do {
             decoded = try PatchPayload.decode(packageURL, expectedSHA: expectedSHA)

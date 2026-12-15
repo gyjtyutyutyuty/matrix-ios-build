@@ -26,6 +26,7 @@
 const DEMO_KEY = "NEXM-DEMO-2026-0001";
 const DEMO_DAYS = 90;
 const RENEW_DAYS = 30;
+const RENEW_WINDOW = 7 * 86400;
 const NONCE_WINDOW = 600;
 const CLOCK_SKEW = 300;
 const MAX_FAILURES = 12;
@@ -547,6 +548,12 @@ async function handleLicense(request, env) {
   }
 
   if (action === "renew") {
+    if (Math.floor(entry.expires) - now > RENEW_WINDOW) {
+      return envelope(409, null, {
+        message: "La licencia todavía no vence. Renueva en los últimos 7 días.",
+        signKey: mac,
+      });
+    }
     entry.expires = Math.max(now, Math.floor(entry.expires)) + RENEW_DAYS * 86400;
     await writeLicense(env, key, entry, entry.device);
     const { token, payload } = await issueToken(env, key, entry, device);

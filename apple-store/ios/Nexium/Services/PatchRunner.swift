@@ -16,7 +16,7 @@ enum PatchRunner {
         // The caller's key is a hint, never the proof: the grant is re-derived
         // here from the signed token, so a patched screen that skips its own
         // check still lands in a runner that refuses.
-        let grant = Entitlement.evaluate()
+        let grant = Entitlement.evaluate(fresh: true)
         guard case .granted(let token) = grant else {
             let reason = grant.reason.isEmpty ? "Activa una key para descargar parches." : grant.reason
             Diagnostics.log(.patch, "\(patch.name) bloqueado: \(reason)")

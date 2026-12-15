@@ -242,6 +242,16 @@ enum PatchActivationStore {
             return .failed("El archivo no es un paquete .NEXIUM.")
         }
 
+        // The runner asks first, but this is the writer. A patched card that
+        // calls straight into activation still meets a fresh token and a live
+        // digest here.
+        let proof = Entitlement.evaluate(fresh: true)
+        guard proof.isGranted else {
+            let reason = proof.reason.isEmpty ? "Activa una key para aplicar parches." : proof.reason
+            Diagnostics.log(.patch, "\(patch.id) bloqueado en el escritor: \(reason)")
+            return .failed(reason)
+        }
+
         do {
             _ = try PatchPackage.inspect(packageURL)
         } catch {

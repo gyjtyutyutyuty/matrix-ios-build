@@ -59,7 +59,7 @@ MAX_FAILURES = 12
 FAILURE_WINDOW = 900
 
 UPSTREAM = os.environ.get("NEXIUM_UPSTREAM", "https://siambhau69.eu.cc").rstrip("/")
-UPSTREAM_KEY = os.environ.get("NEXIUM_UPSTREAM_KEY", "FFAPI-PREM-90-Romananout-X16")
+UPSTREAM_KEY = os.environ.get("NEXIUM_UPSTREAM_KEY", "").strip()
 CHROME_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -75,6 +75,9 @@ PEPPER = bytes([
 DEMO_KEY = "NEXM-DEMO-2026-0001"
 DEMO_DAYS = 90
 RENEW_DAYS = 30
+# A renewal is only allowed inside this window, so a script cannot stack
+# decades onto one key by calling `renew` in a loop.
+RENEW_WINDOW = 7 * 86_400
 PLANS = {"EXTERNAL": ["panel", "store", "stats", "social", "tutorials", "patches"]}
 
 # Key + UDID are the binding pair; see the worker for the same rule.
@@ -854,6 +857,14 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if action == "renew":
+            if int(entry["expires"]) - now > RENEW_WINDOW:
+                self._envelope(
+                    409,
+                    None,
+                    message="La licencia todavía no vence. Renueva en los últimos 7 días.",
+                    sign_key=mac,
+                )
+                return
             with STATE.lock:
                 base = max(now, int(entry["expires"]))
                 entry["expires"] = base + RENEW_DAYS * 86_400
@@ -920,14 +931,17 @@ class Handler(BaseHTTPRequestHandler):
             self._envelope(400, None, message="UID inválido.")
             return
 
-        url = f"{UPSTREAM}/banner/profile?" + urllib.parse.urlencode(
-            {"uid": uid, "region": region, "key": UPSTREAM_KEY}
+        # Proxy the bytes instead of redirecting: a Location header would hand
+        # the upstream API key to every client that follows it.
+        status, body, content_type = upstream_get(
+            "/banner/profile", {"uid": uid, "region": region, "key": UPSTREAM_KEY}, timeout=10.0
         )
-        self.send_response(302)
-        self.send_header("Location", url)
-        self.send_header("Cache-Control", "private, max-age=300")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        if status != 200 or len(body) > 8 * 1024 * 1024:
+            self._envelope(502, None, message="Banner no disponible.",
+                           sign_key=derive_key(device, key))
+            return
+        self._send(status, body, content_type or "image/png",
+                   {"Cache-Control": "private, max-age=300"})
 
     def _attest(self) -> None:
         body = self._read_body()
