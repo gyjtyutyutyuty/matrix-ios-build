@@ -319,6 +319,11 @@ enum SandboxAccess {
             // TryStore stops worse_query at 26.7, but the primitive is the
             // same container query the device already runs on 27, and the
             // signing profile carries the App Group. One attempt, healed after.
+            let reason = bad_query_last_error().map { String(cString: $0) } ?? ""
+            Diagnostics.log(
+                .sandbox,
+                "bad_query rechazó \(clean) · \(reason.isEmpty ? "sin detalle" : reason)"
+            )
             guard WorseQueryEscape.available else { return handle }
             let alt = clean.withCString { worse_query_grant($0) }
             if alt >= 0 {

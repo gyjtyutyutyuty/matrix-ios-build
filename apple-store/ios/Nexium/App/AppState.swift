@@ -301,6 +301,23 @@ final class AppState: ObservableObject {
 
             await refreshLicense(quiet: true)
             await refreshPlayer(force: true)
+
+            // A badge that says ACTIVO must mean the container still holds the
+            // patch, not that a previous launch said so. Re-check off the main
+            // thread and let the pill follow the result.
+            let pending = aimPatches.filter { patch in
+                let state = PatchActivationStore.load()[PatchActivationStore.slot(patch)]
+                switch state {
+                case .applied, .installed, .delivered, .active: return true
+                default: return false
+                }
+            }
+            guard !pending.isEmpty else { return }
+            Task.detached(priority: .utility) {
+                for patch in pending {
+                    _ = await PatchRunner.verify(patch, quiet: true)
+                }
+            }
         }
     }
 

@@ -50,7 +50,7 @@ enum PatchRunner {
                 Diagnostics.log(.patch, "\(patch.name): listo para el cargador · \(reason)")
             case .applied(let report):
                 success = true
-                message = "\(patch.name) aplicado en \(report.bundleID)."
+                message = "\(patch.name) aplicado en \(report.bundleID) · \(elapsed(started)) ms."
                 Diagnostics.log(.patch, "\(patch.name) aplicado · \(report.files.count) archivo(s) · \(report.bundleID)")
                 PatchFeedback.apply()
                 VoiceFeedback.announce("Parche aplicado.")
@@ -84,22 +84,43 @@ enum PatchRunner {
         Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     }
 
-    static func audit(_ patch: AimPatch) async -> String {
-        let path = PatchActivationStore.load()[PatchActivationStore.slot(patch)]?.evidencePath ?? ""
+    /// Re-reads the files this package wrote and says whether they are still
+    /// the patch. Silent at launch, spoken when the user asks for it.
+    @discardableResult
+    static func verify(_ patch: AimPatch, quiet: Bool = false) async -> Bool {
         let result = await Task.detached(priority: .userInitiated) {
-            _ = SandboxAccess.isReady || SandboxAccess.activate()
-            return ActivationAudit.audit(packageID: patch.packageID, deliveredPath: path)
+            PatchInstaller.verify(packageID: patch.packageID)
         }.value
 
-        if case .applied(let evidence) = result.verdict {
-            var stored = PatchActivationStore.load()
-            stored[PatchActivationStore.slot(patch)] = .active(evidence)
+        var stored = PatchActivationStore.load()
+        switch result {
+        case .success(let report):
+            stored[PatchActivationStore.slot(patch)] = .active(report.target)
             PatchActivationStore.save(stored)
-            Haptics.success()
-            return "\(patch.name) activo: el cargador registró el paquete."
+            if !quiet {
+                Haptics.success()
+                VoiceFeedback.announce("Parche verificado.")
+            }
+            Diagnostics.log(.patch, "\(patch.name) verificado · \(report.checked) archivo(s)")
+            return true
+        case .failure(let error):
+            let detail = error.errorDescription ?? "no se pudo verificar"
+            stored[PatchActivationStore.slot(patch)] = .failed(detail)
+            PatchActivationStore.save(stored)
+            if !quiet {
+                Haptics.error()
+                VoiceFeedback.announce("El parche no está aplicado.")
+            }
+            Diagnostics.log(.patch, "\(patch.name) verificación falló: \(detail)")
+            return false
         }
-        Haptics.tap()
-        return result.summary
+    }
+
+    static func audit(_ patch: AimPatch) async -> String {
+        let ok = await verify(patch)
+        return ok
+            ? "\(patch.name) activo: los archivos del contenedor coinciden con el paquete."
+            : "\(patch.name) no está aplicado: \(PatchActivationStore.load()[PatchActivationStore.slot(patch)]?.detail ?? "sin detalle")"
     }
 
     /// Puts the game's original bytes back from the apply-time backup and

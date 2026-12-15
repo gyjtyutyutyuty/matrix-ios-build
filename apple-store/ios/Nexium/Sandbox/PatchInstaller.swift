@@ -62,6 +62,10 @@ enum PatchInstaller {
             let existed: Bool
             let backup: String?
             let originalSHA256: String?
+            // Digest of the bytes this app wrote. Without it the only way to
+            // answer "is this patch active right now" was the loader's own
+            // evidence, which a direct container write never produces.
+            let appliedSHA256: String?
         }
 
         let packageID: String
@@ -464,7 +468,8 @@ enum PatchInstaller {
                     target: target,
                     existed: existed,
                     backup: backupPath,
-                    originalSHA256: originalDigest
+                    originalSHA256: originalDigest,
+                    appliedSHA256: digest(of: rule.replacementData)
                 )
             )
             guard persist(manifest, folder: folder) else {
@@ -551,6 +556,53 @@ enum PatchInstaller {
 
         try? FileManager.default.removeItem(at: folder)
         return .success(restored)
+    }
+
+    // MARK: - Verify
+
+    struct VerifyReport {
+        let checked: Int
+        let target: String
+    }
+
+    /// Reads every file this package wrote and compares it to the digest
+    /// recorded at apply time. This is the only honest answer to whether the
+    /// patch is active: no loader, no journal from another app, just the bytes
+    /// inside the game's container right now.
+    static func verify(packageID: String) -> Result<VerifyReport, Failure> {
+        let folder = backupFolder(for: packageID)
+        guard
+            let data = try? Data(contentsOf: folder.appendingPathComponent(manifestName)),
+            let manifest = try? decoder.decode(Manifest.self, from: data)
+        else {
+            return .failure(.noBackup(packageID))
+        }
+
+        var held: [Int64] = []
+        defer {
+            for handle in held { SandboxAccess.release(handle) }
+        }
+
+        var checked = 0
+        var unverifiable = 0
+        for entry in manifest.entries {
+            _ = grantAncestor(of: (entry.target as NSString).deletingLastPathComponent, into: &held)
+            guard let expected = entry.appliedSHA256, !expected.isEmpty else {
+                unverifiable += 1
+                continue
+            }
+            guard
+                let bytes = SandboxFS.read(entry.target, limit: readLimit),
+                digest(of: bytes) == expected
+            else {
+                return .failure(.verify(entry.target))
+            }
+            checked += 1
+        }
+        if checked == 0 {
+            return .failure(.noBackup(manifest.project + (unverifiable > 0 ? " (aplicado antes de la 57)" : "")))
+        }
+        return .success(VerifyReport(checked: checked, target: manifest.entries.first?.target ?? ""))
     }
 
     // MARK: - Backup plumbing
