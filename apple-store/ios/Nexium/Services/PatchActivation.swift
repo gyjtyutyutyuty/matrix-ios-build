@@ -298,8 +298,13 @@ enum PatchActivationStore {
             )
             let bundles = PatchTargets.bundles(for: patch)
             let installStart = DispatchTime.now().uptimeNanoseconds
+            let digest = patch.sha256
             let installed = await Task.detached(priority: .userInitiated) {
-                PatchInstaller.install(packageURL: packageURL, preferredBundles: bundles)
+                PatchInstaller.install(
+                    packageURL: packageURL,
+                    preferredBundles: bundles,
+                    expectedSHA: digest
+                )
             }.value
             Diagnostics.log(.sandbox, "install \(patch.id) · \(elapsed(installStart)) ms")
 

@@ -71,7 +71,57 @@ enum PatchPayload {
 
     // MARK: - Decode
 
-    static func decode(_ url: URL) throws -> Decoded {
+    /// A decoded package is held for the life of the launch, keyed by the
+    /// catalogue hash. Re-applying the same patch skipped the decrypt and the
+    /// plist pass; the entry is only trusted while the file on disk still has
+    /// the size and modification date seen at decode time, so a replaced or
+    /// re-downloaded package misses the cache instead of being applied stale.
+    private struct Cached {
+        let decoded: Decoded
+        let size: Int64
+        let modified: TimeInterval
+    }
+
+    private static let cacheLock = NSLock()
+    private static var cache: [String: Cached] = [:]
+    private static let cacheLimit = 6
+
+    static func forget(_ key: String) {
+        guard !key.isEmpty else { return }
+        cacheLock.lock()
+        cache.removeValue(forKey: key)
+        cacheLock.unlock()
+    }
+
+    static func decode(_ url: URL, expectedSHA: String? = nil) throws -> Decoded {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let size = (attributes?[.size] as? NSNumber)?.int64Value ?? -1
+        let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? -1
+        let key = (expectedSHA ?? "").lowercased()
+        let cacheable = key.count == 64 && size > 0 && modified > 0
+
+        if cacheable {
+            cacheLock.lock()
+            let hit = cache[key]
+            cacheLock.unlock()
+            if let hit, hit.size == size, hit.modified == modified {
+                Diagnostics.log(.patch, "paquete \(url.lastPathComponent) reutilizado · cache")
+                return hit.decoded
+            }
+        }
+
+        let decoded = try decodeUncached(url)
+
+        if cacheable {
+            cacheLock.lock()
+            if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
+            cache[key] = Cached(decoded: decoded, size: size, modified: modified)
+            cacheLock.unlock()
+        }
+        return decoded
+    }
+
+    private static func decodeUncached(_ url: URL) throws -> Decoded {
         let data = try Data(contentsOf: url, options: [.mappedIfSafe])
         guard data.count > magic.count, data.prefix(magic.count) == magic else {
             throw PatchPackageError.magic

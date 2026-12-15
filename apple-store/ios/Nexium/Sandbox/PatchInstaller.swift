@@ -207,7 +207,7 @@ enum PatchInstaller {
             if SandboxFS.exists(cursor) {
                 let handle = SandboxAccess.ensure(cursor)
                 if handle >= 0 {
-                    held.append(handle)
+                    if handle > 0 { held.append(handle) }
                     return true
                 }
             }
@@ -319,10 +319,14 @@ enum PatchInstaller {
     /// Deletes nothing up front: rules overwrite their target, directories are
     /// created, and every originals is backed up first. A path that escapes the
     /// container is refused by the decoder before we get here.
-    static func install(packageURL: URL, preferredBundles: [String]) -> Result<Report, Failure> {
+    static func install(
+        packageURL: URL,
+        preferredBundles: [String],
+        expectedSHA: String? = nil
+    ) -> Result<Report, Failure> {
         let decoded: PatchPayload.Decoded
         do {
-            decoded = try PatchPayload.decode(packageURL)
+            decoded = try PatchPayload.decode(packageURL, expectedSHA: expectedSHA)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             return .failure(.write(packageURL.lastPathComponent, message))
@@ -374,7 +378,7 @@ enum PatchInstaller {
         // keeps its own token alive for the exact path, so a refused
         // worse_query grant still leaves the destination readable.
         let handle = SandboxAccess.ensure(root)
-        if handle >= 0 { held.append(handle) }
+        if handle > 0 { held.append(handle) }
         if handle < 0, !SandboxFS.exists(root) {
             return .failure(.noGrant(root))
         }
@@ -395,7 +399,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = grantAncestor(of: target, into: &held)
+            _ = grantAncestor(of: parent, into: &held)
             guard SandboxFS.createDirectory(target) else {
                 rollback(manifest, folder: folder)
                 return .failure(.write(target, "no se pudo crear la carpeta: \(String(cString: strerror(errno)))"))
@@ -411,7 +415,10 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(rule.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = grantAncestor(of: target, into: &held)
+            // The write stages a sibling and renames it over the target, so the
+            // token has to cover the directory. A grant on the file alone would
+            // let the rename fail after a successful backup.
+            _ = grantAncestor(of: parent, into: &held)
 
             guard SandboxFS.createDirectory(parent) else {
                 rollback(manifest, folder: folder)
@@ -516,7 +523,7 @@ enum PatchInstaller {
             for handle in held { SandboxAccess.release(handle) }
         }
         for entry in manifest.entries.reversed() {
-            _ = grantAncestor(of: entry.target, into: &held)
+            _ = grantAncestor(of: (entry.target as NSString).deletingLastPathComponent, into: &held)
 
             if entry.existed {
                 guard
