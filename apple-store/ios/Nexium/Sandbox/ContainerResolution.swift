@@ -471,6 +471,7 @@ enum LaunchServicesCatalog {
     static func snapshot() -> LaunchServicesSnapshot? {
         lock.lock()
         defer { lock.unlock() }
+        let started = DispatchTime.now().uptimeNanoseconds
 
         if let cached = cache {
             let lifetime: TimeInterval = cached.snapshot == nil ? 120 : 300
@@ -487,6 +488,8 @@ enum LaunchServicesCatalog {
             lastSummary = "\(snapshot.layoutLabel)/\(snapshot.mappedContainerCount)"
             lastError = "recordado"
             cache = (remembered.signature, Date(), snapshot)
+            let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+            Diagnostics.log(.sandbox, "lsd recordado · \(ms) ms · \(remembered.data.count) B")
             return snapshot
         }
 
@@ -528,9 +531,10 @@ enum LaunchServicesCatalog {
         lastSummary = "\(best.snapshot.layoutLabel)/\(best.snapshot.mappedContainerCount)"
         cache = (best.signature, Date(), best.snapshot)
         UserDefaults.standard.set(best.path, forKey: "nexium.lsd.store")
+        let ms = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
         Diagnostics.log(
             .sandbox,
-            "lsd: \(best.path) layout=\(best.snapshot.layoutLabel) contenedores=\(best.snapshot.mappedContainerCount) bytes=\(best.bytes) · \(lastError)"
+            "lsd: \(best.path) layout=\(best.snapshot.layoutLabel) contenedores=\(best.snapshot.mappedContainerCount) bytes=\(best.bytes) · \(ms) ms · \(lastError)"
         )
         return best.snapshot
     }
@@ -585,6 +589,15 @@ enum LaunchServicesCatalog {
             }
             var candidates = SandboxFS.list(root).filter(\.isDirectory).map(\.path)
             if candidates.isEmpty {
+                // The inode walk exists to cover a refused listing. On 26.x the
+                // grant to these daemon roots is refused too, so the walk scans
+                // millions of inodes: five minutes on the first apply of a cold
+                // device, and the answer is cached afterwards, which is exactly
+                // the "first time slow, then instant" the device showed.
+                if SandboxAccess.backend == .badQuery {
+                    notes.append("\(abbreviate(root)) sin listar")
+                    continue
+                }
                 candidates = InodeScan.entries(in: root).filter { path in
                     let leaf = (path as NSString).lastPathComponent
                     return !leaf.isEmpty && !leaf.hasPrefix(".") && !leaf.contains(".")
@@ -626,6 +639,14 @@ enum LaunchServicesCatalog {
 
         // The directory refuses to list even with the grant. Resolve the store
         // entries by inode instead; that needs no directory access at all.
+        // On 26.x that walk is millions of inodes per directory, and this runs
+        // for every cache directory in the search: five minutes on the first
+        // apply, cached afterwards. bad_query skips it and relies on the
+        // directories that do list.
+        guard SandboxAccess.backend != .badQuery else {
+            notes.append("\(abbreviate(directory)) sin listar")
+            return []
+        }
         let hits = InodeScan.entries(in: directory)
             .filter(wanted)
             .map { ($0 as NSString).lastPathComponent }
