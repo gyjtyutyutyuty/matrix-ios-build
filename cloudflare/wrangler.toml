@@ -1,0 +1,28 @@
+name = "xt-keys"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+# One Durable Object instance holds the whole key database.
+# Free plan supports SQLite-backed Durable Objects.
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "KeyStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["KeyStore"]
+
+# Package repository blobs served to the 3105 marketplace.
+[[kv_namespaces]]
+binding = "PATCHES_KV"
+id = "4ef903cd1cf04f298ddddd9f14462b9b"
+
+[vars]
+KEY_PREFIX = "Cracked by:@jvztxn-"
+BIND_DEVICE = "1"
+BUILD = "2"
+
+# ADMIN_TOKEN is a secret, never a var. The old value shipped in this file and
+# was short enough to guess; anyone with it could import, export or revoke keys
+# on the live worker.
+#   npx wrangler secret put ADMIN_TOKEN

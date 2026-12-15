@@ -5,6 +5,11 @@
 .env*
 !.env.example
 
+# legacy xt-keys secrets (never commit)
+cloudflare/worker-secrets.json
+cloudflare/signing-key.jwk
+cloudflare/patch-keys.json
+
 # KERNAL repo hygiene
 out/sigfinal/
 out/compat-new/
@@ -27,3 +32,6 @@ apple-store/ios/server/worker/node_modules/
 # Free Fire API key (never committed)
 kernal/build/ffapi.env
 kernal/build/*.key
+
+# legacy xt-keys admin token (local only)
+cloudflare/.admin-token

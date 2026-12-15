@@ -1,0 +1,532 @@
+{
+  "schema": 2,
+  "project": "x-terminio",
+  "generated": "2026-11-25T00:51:45.281Z",
+  "source": "bundled",
+  "magic": "XPATCH",
+  "count": 30,
+  "packages": [
+    {
+      "id": "ffn-cuello",
+      "file": "ff-normal-cuello.xpatch",
+      "collection": "FF NORMAL · SIN ANTENA",
+      "name": "CUELLO",
+      "scope": "FF NORMAL",
+      "size": 47591,
+      "sha256": "7ef02bfd61cc1cedbc82e8608732752ce6d0b7caf9d37d58f1856d71a526c34b",
+      "targets": [
+        "Personaje",
+        "cuello"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF NORMAL SIN ANTENA. Envelope XPATCH + bplist."
+    },
+    {
+      "id": "ffn-aim-drag",
+      "file": "ff-normal-aim-drag.xpatch",
+      "collection": "FF NORMAL · SIN ANTENA",
+      "name": "AIM DRAG",
+      "scope": "FF NORMAL",
+      "size": 47593,
+      "sha256": "8362fd4f988444da455a4ddea8ace0806ce3080e642d3615e6aa701cf2cda7f7",
+      "targets": [
+        "Personaje",
+        "drag"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF NORMAL SIN ANTENA. Aplica y restaura con backup + journal."
+    },
+    {
+      "id": "ffn-pecho",
+      "file": "ff-normal-pecho.xpatch",
+      "collection": "FF NORMAL · SIN ANTENA",
+      "name": "PECHO",
+      "scope": "FF NORMAL",
+      "size": 47602,
+      "sha256": "897abbb53a3247d74349f17acd83a99f46c2cc2ebf55db2748959223f25b1a66",
+      "targets": [
+        "Personaje",
+        "torso"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF NORMAL SIN ANTENA. Pipeline de recibos por paquete."
+    },
+    {
+      "id": "ffn-head",
+      "file": "ff-normal-head.xpatch",
+      "collection": "FF NORMAL · SIN ANTENA",
+      "name": "HEAD",
+      "scope": "FF NORMAL",
+      "size": 47589,
+      "sha256": "88949d6699afebdec8d76a6fb3e87c43c0edd52fe5a620d4948efec634099a4a",
+      "targets": [
+        "Personaje",
+        "cabeza"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF NORMAL SIN ANTENA. Se apila con cuello y pecho."
+    },
+    {
+      "id": "ant-cuello",
+      "file": "antenna-cuello.xpatch",
+      "collection": "ANTENA FFTH",
+      "name": "CUELLO ANTENA",
+      "scope": "ANTENA FFTH",
+      "size": 47598,
+      "sha256": "2258ea32b8ca4e6e3fcf122fba29c7ec03ab585f0a0b412b795e936f53f29df7",
+      "targets": [
+        "Personaje",
+        "cuello"
+      ],
+      "tags": [
+        "visual",
+        "antenna"
+      ],
+      "notes": "Set ANTENA FFTH. Envelope XPATCH verificado."
+    },
+    {
+      "id": "ant-aim-drag",
+      "file": "antenna-aim-drag.xpatch",
+      "collection": "ANTENA FFTH",
+      "name": "AIM DRAG ANTENA",
+      "scope": "ANTENA FFTH",
+      "size": 47602,
+      "sha256": "fc1c227dc121d94e1b39137b92ed736cfa596b35bb2401fb4359662f38103c9a",
+      "targets": [
+        "Personaje",
+        "drag"
+      ],
+      "tags": [
+        "visual",
+        "antenna"
+      ],
+      "notes": "Set ANTENA FFTH. Restauración completa por recibo."
+    },
+    {
+      "id": "ant-pecho",
+      "file": "antenna-pecho.xpatch",
+      "collection": "ANTENA FFTH",
+      "name": "PECHO ANTENA",
+      "scope": "ANTENA FFTH",
+      "size": 47603,
+      "sha256": "9115e31babb15a5e0f892aa0a7f40da4ccb3ab6fb078e83d7f98ff602d5bd2cc",
+      "targets": [
+        "Personaje",
+        "torso"
+      ],
+      "tags": [
+        "visual",
+        "antenna"
+      ],
+      "notes": "Set ANTENA FFTH. Verificación de digest previa al job."
+    },
+    {
+      "id": "ant-head",
+      "file": "antenna-head.xpatch",
+      "collection": "ANTENA FFTH",
+      "name": "HEAD ANTENA",
+      "scope": "ANTENA FFTH",
+      "size": 47596,
+      "sha256": "39ab01e06beece958b302422f056046816a6d854389ae679f8587a07ae1fc04f",
+      "targets": [
+        "Personaje",
+        "cabeza"
+      ],
+      "tags": [
+        "visual",
+        "antenna"
+      ],
+      "notes": "Set ANTENA FFTH. Compatible con la cadena actual."
+    },
+    {
+      "id": "ffmx-cuello",
+      "file": "ffmax-cuello.xpatch",
+      "collection": "FF MAX · SIN ANTENA",
+      "name": "CUELLO FFMX",
+      "scope": "FF MAX",
+      "size": 48145,
+      "sha256": "4039750d6d7e7916cdc638b7538daf85c4a1539fe32ff8e7a9cdd4dc378aaf22",
+      "targets": [
+        "Personaje",
+        "cuello"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF MAX SIN ANTENA. Paquete de 48 KB."
+    },
+    {
+      "id": "ffmx-drag",
+      "file": "ffmax-drag.xpatch",
+      "collection": "FF MAX · SIN ANTENA",
+      "name": "DRAG FFMX",
+      "scope": "FF MAX",
+      "size": 48138,
+      "sha256": "7d773862f5449fa56d0d021f585c2b616c376fb0f18692d451c1fcf8260be40d",
+      "targets": [
+        "Personaje",
+        "drag"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF MAX SIN ANTENA. Aplica y restaura."
+    },
+    {
+      "id": "ffmx-pecho",
+      "file": "ffmax-pecho.xpatch",
+      "collection": "FF MAX · SIN ANTENA",
+      "name": "PECHO FFMX",
+      "scope": "FF MAX",
+      "size": 48144,
+      "sha256": "999599ed22083ee419919b1cace078f4271a0b894d6682e79c5fd5f6dc044c0d",
+      "targets": [
+        "Personaje",
+        "torso"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF MAX SIN ANTENA. Journal por transacción."
+    },
+    {
+      "id": "ffmx-head",
+      "file": "ffmax-head.xpatch",
+      "collection": "FF MAX · SIN ANTENA",
+      "name": "HEAD FFMX",
+      "scope": "FF MAX",
+      "size": 48143,
+      "sha256": "6d715fe53670811f294179759bf6f110e8e6d8eec82ce7c9e91e48c7edef8ddf",
+      "targets": [
+        "Personaje",
+        "cabeza"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Set FF MAX SIN ANTENA. Build verificada de la cadena."
+    },
+    {
+      "id": "legacy-cuello-drag",
+      "file": "cuello-drag.xpatch",
+      "collection": "LEGACY",
+      "name": "CUELLO + DRAG",
+      "scope": "LEGACY",
+      "size": 47670,
+      "sha256": "cdccf68087139cad5aa56ce1b8500958ee375cad5569fcca960ec70fdd959899",
+      "targets": [
+        "CharacterModels",
+        "material set"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Paquete trimmed del catálogo TryStore."
+    },
+    {
+      "id": "legacy-pecho",
+      "file": "pecho-legacy.xpatch",
+      "collection": "LEGACY",
+      "name": "PECHO XPATCH",
+      "scope": "LEGACY",
+      "size": 47649,
+      "sha256": "f3483cbe69ea2349993581371429e996446a3c81845e64931e12a3da0f015997",
+      "targets": [
+        "CharacterModels",
+        "material set"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Mismo envelope XPATCH, schema 1/2."
+    },
+    {
+      "id": "legacy-head",
+      "file": "head.xpatch",
+      "collection": "LEGACY",
+      "name": "HEAD",
+      "scope": "LEGACY",
+      "size": 48213,
+      "sha256": "bb221c6acb3ccde9d2684023cc194f00131a7d2bdd2fc2e8c7e97e32de46a175",
+      "targets": [
+        "CharacterModels",
+        "material set"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Backup + journal + verificación por digest."
+    },
+    {
+      "id": "legacy-neck",
+      "file": "neck.xpatch",
+      "collection": "LEGACY",
+      "name": "NECK",
+      "scope": "LEGACY",
+      "size": 48213,
+      "sha256": "34b893184320e377b83a20d4daf32b6b2bfae922955c329d2acc0af04e0c0506",
+      "targets": [
+        "CharacterModels",
+        "material set"
+      ],
+      "tags": [
+        "visual"
+      ],
+      "notes": "Se apila con HEAD; recibo propio."
+    },
+    {
+      "id": "holo-ffn-dump1",
+      "file": "holo-ffn-dump1.xpatch",
+      "collection": "HOLO · FF NORMAL",
+      "name": "HOLO ARMA DUMP 1",
+      "scope": "FF NORMAL",
+      "size": 1487705,
+      "sha256": "2c1c9bea2050d6e444c75a5f39318c2359c92cdfaf019d58653aa0042ef3f245",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF NORMAL. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffn-dump2",
+      "file": "holo-ffn-dump2.xpatch",
+      "collection": "HOLO · FF NORMAL",
+      "name": "HOLO ARMA DUMP 2",
+      "scope": "FF NORMAL",
+      "size": 1487705,
+      "sha256": "dbbe527933c38e3cc5f43a1434ae6693f57fa79209ddd8e2182f55f854856b87",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF NORMAL. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffn-dump3",
+      "file": "holo-ffn-dump3.xpatch",
+      "collection": "HOLO · FF NORMAL",
+      "name": "HOLO ARMA DUMP 3",
+      "scope": "FF NORMAL",
+      "size": 1487705,
+      "sha256": "21f77325f7cb49663464217aa4b09294ce2d2e2d24cf384d7c27a5705dd6a57b",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF NORMAL. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffmx-dump1",
+      "file": "holo-ffmx-dump1.xpatch",
+      "collection": "HOLO · FF MAX",
+      "name": "HOLO ARMA DUMP 1",
+      "scope": "FF MAX",
+      "size": 1460762,
+      "sha256": "5f307e1a246db7b622fe506a824a322efd9fc309ba6c641af66db12d0ccc705f",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF MAX. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffmx-dump2",
+      "file": "holo-ffmx-dump2.xpatch",
+      "collection": "HOLO · FF MAX",
+      "name": "HOLO ARMA DUMP 2",
+      "scope": "FF MAX",
+      "size": 1460762,
+      "sha256": "747c279181de69066e841adc365ccfa9a02e790dc925991fb36babe6ca7cdbc0",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF MAX. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffmx-dump3",
+      "file": "holo-ffmx-dump3.xpatch",
+      "collection": "HOLO · FF MAX",
+      "name": "HOLO ARMA DUMP 3",
+      "scope": "FF MAX",
+      "size": 1460762,
+      "sha256": "d9e7d8df10bcebee9cdbbf6feeaa702f47e137afa56d000a6952c67a85767d4d",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FF MAX. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffth-rojo",
+      "file": "holo-ffth-rojo.xpatch",
+      "collection": "HOLO · FFTH",
+      "name": "HOLO PERSONAJE ROJO",
+      "scope": "FFTH",
+      "size": 382770,
+      "sha256": "a333238f8ff8dd335d5b4d58016ddd3b67b19aed4ff69972d6100ee426e59d6c",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FFTH. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffth-verde",
+      "file": "holo-ffth-verde.xpatch",
+      "collection": "HOLO · FFTH",
+      "name": "HOLO PERSONAJE VERDE",
+      "scope": "FFTH",
+      "size": 382771,
+      "sha256": "031b4d6d86cfd24a3fa12c6a48a3d2a15dd4e99dd44fb857b15326a933b7aec4",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FFTH. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffth-ciam",
+      "file": "holo-ffth-ciam.xpatch",
+      "collection": "HOLO · FFTH",
+      "name": "HOLOGRAMA PJ CIAM",
+      "scope": "FFTH",
+      "size": 382768,
+      "sha256": "c33f53241b15d8562c00b7eedb3e59c53712298a34029d79b42a098fd0560368",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FFTH. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffth-rosa",
+      "file": "holo-ffth-rosa.xpatch",
+      "collection": "HOLO · FFTH",
+      "name": "HOLO PERSONAJE ROSA",
+      "scope": "FFTH",
+      "size": 382770,
+      "sha256": "ab2667a8dbda2e347fa784cfc139564b41074a174d0c39caf4a0308c2350b1f8",
+      "targets": [
+        "Personaje"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO · FFTH. Envelope XPATCH verificado."
+    },
+    {
+      "id": "holo-ffmx-rojo",
+      "file": "holo-ffmx-rojo.xpatch",
+      "collection": "HOLO · FFMX",
+      "name": "HOLO PERSONAJE ROJO",
+      "scope": "FF MAX",
+      "size": 391630,
+      "sha256": "919f6aad63790d022f69a1add9ee8a928503b62869b2a1570882ae4c0ce6c513",
+      "targets": [
+        "Personaje",
+        "holo",
+        "rojo"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO PERSONAJE FFMX. Envelope XPATCH + bplist."
+    },
+    {
+      "id": "holo-ffmx-orquidea",
+      "file": "holo-ffmx-orquidea.xpatch",
+      "collection": "HOLO · FFMX",
+      "name": "HOLO PERSONAJE ORQUIDEA",
+      "scope": "FF MAX",
+      "size": 391634,
+      "sha256": "8563b85d129764221494d729ffb0a961bfed1b343f003c3d459ee3e210c6cf8c",
+      "targets": [
+        "Personaje",
+        "holo",
+        "orquidea"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO PERSONAJE FFMX. Envelope XPATCH + bplist."
+    },
+    {
+      "id": "holo-ffmx-rosa",
+      "file": "holo-ffmx-rosa.xpatch",
+      "collection": "HOLO · FFMX",
+      "name": "HOLO PERSONAJE ROSA",
+      "scope": "FF MAX",
+      "size": 391630,
+      "sha256": "13aadc21600d2e3b9925792a14b3f93b0ae7f12a8f9d1a4b4c1bb18b09efc9d5",
+      "targets": [
+        "Personaje",
+        "holo",
+        "rosa"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO PERSONAJE FFMX. Envelope XPATCH + bplist."
+    },
+    {
+      "id": "holo-ffmx-ciam",
+      "file": "holo-ffmx-ciam.xpatch",
+      "collection": "HOLO · FFMX",
+      "name": "HOLO PERSONAJE CIAM",
+      "scope": "FF MAX",
+      "size": 391630,
+      "sha256": "d302fd3d8f5e5108257b0ae0d1fca202c42549d51da36f5c70cadca6b90c35fc",
+      "targets": [
+        "Personaje",
+        "holo",
+        "ciam"
+      ],
+      "tags": [
+        "visual",
+        "holo"
+      ],
+      "notes": "Set HOLO PERSONAJE FFMX. Envelope XPATCH + bplist."
+    }
+  ]
+}

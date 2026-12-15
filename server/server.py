@@ -124,16 +124,13 @@ class Store:
         rec = self.data["keys"].get(key)
         if rec:
             return rec
+        # Exact normalized match only. The old suffix/prefix tolerance let a
+        # truncated copy of a real key (`...ABC123` of `PREFIX-...ABC123`)
+        # resolve to the full record, which is a key-guessing oracle.
         norm = self._norm(key)
         for stored, item in self.data["keys"].items():
             if self._norm(stored) == norm:
                 return item
-        # tolerate a pasted key with the prefix stripped
-        if len(norm) >= 15:
-            for stored, item in self.data["keys"].items():
-                s = self._norm(stored)
-                if s.endswith(norm) or norm.endswith(s):
-                    return item
         return None
 
     def generate(self, count, days, note, prefix="", max_devices=1):
@@ -152,7 +149,7 @@ class Store:
                     "device_id": None,
                     "devices": [],
                     "device_count": 0,
-                    "max_devices": max(1, int(max_devices)),
+                    "max_devices": 1,
                     "note": note,
                     "last_seen": None,
                 }
@@ -173,7 +170,7 @@ class Store:
                 "device_id": None,
                 "devices": [],
                 "device_count": 0,
-                "max_devices": max(1, int(max_devices)),
+                "max_devices": 1,
                 "note": note,
                 "last_seen": None,
             }
@@ -181,34 +178,38 @@ class Store:
         return key
 
     def validate(self, key, device_id, bind=True, ip=None):
-        rec = self.lookup(key)
-        now = int(time.time())
-        if not rec:
-            return False, "KEY NO VALIDA: no existe."
-        if rec.get("revoked"):
-            return False, "KEY REVOCADA."
-        if rec.get("expires") and now > rec["expires"]:
-            return False, "KEY EXPIRADA."
-        if ip:
-            rec["last_ip"] = ip
-            if device_id:
-                rec.setdefault("ip_by_device", {})[device_id] = ip
-                ips = rec.setdefault("ips", [])
-                if ip not in ips:
-                    ips.append(ip)
-        if bind and device_id:
-            devices = rec.setdefault("devices", [])
-            if rec.get("device_id") and rec["device_id"] not in devices:
-                devices.append(rec["device_id"])
-            limit = int(rec.get("max_devices") or 1)
-            if device_id not in devices:
-                if len(devices) >= limit:
-                    return False, f"KEY LIGADA AL LIMITE DE {limit} DISPOSITIVOS."
-                devices.append(device_id)
-            rec["device_id"] = device_id
-            rec["device_count"] = len(devices)
-        rec["last_seen"] = now
         with self.lock:
+            rec = self.lookup(key)
+            now = int(time.time())
+            if not rec:
+                return False, "KEY NO VALIDA: no existe."
+            if rec.get("revoked"):
+                return False, "KEY REVOCADA."
+            if rec.get("expires") and now > rec["expires"]:
+                return False, "KEY EXPIRADA."
+            if ip:
+                rec["last_ip"] = ip
+                if device_id:
+                    rec.setdefault("ip_by_device", {})[device_id] = ip
+                    ips = rec.setdefault("ips", [])
+                    if ip not in ips:
+                        ips.append(ip)
+            if bind and device_id:
+                devices = rec.setdefault("devices", [])
+                if rec.get("device_id") and rec["device_id"] not in devices:
+                    devices.append(rec["device_id"])
+                # One seat, whatever the record says. This service is retired
+                # from the app, but it is still reachable on its own host, and
+                # the old `max_devices` values (2, 3, 1000) are what made a
+                # shared key work.
+                limit = 1
+                if device_id not in devices:
+                    if len(devices) >= limit:
+                        return False, f"KEY LIGADA AL LIMITE DE {limit} DISPOSITIVOS."
+                    devices.append(device_id)
+                rec["device_id"] = device_id
+                rec["device_count"] = len(devices)
+            rec["last_seen"] = now
             self.save()
         return True, "KEY VALIDA."
 
@@ -231,12 +232,24 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _body(self):
+        # The legacy server read whatever Content-Length claimed. Cap it: this
+        # process is still reachable on its own host, and an unbounded read is
+        # a one-request memory exhaustion.
+        limit = 64 * 1024
         try:
-            n = int(self.headers.get("Content-Length", "0"))
+            raw_length = self.headers.get("Content-Length") or "0"
+            n = int(raw_length)
+            if n < 0 or n > limit:
+                return None
             raw = self.rfile.read(n) if n else b"{}"
             return json.loads(raw.decode("utf-8") or "{}")
-        except Exception:
+        except (ValueError, OSError, json.JSONDecodeError):
             return None
+
+    def _admin(self):
+        token = self.headers.get("X-Admin-Token") or ""
+        expected = self.server.admin or ""
+        return bool(expected) and secrets.compare_digest(token, expected)
 
     def do_OPTIONS(self):
         self._send(200, {})
@@ -246,6 +259,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             return self._send(200, {"ok": True, "keys": len(self.server.store.data["keys"])})
         if path.startswith("/api/key/"):
+            # Device ids, IPs and notes live in the record; admin only.
+            if not self._admin():
+                return self._send(403, {"error": "forbidden"})
             key = unquote(path.rsplit("/", 1)[-1])
             rec = self.server.store.lookup(key)
             if not rec:
@@ -291,12 +307,11 @@ class Handler(BaseHTTPRequestHandler):
                 },
             )
         if path == "/api/generate":
-            if self.headers.get("X-Admin-Token") != self.server.admin:
+            if not self._admin():
                 return self._send(403, {"error": "forbidden"})
-            try:
-                max_devices = int(body.get("max_devices", body.get("devices", 1)))
-            except (TypeError, ValueError):
-                max_devices = 1
+            # The seat count is fixed. Accepting `max_devices` and ignoring it
+            # silently is worse than saying so in the reply.
+            max_devices = 1
             exact = str(body.get("key") or "").strip()
             if exact:
                 try:
@@ -332,27 +347,29 @@ class Handler(BaseHTTPRequestHandler):
                 {"keys": keys, "max_devices": max(1, max_devices), "nexium": mirror},
             )
         if path == "/api/unbind":
-            if self.headers.get("X-Admin-Token") != self.server.admin:
+            if not self._admin():
                 return self._send(403, {"error": "forbidden"})
             rec = self.server.store.lookup(str(body.get("key", "")))
             if not rec:
                 return self._send(404, {"error": "not found"})
-            rec["device_id"] = None
-            rec["devices"] = []
-            rec["device_count"] = 0
-            rec["ip_by_device"] = {}
-            rec["ips"] = []
-            rec["last_ip"] = None
-            self.server.store.save()
+            with self.server.store.lock:
+                rec["device_id"] = None
+                rec["devices"] = []
+                rec["device_count"] = 0
+                rec["ip_by_device"] = {}
+                rec["ips"] = []
+                rec["last_ip"] = None
+                self.server.store.save()
             return self._send(200, {"unbound": True})
         if path == "/api/revoke":
-            if self.headers.get("X-Admin-Token") != self.server.admin:
+            if not self._admin():
                 return self._send(403, {"error": "forbidden"})
-            rec = self.server.store.data["keys"].get(str(body.get("key", "")))
+            rec = self.server.store.lookup(str(body.get("key", "")))
             if not rec:
                 return self._send(404, {"error": "not found"})
-            rec["revoked"] = True
-            self.server.store.save()
+            with self.server.store.lock:
+                rec["revoked"] = True
+                self.server.store.save()
             return self._send(200, {"revoked": True})
         self._send(404, {"error": "Ruta inexistente"})
 
