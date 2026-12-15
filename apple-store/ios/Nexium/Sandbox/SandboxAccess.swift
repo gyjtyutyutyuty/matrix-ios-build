@@ -72,7 +72,7 @@ enum SandboxAccess {
         let selected: SandboxBackend
         if ExploitSupportPolicy.supportsKernel(major: v.major, minor: v.minor, patch: v.patch) {
             selected = .kernel
-        } else if ExploitSupportPolicy.supportsWorseQuery(major: v.major, minor: v.minor, patch: v.patch) {
+        } else if ExploitSupportPolicy.supportsWorseQuery(major: v.major, minor: v.minor, patch: v.patch, build: ExploitSupportPolicy.osBuild) {
             selected = .worseQuery
         } else if ExploitSupportPolicy.supportsBadQuery(major: v.major, minor: v.minor, patch: v.patch) {
             selected = .badQuery
@@ -279,9 +279,17 @@ enum SandboxAccess {
                 }
                 if handle >= 0 { return handle }
                 guard hasAppGroup else { return handle }
-                lock.lock()
-                worseFallback = true
-                lock.unlock()
+                // Latch the App Group route only after it actually grants.
+                // A global-path refusal is common on 26.x; latching there
+                // made every later per-container grant skip bad_query even
+                // though bad_query would have covered the container.
+                let fallbackHandle = clean.withCString { worse_query_grant($0) }
+                if fallbackHandle >= 0 {
+                    lock.lock()
+                    worseFallback = true
+                    lock.unlock()
+                }
+                return fallbackHandle
             }
             return clean.withCString { worse_query_grant($0) }
         case .worseQuery:

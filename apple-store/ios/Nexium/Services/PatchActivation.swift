@@ -291,6 +291,10 @@ enum PatchActivationStore {
                     "\(SandboxAccess.backend.title): sin escritura para \(patch.id) · \(error.errorDescription ?? "sin detalle")"
                 )
             }
+        } else {
+            let v = SandboxAccess.version
+            let build = ExploitSupportPolicy.osBuild
+            escapeNote = "iOS \(v.major).\(v.minor).\(v.patch) (\(build)) no tiene ruta verificada."
         }
 
         // A jailbreak or a loader that already granted the process write

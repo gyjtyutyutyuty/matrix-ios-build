@@ -43,7 +43,7 @@ enum PatchInstaller {
             case .backup(let path):
                 return "No se pudo respaldar \(path) antes de aplicar."
             case .noBackup(let package):
-                return "No hay respaldo guardado para \(package)."
+                return "Ese parche no está aplicado en este dispositivo; no hay nada que restaurar."
             case .restore(let path):
                 return "No se pudo restaurar \(path)."
             }
