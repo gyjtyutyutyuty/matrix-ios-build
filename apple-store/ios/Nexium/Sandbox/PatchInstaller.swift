@@ -192,6 +192,35 @@ enum PatchInstaller {
         return nil
     }
 
+    /// Grants the deepest ancestor of `path` that already exists.
+    ///
+    /// Every package writes under `Documents/contentcache/...`, six folders
+    /// deep, and a fresh install has none of them. `bad_query` can only issue
+    /// a token for a path that exists, so asking for the folder the install is
+    /// about to create was refused by the daemon and paid one XPC round-trip
+    /// per level, per package. One token on the nearest existing ancestor
+    /// covers the whole subtree: the mkdirs and the write stay plain syscalls.
+    private static func grantAncestor(of path: String, into held: inout [Int64]) -> Bool {
+        if SandboxFS.isWritable(path) { return true }
+        var cursor = normalisedForGrant(path)
+        while true {
+            if SandboxFS.exists(cursor) {
+                let handle = SandboxAccess.ensure(cursor)
+                if handle >= 0 {
+                    held.append(handle)
+                    return true
+                }
+            }
+            let parent = (cursor as NSString).deletingLastPathComponent
+            guard parent != cursor, !parent.isEmpty else { return false }
+            cursor = parent
+        }
+    }
+
+    private static func normalisedForGrant(_ path: String) -> String {
+        path.hasSuffix("/") && path.count > 1 ? String(path.dropLast()) : path
+    }
+
     private static func scanContainers(for bundleID: String) -> String? {
         let handle = SandboxAccess.ensure(applicationRoot)
         defer { SandboxAccess.release(handle) }
@@ -334,10 +363,18 @@ enum PatchInstaller {
         }
 
         let root = primary.0
+        // Grants taken for this apply are held until the last write: bad_query
+        // revokes access the moment the handle is released, and worse_query
+        // swaps per path, so a released token midway leaves the rest refused.
+        var held: [Int64] = []
+        defer {
+            for handle in held { SandboxAccess.release(handle) }
+        }
         // A grant on the root is not the only way in: the container manager
         // keeps its own token alive for the exact path, so a refused
         // worse_query grant still leaves the destination readable.
         let handle = SandboxAccess.ensure(root)
+        if handle >= 0 { held.append(handle) }
         if handle < 0, !SandboxFS.exists(root) {
             return .failure(.noGrant(root))
         }
@@ -358,7 +395,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.ensure(parent)
+            _ = grantAncestor(of: target, into: &held)
             guard SandboxFS.createDirectory(target) else {
                 rollback(manifest, folder: folder)
                 return .failure(.write(target, "no se pudo crear la carpeta: \(String(cString: strerror(errno)))"))
@@ -374,7 +411,7 @@ enum PatchInstaller {
             }
             let target = (base as NSString).appendingPathComponent(rule.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.ensure(parent)
+            _ = grantAncestor(of: target, into: &held)
 
             guard SandboxFS.createDirectory(parent) else {
                 rollback(manifest, folder: folder)
@@ -474,9 +511,12 @@ enum PatchInstaller {
         }
 
         var restored = 0
+        var held: [Int64] = []
+        defer {
+            for handle in held { SandboxAccess.release(handle) }
+        }
         for entry in manifest.entries.reversed() {
-            let parent = (entry.target as NSString).deletingLastPathComponent
-            _ = SandboxAccess.ensure(parent)
+            _ = grantAncestor(of: entry.target, into: &held)
 
             if entry.existed {
                 guard

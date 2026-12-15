@@ -44,7 +44,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_EMIT_LOC_STRINGS: NO
         DEAD_CODE_STRIPPING: YES
@@ -102,7 +102,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external.widgets
         PRODUCT_NAME: NexiumWidgets
         MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         TARGETED_DEVICE_FAMILY: "1"
@@ -120,6 +120,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexium.external.tests
         GENERATE_INFOPLIST_FILE: YES
+        # The target keeps its internal name; the product is Matrix.app.
+        # Xcodegen derives TEST_HOST from the target name and looked for
+        # Nexium.app, so the test bundle never found its host.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Matrix.app/Matrix"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 
   NexiumUITests:
     type: bundle.ui-testing
