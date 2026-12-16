@@ -5,9 +5,10 @@ import Foundation
 ///
 /// The structure is kept deliberately close to the original because that is
 /// the code verified across 26.0-26.6: ask the container manager for the
-/// bundle, and when it declines, enumerate the app-data root once and read
-/// each container's identity plist directly. The escape is already active
-/// when this runs, so the raw reads succeed without a per-container query.
+/// bundle, and when it declines, take one traversal grant on the app-data
+/// root, enumerate it once and read every identity plist raw under that
+/// grant. The grant must span the reads; releasing it after the listing is
+/// what leaves an ungranted open() behind.
 enum ThreeOneOSContainerStore {
     /// 3105 uses the `/var` spelling for both the grant and the reads.
     static let appDataRoot = "/var/mobile/Containers/Data/Application"
@@ -24,11 +25,17 @@ enum ThreeOneOSContainerStore {
         return metadataScan(bundleID: bundleID)
     }
 
-    /// 3105's `resolveAppContainerPathByMetadataScan`: enumerate the root,
-    /// then read each container's identity. The preference file and the saved
-    /// application state are the same fallback 3105's `inferredApp` uses when
-    /// the metadata plist is gone.
+    /// 3105's `resolveAppContainerPathByMetadataScan`.
+    ///
+    /// `enumerateDirectoriesWithTraversalGrant` is the shape here: the grant on
+    /// the root is what makes every child readable, so it is taken once, kept
+    /// for the whole scan, and released at the end.
     static func metadataScan(bundleID: String) -> String? {
+        let handle = SandboxAccess.grant(appDataRoot)
+        defer {
+            if handle >= 0 { SandboxAccess.release(handle) }
+        }
+
         let directories = enumerateDirectories(path: appDataRoot)
         guard !directories.isEmpty else { return nil }
 
@@ -40,6 +47,8 @@ enum ThreeOneOSContainerStore {
                identifier == bundleID {
                 return directory
             }
+            // 3105's `inferredApp`: the preference file and the saved
+            // application state carry the bundle name verbatim.
             if FileManager.default.fileExists(
                 atPath: directory + "/Library/Preferences/" + bundleID + ".plist"
             ) {
@@ -54,16 +63,12 @@ enum ThreeOneOSContainerStore {
         return nil
     }
 
-    /// 3105's `enumerateDirectories`: a plain listing under one traversal
-    /// grant, then the inode walk when the listing is refused.
+    /// 3105's `enumerateDirectories`: a plain listing, then the inode walk
+    /// when the listing is refused. No grant of its own: the caller owns the
+    /// traversal grant for the scan.
     static func enumerateDirectories(path: String, maxInode: Int64 = 16_000_000) -> [String] {
         let clean = path.hasSuffix("/") ? String(path.dropLast()) : path
         guard clean.hasPrefix("/") else { return [] }
-
-        let handle = SandboxAccess.grant(clean)
-        defer {
-            if handle >= 0 { SandboxAccess.release(handle) }
-        }
 
         if let names = try? FileManager.default.contentsOfDirectory(atPath: clean),
            !names.isEmpty {
@@ -88,10 +93,10 @@ enum ThreeOneOSContainerStore {
     // MARK: - 3105 shape checks
 
     static func isApplicationContainerPath(_ path: String) -> Bool {
-        let canonical = canonical(path)
+        let value = canonical(path)
         let root = canonical(appDataRoot)
-        guard canonical.hasPrefix(root + "/") else { return false }
-        return UUID(uuidString: (canonical as NSString).lastPathComponent) != nil
+        guard value.hasPrefix(root + "/") else { return false }
+        return UUID(uuidString: (value as NSString).lastPathComponent) != nil
     }
 
     static func canonical(_ path: String) -> String {
