@@ -221,12 +221,12 @@
       "group": "loadout",
       "badge": "LOADOUT",
       "file": "head.NEXIUM",
-      "size": 48138,
-      "sha256": "7087a8f523c3e55ab770ab19d83faccccba24874493b67f96aa14c7c829d8f9b",
+      "size": 47594,
+      "sha256": "88d5e49adaf6f429e9b454b6ff43a41a77d4cfcc91cbae1c0fcb69fcca1a1b8a",
       "packageID": "668D6990-D407-439F-8846-2AC6E03498BA",
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
-      "version": "2026-12-14T00:00:00.000Z",
+      "version": "2026-12-16T00:00:00.000Z",
       "order": 1
     },
     {
@@ -238,12 +238,12 @@
       "group": "loadout",
       "badge": "LOADOUT",
       "file": "neck.NEXIUM",
-      "size": 48138,
-      "sha256": "d3b81594d735836530d0dfb1df733cce079c188a9b9142c9005b70b47f0ab58f",
+      "size": 47594,
+      "sha256": "da893d4cce821f04db40b4d98b446b785043748f365a5fe7ebdc46260874a500",
       "packageID": "74028F92-DE35-43F0-8E40-423D10EE3D42",
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
-      "version": "2026-12-14T00:00:00.000Z",
+      "version": "2026-12-16T00:00:00.000Z",
       "order": 2
     },
     {
@@ -255,12 +255,12 @@
       "group": "loadout",
       "badge": "LOADOUT",
       "file": "drag.NEXIUM",
-      "size": 48145,
-      "sha256": "36a85052680332609e59e5c68451241b3e67bc88bc8d4b64ca6cc0d877d6d29e",
+      "size": 47601,
+      "sha256": "e233675115757038c0e438e019d0685d833466322b457dd48e74d1c92177edaf",
       "packageID": "6E3DE2CA-1F8D-435F-A366-7692994D0094",
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
-      "version": "2026-12-15T00:00:00.000Z",
+      "version": "2026-12-16T00:00:00.000Z",
       "order": 3
     },
     {
@@ -272,12 +272,12 @@
       "group": "loadout",
       "badge": "LOADOUT",
       "file": "pecho.NEXIUM",
-      "size": 48146,
-      "sha256": "f2fb1a59f88c119014a79ec834bd660f4859d60a67c9cd8c028309453c3bc3de",
+      "size": 47602,
+      "sha256": "e048cd2db7230b9b0e8152524bae936963818e63331f9c7c2233ee251eadbce0",
       "packageID": "6A510E8A-A467-48D3-B81D-7B6E482FEFCB",
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
-      "version": "2026-12-14T00:00:00.000Z",
+      "version": "2026-12-16T00:00:00.000Z",
       "order": 4
     },
     {
