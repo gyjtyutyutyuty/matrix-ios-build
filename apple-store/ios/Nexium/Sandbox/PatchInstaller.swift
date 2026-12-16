@@ -152,6 +152,15 @@ enum PatchInstaller {
             if usableContainer(home) { return hit(home, "propio") }
         }
 
+        // iOS 26 goes through 3105's resolver first: container manager, then
+        // one metadata scan of the app-data root. That is the path verified
+        // across 26.0-26.6; the rest of the ladder stays as a fallback and
+        // for 27.x.
+        if SandboxAccess.backend == .badQuery,
+           let path = ThreeOneOSContainerStore.resolve(bundleID: bundleID) {
+            return hit(path, "3105")
+        }
+
         // On 27.2+ the container manager's identifier map is the live source
         // and lsd can keep a tombstoned path.
         if SandboxAccess.backend == .worseQuery {
@@ -174,14 +183,6 @@ enum PatchInstaller {
         }
         if !MCMContainer.lastError.isEmpty {
             Diagnostics.log(.sandbox, "mcm \(bundleID) · \(MCMContainer.lastError)")
-        }
-
-        // TryStore's 26.x order: container manager, then one scan of the
-        // app-data root that reads each identity plist under a held parent
-        // grant. MobileInstallation, LaunchServices and lsd all decline on
-        // these builds, so asking them first only adds dead round-trips.
-        if SandboxAccess.backend == .badQuery, let path = scanContainers(for: bundleID) {
-            return hit(path, "barrido")
         }
 
         // MobileInstallation carries the data container in its own metadata,
