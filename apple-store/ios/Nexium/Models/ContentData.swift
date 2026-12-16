@@ -29,12 +29,12 @@ enum ContentData {
             group: "loadout",
             badge: "LOADOUT",
             file: "head.NEXIUM",
-            size: 47594,
-            sha256: "d44a56889e14c7aa32c5aeeb56717f0c47784900677595e51e7d8d3b0b7bdd7a",
+            size: 48218,
+            sha256: "f09d5d3e5b98af8ca57d9bcb3459635bc045df0161a780ef36dcd7fb9a471145",
             packageID: "668D6990-D407-439F-8846-2AC6E03498BA",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-10-30T01:04:54.592Z",
+            version: "2026-12-16T17:15:00.000Z",
             order: 1
         ),
         AimPatch(
@@ -51,7 +51,7 @@ enum ContentData {
             packageID: "74028F92-DE35-43F0-8E40-423D10EE3D42",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-11-02T20:40:34.196Z",
+            version: "2026-12-16T07:20:00.000Z",
             order: 2
         ),
         AimPatch(
@@ -68,7 +68,7 @@ enum ContentData {
             packageID: "6E3DE2CA-1F8D-435F-A366-7692994D0094",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-15T00:00:00.000Z",
+            version: "2026-12-16T07:20:00.000Z",
             order: 3
         ),
         AimPatch(
@@ -85,7 +85,7 @@ enum ContentData {
             packageID: "6A510E8A-A467-48D3-B81D-7B6E482FEFCB",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-11-02T20:40:34.196Z",
+            version: "2026-12-16T07:20:00.000Z",
             order: 4
         ),
         AimPatch(
@@ -97,12 +97,12 @@ enum ContentData {
             group: "legacy",
             badge: "3105",
             file: "pecho3105.NEXIUM",
-            size: 47574,
-            sha256: "b8bc85b1d2f0d10d1a6e93c8ecb4606c87f161756c3ad0af079bfde53f74d2b9",
+            size: 47655,
+            sha256: "d8c3650ff84cb822d8241412869f2a27287fa0f753129a10b46f123a60ba0966",
             packageID: "68F2ACB2-2464-4CC3-ABFA-30D29077A81B",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-11-04T01:29:57.677Z",
+            version: "2026-12-16T17:15:00.000Z",
             order: 5
         ),
         AimPatch(
@@ -114,12 +114,12 @@ enum ContentData {
             group: "legacy",
             badge: "3105",
             file: "cuello3105.NEXIUM",
-            size: 47575,
-            sha256: "04c1ad6f2f9faf2e602a792c95047c95a9e26c8f5c16e14a790a7205296628b9",
+            size: 47655,
+            sha256: "b3bc573bed52597b845c3ae2333f7019040264b4e892e6514c88f956d07bcb8d",
             packageID: "0F13736C-D7A2-4E02-AC21-40DFC8463F89",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-11-04T01:29:57.677Z",
+            version: "2026-12-16T17:15:00.000Z",
             order: 6
         ),
         AimPatch(
@@ -131,12 +131,12 @@ enum ContentData {
             group: "legacy",
             badge: "MIX",
             file: "cuello-drag.NEXIUM",
-            size: 48151,
-            sha256: "5b6319e548588b0996176e59a7ef07a1746f703a2d57f100fef0bd1cf3593e46",
+            size: 48231,
+            sha256: "fe94ba5cc9120009ee27c506c4a862f30fb31889450d108d0aea8d7057e56829",
             packageID: "730F4929-EAF2-47D8-8EC1-39210322E46F",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-11-14T18:12:52.652Z",
+            version: "2026-12-16T17:15:00.000Z",
             order: 7
         ),
         AimPatch(
@@ -153,7 +153,7 @@ enum ContentData {
             packageID: "4D6E56CB-5D86-4783-879F-90EEA7B6C9A1",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-13T18:30:00.000Z",
+            version: "2026-12-16T00:00:00.000Z",
             order: 8
         ),
     ]

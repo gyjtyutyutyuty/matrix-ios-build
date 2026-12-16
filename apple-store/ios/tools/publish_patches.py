@@ -124,8 +124,8 @@ def main() -> None:
     options = parser.parse_args()
 
     catalogue = json.loads(CATALOG.read_text(encoding="utf-8"))["patches"]
-    if len(catalogue) != 7:
-        print(f"warning: catalogue has {len(catalogue)} patches, expected 7")
+    if len(catalogue) != 8:
+        print(f"warning: catalogue has {len(catalogue)} patches, expected 8")
 
     ok = True
     if not options.skip_kv:

@@ -137,18 +137,18 @@ original bytes are copied to `Application Support/nexium/backups/<packageID>/`
 and the manifest is journaled; a failed write or a hash mismatch rolls every
 already-written file back from that backup. On success the backup stays, and
 **RESTAURAR ORIGINAL** on the HOLO BLUE card writes the originals back and
-removes files that did not exist before the apply. Only Holo Blue and
-cuello-drag carry an in-band content key, so only they can be installed this
-way; the other six packages are sealed with the TryStore bundle key and the
-loader is the only process that can open them (states `ENTREGADO`/`INSTALADO`).
+removes files that did not exist before the apply. Every current package carries
+an in-band content key (`verify_packages.py` reports `0 sealed for the loader`),
+so the worse_query installer can decode and apply it directly. A package
+without an in-band key still falls back to the share sheet for the loader.
 
 ```bash
 python tools/verify_packages.py   # magic, envelope, AES-GCM, digests, paths
 ```
 
 The tool mirrors `PatchPayload.swift`, decrypts the in-band packages with the
-public content key and prints every destination rule; sealed packages are
-reported as `SEALED` after their envelope is validated. It fails on a bad
+public content key and prints every destination rule; any sealed package is
+reported as `SEALED` after its envelope is validated. It fails on a bad
 SHA-256, digest mismatch, traversal path or undeclared bundle.
 
 Every step is persisted per `id#sha256` slot, so a rotated package re-verifies
@@ -156,14 +156,13 @@ instead of inheriting the old state. The UI shows `VERIFICADO`, `APLICADO`,
 `INSTALADO`, `ENTREGADO`, `ACTIVO` or the exact failure.
 
 A `worse_query` write is its own proof: the bytes are in the destination and the
-hash was read back. A hotd0g delivery is not — `ACTIVO` is earned, never
-assumed. The payload is sealed for the loader (`wrappedContentKey` is a 60-byte
-box and the private key is not in the app), so **Comprobar** runs
-`ActivationAudit`: a bounded scan (300 entries, 256 KB per file, depth 3) of the
-TryStore container for a file that names the package UUID. Only a hit upgrades
-the pill to `ACTIVO`. A missing record leaves it at `ENTREGADO` with the reason,
-and a package still sitting in the inbox reports that the loader has not taken
-it yet.
+hash was read back. A hotd0g or share-sheet delivery is not - `ACTIVO` is
+earned, never assumed. For those, **Comprobar** runs `ActivationAudit`: a
+bounded scan (300 entries, 256 KB per file, depth 3) of the TryStore container
+for a file that names the package UUID. Only a hit upgrades the pill to
+`ACTIVO`. A missing record leaves it at `ENTREGADO` with the reason, and a
+package still sitting in the inbox reports that the loader has not taken it
+yet.
 
 `SettingsView` exposes the same probe as the **Entorno** card: **Probar escape**
 runs the worse_query query first, then hotd0g, and reports both lines. The

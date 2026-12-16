@@ -1,22 +1,30 @@
 # TryStore aim patches
 
-Seven `.NEXIUM` packages imported from the TryStore aim catalogue. They are
-targeted at **Free Fire MAX** (`com.dts.freefiremax`) only; the version field
-records the TryStore publish timestamp, not an app version.
+Eight `.NEXIUM` packages: seven imported from the TryStore aim catalogue plus
+HOLO BLUE. They are targeted at **Free Fire MAX** (`com.dts.freefiremax`) only;
+the version field records the publish timestamp, not an app version. Every aim
+package writes
+`Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.JV5ox4JAgWmTes~2BQunuAmJqR5S8~3D`.
 
 | id | file | group | size | sha256 (first 8) |
 | --- | --- | --- | --- | --- |
-| head | head.NEXIUM | loadout | 48213 | bb221c6a |
-| neck | neck.NEXIUM | loadout | 48213 | 34b89318 |
-| drag | drag.NEXIUM | loadout | 48220 | 91c6b919 |
-| pecho | pecho.NEXIUM | loadout | 48221 | d8e26ab5 |
-| pecho3105 | pecho3105.NEXIUM | legacy | 47649 | f3483cbe |
-| cuello3105 | cuello3105.NEXIUM | legacy | 47650 | 3bceab1d |
-| cuello-drag | cuello-drag.NEXIUM | legacy | 48151 | 5b6319e5 |
+| head | head.NEXIUM | loadout | 48218 | f09d5d3e |
+| neck | neck.NEXIUM | loadout | 48218 | a1a39f84 |
+| drag | drag.NEXIUM | loadout | 48225 | af757984 |
+| pecho | pecho.NEXIUM | loadout | 48226 | 5cc14552 |
+| pecho3105 | pecho3105.NEXIUM | legacy | 47655 | d8c3650f |
+| cuello3105 | cuello3105.NEXIUM | legacy | 47655 | b3bc573b |
+| cuello-drag | cuello-drag.NEXIUM | legacy | 48231 | fe94ba5c |
+| holo-blue | holo-blue.NEXIUM | holo | 2754955 | e87a9c67 |
 
 `catalog.json` is the source of truth. The web panel links these files directly;
 the iOS app requests them from the worker (`GET /api/v2/patch/<id>`), which
 serves the copy stored in the `FEED` KV namespace under `p:<id>`.
+
+The four loadout packages and the three legacy packages carry the current
+46,720-byte JV5o skeleton. `head` applies the BALAS `bone_Spine` swap to
+`umaBones[8]` (male) and `umaBones[6]` (female); the other packages retain
+their own bone overrides. `holo-blue` carries only the shader rules.
 
 ## Re-import
 
@@ -28,20 +36,17 @@ The script reads `cracked/server_kv/patches/trystore/manifest.json`, copies the
 packages, recomputes hashes, and rewrites `catalog.json`. It also refuses any
 package whose manifest hash does not match.
 
-## Publishing
+## Verification and publishing
 
 ```
-python apple-store/ios/tools/render_web_patches.py
+python apple-store/ios/tools/verify_packages.py
 python apple-store/ios/tools/publish_patches.py
 ```
 
-`render_web_patches.py` rewrites the Agresivos grid in `apple-store/index.html`
-from the catalogue (run it with `--check` to detect drift). `publish_patches.py`
-uploads each package to the `FEED` namespace as `p:<id>`, updates
-`apple-store/ios/server/worker/feed.json` with the catalogue, and posts the feed
-so the revision increments.
-
-## Verification
+`verify_packages.py` decodes every in-band envelope, checks AES-GCM, digests,
+paths and bundle ids. `publish_patches.py` uploads each package to the `FEED`
+namespace as `p:<id>`, updates `apple-store/ios/server/worker/feed.json` from the
+catalogue, and posts the feed so the revision increments.
 
 Every client checks `sha256` against the catalogue before use:
 
