@@ -404,20 +404,10 @@ enum PatchInstaller {
         let project = decoded.project
         let packageID = decoded.packageID.uuidString
 
-        // One traversal token on the app-data root, held across resolve and
-        // every write. TryStore's shape: the container lease or the root
-        // token carries the write; a token on the container alone does not.
+        // Handles taken during the apply stay alive until the last write.
         var held: [Int64] = []
         defer {
             for handle in held { SandboxAccess.release(handle) }
-        }
-        if SandboxAccess.backend == .badQuery {
-            let rootHandle = SandboxAccess.grant(ContainerSweep.applicationRoot)
-            if rootHandle > 0 { held.append(rootHandle) }
-            Diagnostics.log(
-                .sandbox,
-                "bad_query raíz \(rootHandle >= 0 ? "ok" : "rechazada")"
-            )
         }
 
         // Resolve what the rules name first, then the aliases as fallback. The
@@ -465,13 +455,23 @@ enum PatchInstaller {
         }
 
         var root = primary.0
-        // Held for the whole apply: every handle taken above stays alive until
-        // the last write. Releasing mid-transaction revokes the access the
-        // remaining rules and the parent mkdir still need.
-        // A grant on the root is not the only way in: the container manager
-        // keeps its own token alive for the exact path, so a refused
-        // worse_query grant still leaves the destination readable.
-        var handle = SandboxAccess.ensure(root)
+        // MCM's activated lease answers isWritable without a query, so the
+        // first apply does not pay a bad_query round-trip at all. Only when
+        // the lease was refused does the root token take over; a token on the
+        // container alone is what 26.5 would not write through.
+        var handle: Int64 = SandboxFS.isWritable(root) ? 0 : -1
+        if handle < 0, SandboxAccess.backend == .badQuery {
+            let rootHandle = SandboxAccess.grant(ContainerSweep.applicationRoot)
+            if rootHandle > 0 { held.append(rootHandle) }
+            if rootHandle >= 0, SandboxFS.isWritable(root) {
+                handle = 0
+                Diagnostics.log(.sandbox, "bad_query raíz cubre \(root)")
+            } else {
+                handle = SandboxAccess.ensure(root)
+            }
+        } else if handle < 0 {
+            handle = SandboxAccess.ensure(root)
+        }
         if handle > 0 { held.append(handle) }
         if handle < 0, !SandboxFS.exists(root) {
             // lsd can keep a tombstoned path and MCM denies lookups on 27.0,

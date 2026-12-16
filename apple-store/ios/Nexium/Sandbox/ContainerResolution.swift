@@ -237,9 +237,9 @@ enum ContainerSweep {
         // The grant has to be held while the listing runs. Releasing it first
         // revoked the very access the listing needs, so 26.x fell into the
         // inode walk even when the parent grant had just succeeded.
-        let rootGrant = SandboxAccess.grant(applicationRoot)
+        let rootGrant = SandboxAccess.ensure(applicationRoot)
         var found = SandboxFS.list(applicationRoot).map(\.path)
-        if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
+        if rootGrant > 0 { SandboxAccess.release(rootGrant) }
         var walked = false
         if found.isEmpty {
             // bad_query on 26.x cannot grant the shared Application parent,

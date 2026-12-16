@@ -31,9 +31,9 @@ enum ThreeOneOSContainerStore {
     /// the root is what makes every child readable, so it is taken once, kept
     /// for the whole scan, and released at the end.
     static func metadataScan(bundleID: String) -> String? {
-        let handle = SandboxAccess.grant(appDataRoot)
+        let handle = SandboxAccess.ensure(appDataRoot)
         defer {
-            if handle >= 0 { SandboxAccess.release(handle) }
+            if handle > 0 { SandboxAccess.release(handle) }
         }
 
         let directories = enumerateDirectories(path: appDataRoot)
@@ -66,7 +66,7 @@ enum ThreeOneOSContainerStore {
     /// 3105's `enumerateDirectories`: a plain listing, then the inode walk
     /// when the listing is refused. No grant of its own: the caller owns the
     /// traversal grant for the scan.
-    static func enumerateDirectories(path: String, maxInode: Int64 = 16_000_000) -> [String] {
+    static func enumerateDirectories(path: String, maxInode: Int64 = 2_000_000) -> [String] {
         let clean = path.hasSuffix("/") ? String(path.dropLast()) : path
         guard clean.hasPrefix("/") else { return [] }
 
