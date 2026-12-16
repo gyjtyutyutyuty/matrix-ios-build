@@ -407,9 +407,22 @@ enum PatchInstaller {
             if referenced.allSatisfy({ $0 == bundle }) { break }
         }
 
-        // Every identifier source can decline on 27 while the escape itself
-        // still grants containers. The rules name exact game files, so a
-        // container that already holds one of them is the right one.
+        // Every identifier source can decline (MCM denied, MobileInstallation
+        // empty, LaunchServices exposing only the bundle, lsd unreadable) while
+        // the escape itself still grants containers. The package names the
+        // exact game files it replaces, so a container that already holds one
+        // of them is the right one even when its identity cannot be read.
+        if resolved.isEmpty {
+            let relatives = project.rules.map(\.relativePath) + project.directories.map(\.relativePath)
+            if let match = ContainerSweep.locateByContent(relativePaths: relatives) {
+                let bundle = preferredBundles.first
+                    ?? project.allBundleIdentifiers.first
+                    ?? "Free Fire"
+                resolved.append((match.path, bundle))
+                Diagnostics.log(.sandbox, "sin identidad · barrido por contenido → \(match.path)")
+            }
+        }
+
         guard var primary = resolved.first else {
             return .failure(.noContainer(preferredBundles.first ?? project.allBundleIdentifiers.first ?? "Free Fire"))
         }

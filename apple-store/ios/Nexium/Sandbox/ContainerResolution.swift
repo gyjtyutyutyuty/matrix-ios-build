@@ -234,12 +234,12 @@ enum ContainerSweep {
         // a recently installed game went missing from a 246-app list.
         // Same order as ThreeOneOSSix: a plain directory listing when the
         // sandbox allows it, fsgetpath inode walk only as the fallback.
+        // The grant has to be held while the listing runs. Releasing it first
+        // revoked the very access the listing needs, so 26.x fell into the
+        // inode walk even when the parent grant had just succeeded.
         let rootGrant = SandboxAccess.grant(applicationRoot)
-        if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
-        // The listing is attempted whether or not the grant was issued. A
-        // failed parent grant does not mean readdir is denied, and on the
-        // builds where it answers this is the whole enumeration for free.
         var found = SandboxFS.list(applicationRoot).map(\.path)
+        if rootGrant >= 0 { SandboxAccess.release(rootGrant) }
         var walked = false
         if found.isEmpty {
             // bad_query on 26.x cannot grant the shared Application parent,
@@ -386,6 +386,19 @@ enum ContainerSweep {
             let handle = SandboxAccess.grant(directory)
             guard handle >= 0 else { continue }
             grants += 1
+
+            // 26.x refuses the attribute until the container itself is
+            // granted; 27 answers without one. The pre-grant pass above reads
+            // it for free where it works, and this retry covers the other
+            // case before the slower preference and metadata probes.
+            if let identifier = attributeIdentifier(directory) {
+                remember(identifier, directory)
+                if wanted.contains(identifier.lowercased()) {
+                    SandboxAccess.release(handle)
+                    Diagnostics.log(.sandbox, "Barrido: xattr con grant \(grants)/\(directories.count) → \(identifier)")
+                    return AppContainerMatch(path: directory, identifier: identifier, evidence: "xattr")
+                }
+            }
 
             // Readable names under Library/Preferences are the last per-app
             // identity left on 27.x once the xattr and the metadata plist are
