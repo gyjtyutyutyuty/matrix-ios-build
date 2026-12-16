@@ -918,11 +918,12 @@ enum DeliveryPlan {
     }
 }
 
-/// Which containers a patch may land in. The package's own bundle wins, then
-/// the other Free Fire flavour, so a `freefireth` skin still resolves when the
-/// device only has `freefiremax` (and the reverse).
+/// Which containers a patch may land in. MAX only: every package in the
+/// catalogue is built against `com.dts.freefiremax`, and writing the same
+/// rules into the normal Free Fire container was silently patching the wrong
+/// app when the MAX lookup was refused.
 enum PatchTargets {
-    static let freeFire = ["com.dts.freefiremax", "com.dts.freefireth"]
+    static let freeFire = ["com.dts.freefiremax"]
 
     static func bundles(for patch: AimPatch) -> [String] {
         var seen = Set<String>()

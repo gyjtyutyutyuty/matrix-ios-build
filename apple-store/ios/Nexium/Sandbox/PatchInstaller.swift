@@ -508,8 +508,9 @@ enum PatchInstaller {
         var createdDirectories: [String] = []
 
         for directory in project.directories {
-            guard let base = resolved.first(where: { $0.1 == directory.bundleID })?.0 ?? resolved.first?.0 else {
-                continue
+            guard let base = resolved.first(where: { $0.1 == directory.bundleID })?.0 else {
+                rollback(manifest, folder: folder)
+                return .failure(.noContainer(directory.bundleID))
             }
             let target = (base as NSString).appendingPathComponent(directory.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
@@ -524,8 +525,9 @@ enum PatchInstaller {
         var written: [String] = []
 
         for rule in project.rules {
-            guard let base = resolved.first(where: { $0.1 == rule.bundleID })?.0 ?? resolved.first?.0 else {
-                continue
+            guard let base = resolved.first(where: { $0.1 == rule.bundleID })?.0 else {
+                rollback(manifest, folder: folder)
+                return .failure(.noContainer(rule.bundleID))
             }
             let target = (base as NSString).appendingPathComponent(rule.relativePath)
             let parent = (target as NSString).deletingLastPathComponent
