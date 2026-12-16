@@ -417,15 +417,23 @@ enum ContainerSweep {
                 SandboxFS.exists(directory + "/Library/Preferences/" + $0 + ".plist")
             })
 
+            // 3105 falls back to the saved application state when the
+            // preference file is absent; the directory name is the bundle.
+            let stateMatch = prefMatch == nil
+                ? bundles.first(where: {
+                    SandboxFS.exists(directory + "/Library/Saved Application State/" + $0 + ".savedState")
+                })
+                : nil
+
             let metadata = SandboxFS.read(directory + "/" + ContainerMetadata.fileName, limit: 64 * 1024)
             // Released per container: a defer in the loop would hold one
             // extension per directory until the sweep ended.
             SandboxAccess.release(handle)
 
-            if let prefMatch {
-                remember(prefMatch, directory)
-                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) prefs → \(prefMatch)")
-                return AppContainerMatch(path: directory, identifier: prefMatch, evidence: "prefs")
+            if let identity = prefMatch ?? stateMatch {
+                remember(identity, directory)
+                Diagnostics.log(.sandbox, "Barrido: grants \(grants)/\(directories.count) prefs → \(identity)")
+                return AppContainerMatch(path: directory, identifier: identity, evidence: "prefs")
             }
 
             guard let data = metadata, let identifier = ContainerMetadata.identifier(from: data) else {

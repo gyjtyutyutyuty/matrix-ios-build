@@ -176,6 +176,14 @@ enum PatchInstaller {
             Diagnostics.log(.sandbox, "mcm \(bundleID) · \(MCMContainer.lastError)")
         }
 
+        // TryStore's 26.x order: container manager, then one scan of the
+        // app-data root that reads each identity plist under a held parent
+        // grant. MobileInstallation, LaunchServices and lsd all decline on
+        // these builds, so asking them first only adds dead round-trips.
+        if SandboxAccess.backend == .badQuery, let path = scanContainers(for: bundleID) {
+            return hit(path, "barrido")
+        }
+
         // MobileInstallation carries the data container in its own metadata,
         // so it costs no grant and no directory listing. On 26.x this is the
         // one table that still names the container after the container
@@ -200,8 +208,10 @@ enum PatchInstaller {
         }
 
         // The directory walk is cheap once the root grant is active, and the
-        // identifier maps were already tried on 27.x.
-        if let path = scanContainers(for: bundleID) {
+        // identifier maps were already tried on 27.x. On bad_query the scan
+        // ran right after MCM, so this is only the worse_query fallback.
+        if SandboxAccess.backend != .badQuery,
+           let path = scanContainers(for: bundleID) {
             return hit(path, "barrido")
         }
 
@@ -255,18 +265,28 @@ enum PatchInstaller {
     }
 
     private static func scanContainers(for bundleID: String) -> String? {
+        // 3105 does exactly this once the escape is active: one traversal
+        // grant on the parent, then every identity plist read directly. No
+        // per-container query, no MCM, no inode walk.
         let handle = SandboxAccess.ensure(applicationRoot)
         defer { SandboxAccess.release(handle) }
         for entry in SandboxFS.list(applicationRoot) where entry.isDirectory {
             let metadata = entry.path + "/" + ContainerMetadata.fileName
-            guard
-                let data = SandboxFS.read(metadata, limit: 64 * 1024),
-                let identifier = ContainerMetadata.identifier(from: data),
-                identifier == bundleID
-            else {
+            if let data = SandboxFS.read(metadata, limit: 64 * 1024),
+               let identifier = ContainerMetadata.identifier(from: data) {
+                if identifier == bundleID { return entry.path }
                 continue
             }
-            return entry.path
+            // Some 26.x builds no longer keep the metadata plist. The
+            // preference file and the saved application state carry the
+            // bundle name verbatim and are exact matches, which is the
+            // same inference 3105 uses after its metadata pass.
+            if SandboxFS.exists(entry.path + "/Library/Preferences/" + bundleID + ".plist") {
+                return entry.path
+            }
+            if SandboxFS.exists(entry.path + "/Library/Saved Application State/" + bundleID + ".savedState") {
+                return entry.path
+            }
         }
         return nil
     }
