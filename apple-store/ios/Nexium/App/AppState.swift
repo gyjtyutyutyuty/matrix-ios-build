@@ -112,12 +112,14 @@ final class AppState: ObservableObject {
     }
 
     var aimPatches: [AimPatch] {
-        // The packages ship inside the app and ContentData pins their bytes.
-        // The feed used to replace this list, and its older uploads point at
-        // sealed `.TRYSTORE` files with no content key: tapping one ended in
-        // "falta la clave". News, notices and minBuild still come from the
-        // feed; the package catalogue does not.
-        ContentData.aimPatches.sorted { $0.order < $1.order }
+        // A signed feed revision wins over the pins compiled into the build:
+        // package bytes live in the edge KV, so a corrected patch reaches
+        // every install without shipping a new IPA. ContentData stays as the
+        // offline fallback and as the first-launch catalogue.
+        if let list = feed?.patches, !list.isEmpty {
+            return list.sorted { $0.order < $1.order }
+        }
+        return ContentData.aimPatches.sorted { $0.order < $1.order }
     }
 
     var updateRequired: Bool {
