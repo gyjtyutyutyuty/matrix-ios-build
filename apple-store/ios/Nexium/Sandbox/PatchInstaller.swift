@@ -404,6 +404,22 @@ enum PatchInstaller {
         let project = decoded.project
         let packageID = decoded.packageID.uuidString
 
+        // One traversal token on the app-data root, held across resolve and
+        // every write. TryStore's shape: the container lease or the root
+        // token carries the write; a token on the container alone does not.
+        var held: [Int64] = []
+        defer {
+            for handle in held { SandboxAccess.release(handle) }
+        }
+        if SandboxAccess.backend == .badQuery {
+            let rootHandle = SandboxAccess.grant(ContainerSweep.applicationRoot)
+            if rootHandle > 0 { held.append(rootHandle) }
+            Diagnostics.log(
+                .sandbox,
+                "bad_query raíz \(rootHandle >= 0 ? "ok" : "rechazada")"
+            )
+        }
+
         // Resolve what the rules name first, then the aliases as fallback. The
         // old order asked the ladder for every alias on every apply, and an
         // alias that is not installed (freefireth on a MAX device) costs a
@@ -449,13 +465,9 @@ enum PatchInstaller {
         }
 
         var root = primary.0
-        // Grants taken for this apply are held until the last write: bad_query
-        // revokes access the moment the handle is released, and worse_query
-        // swaps per path, so a released token midway leaves the rest refused.
-        var held: [Int64] = []
-        defer {
-            for handle in held { SandboxAccess.release(handle) }
-        }
+        // Held for the whole apply: every handle taken above stays alive until
+        // the last write. Releasing mid-transaction revokes the access the
+        // remaining rules and the parent mkdir still need.
         // A grant on the root is not the only way in: the container manager
         // keeps its own token alive for the exact path, so a refused
         // worse_query grant still leaves the destination readable.

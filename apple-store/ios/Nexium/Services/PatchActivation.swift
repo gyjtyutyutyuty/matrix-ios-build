@@ -295,12 +295,6 @@ enum PatchActivationStore {
                     SandboxAccess.activate()
                 }.value
             }
-            if !ready, SandboxAccess.backend != .badQuery {
-                Diagnostics.log(
-                    .sandbox,
-                    "\(SandboxAccess.backend.title): sin token global; intentando ruta por contenedor"
-                )
-            }
 
             Diagnostics.log(
                 .sandbox,
