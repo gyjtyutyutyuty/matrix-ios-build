@@ -9,6 +9,10 @@ enum PatchChoice: String, AppEnum, CaseIterable {
     case neck
     case drag
     case pecho
+    case antenaBalas = "antena-balas"
+    case antenaCuello = "antena-cuello"
+    case antenaDrag = "antena-drag"
+    case antenaPecho = "antena-pecho"
     case pecho3105
     case cuello3105
     case cuelloDrag = "cuello-drag"
@@ -21,6 +25,10 @@ enum PatchChoice: String, AppEnum, CaseIterable {
         .neck: "CUELLO",
         .drag: "DRAG",
         .pecho: "PECHO",
+        .antenaBalas: "ANTENA BALAS",
+        .antenaCuello: "ANTENA CUELLO",
+        .antenaDrag: "ANTENA DRAG",
+        .antenaPecho: "ANTENA PECHO",
         .pecho3105: "PECHO 3105",
         .cuello3105: "CUELLO 3105",
         .cuelloDrag: "CUELLO + DRAG",

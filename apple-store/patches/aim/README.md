@@ -1,7 +1,8 @@
 # TryStore aim patches
 
-Eight `.NEXIUM` packages: seven imported from the TryStore aim catalogue plus
-HOLO BLUE. They are targeted at **Free Fire MAX** (`com.dts.freefiremax`) only;
+12 `.NEXIUM` packages: four loadout packages, four ANTENA
+loadout packages, three legacy packages and HOLO BLUE. They are targeted at
+**Free Fire MAX** (`com.dts.freefiremax`) only;
 the version field records the publish timestamp, not an app version. Every aim
 package writes
 `Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.JV5ox4JAgWmTes~2BQunuAmJqR5S8~3D`.
@@ -12,6 +13,10 @@ package writes
 | neck | neck.NEXIUM | loadout | 48218 | a1a39f84 |
 | drag | drag.NEXIUM | loadout | 48225 | af757984 |
 | pecho | pecho.NEXIUM | loadout | 48226 | 5cc14552 |
+| antena-balas | antena-balas.NEXIUM | loadout | 48215 | 3bf2a0b2 |
+| antena-cuello | antena-cuello.NEXIUM | loadout | 48216 | 78310df0 |
+| antena-drag | antena-drag.NEXIUM | loadout | 48214 | 72d8c214 |
+| antena-pecho | antena-pecho.NEXIUM | loadout | 48215 | 67441f6b |
 | pecho3105 | pecho3105.NEXIUM | legacy | 47655 | d8c3650f |
 | cuello3105 | cuello3105.NEXIUM | legacy | 47655 | b3bc573b |
 | cuello-drag | cuello-drag.NEXIUM | legacy | 48231 | fe94ba5c |
@@ -21,10 +26,11 @@ package writes
 the iOS app requests them from the worker (`GET /api/v2/patch/<id>`), which
 serves the copy stored in the `FEED` KV namespace under `p:<id>`.
 
-The four loadout packages and the three legacy packages carry the current
-46,720-byte JV5o skeleton. `head` applies the BALAS `bone_Spine` swap to
-`umaBones[8]` (male) and `umaBones[6]` (female); the other packages retain
-their own bone overrides. `holo-blue` carries only the shader rules.
+All aim packages carry the current 46,720-byte JV5o skeleton and override
+`umaBones[8]` (male) and `umaBones[6]` (female). `head` applies the BALAS
+`bone_Spine` swap; the other packages retain their own bone overrides. The
+four `antena-*` packages use the NORMAL/ANTENA JV5o dump for each target.
+`holo-blue` carries only the shader rules.
 
 ## Re-import
 

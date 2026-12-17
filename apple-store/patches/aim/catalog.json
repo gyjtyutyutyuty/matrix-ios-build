@@ -4,7 +4,7 @@
   "source": "trystore",
   "target": "Free Fire MAX",
   "bundle": "com.dts.freefiremax",
-  "updatedAt": "2026-12-15T00:00:00.000Z",
+  "updatedAt": "2026-12-17T00:00:00.000Z",
   "patches": [
     {
       "id": "head",
@@ -79,6 +79,78 @@
       "download": "patches/aim/pecho.NEXIUM"
     },
     {
+      "id": "antena-balas",
+      "name": "ANTENA BALAS",
+      "project": "ANTENA BALAS",
+      "subtitle": "Antena · balas",
+      "detail": "Variante ANTENA del paquete BALAS.",
+      "group": "loadout",
+      "badge": "ANTENA",
+      "file": "antena-balas.NEXIUM",
+      "size": 48215,
+      "sha256": "3bf2a0b2c5b11a7911fc7ed216d9581a4cfb1b6b3aa00bc8e882ad3401cfc7a3",
+      "packageID": "11170C8E-6649-4CD3-93A9-E79D9D138F37",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-12-17T00:00:00.000Z",
+      "order": 5,
+      "download": "patches/aim/antena-balas.NEXIUM"
+    },
+    {
+      "id": "antena-cuello",
+      "name": "ANTENA CUELLO",
+      "project": "ANTENA CUELLO",
+      "subtitle": "Antena · cuello",
+      "detail": "Variante ANTENA del paquete CUELLO.",
+      "group": "loadout",
+      "badge": "ANTENA",
+      "file": "antena-cuello.NEXIUM",
+      "size": 48216,
+      "sha256": "78310df03913a3bf77d5795580e0c71c09d6b29beb48f90b9cd38253004115d0",
+      "packageID": "BE45AA8B-FA37-4568-85C9-80271F12E81D",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-12-17T00:00:00.000Z",
+      "order": 6,
+      "download": "patches/aim/antena-cuello.NEXIUM"
+    },
+    {
+      "id": "antena-drag",
+      "name": "ANTENA DRAG",
+      "project": "ANTENA DRAG",
+      "subtitle": "Antena · arrastre",
+      "detail": "Variante ANTENA del paquete DRAG.",
+      "group": "loadout",
+      "badge": "ANTENA",
+      "file": "antena-drag.NEXIUM",
+      "size": 48214,
+      "sha256": "72d8c2147c620e6a44be2fa8c736448938332abd473b4f48b91034902c713269",
+      "packageID": "314A816C-B25A-46DB-A41B-347CD9EF4DD2",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-12-17T00:00:00.000Z",
+      "order": 7,
+      "download": "patches/aim/antena-drag.NEXIUM"
+    },
+    {
+      "id": "antena-pecho",
+      "name": "ANTENA PECHO",
+      "project": "ANTENA PECHO",
+      "subtitle": "Antena · pecho",
+      "detail": "Variante ANTENA del paquete PECHO.",
+      "group": "loadout",
+      "badge": "ANTENA",
+      "file": "antena-pecho.NEXIUM",
+      "size": 48215,
+      "sha256": "67441f6bcfc50c3ddeb4ee18543ef968ef36d6475c5e203d93e58b725a39c727",
+      "packageID": "BC416A65-9E4F-41E9-A8F4-50E31709FFE8",
+      "target": "Free Fire MAX",
+      "bundle": "com.dts.freefiremax",
+      "version": "2026-12-17T00:00:00.000Z",
+      "order": 8,
+      "download": "patches/aim/antena-pecho.NEXIUM"
+    },
+    {
       "id": "pecho3105",
       "name": "Pecho3105",
       "project": "Aimbot Pecho",
@@ -93,7 +165,7 @@
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
       "version": "2026-12-16T17:15:00.000Z",
-      "order": 5,
+      "order": 9,
       "download": "patches/aim/pecho3105.NEXIUM"
     },
     {
@@ -111,7 +183,7 @@
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
       "version": "2026-12-16T17:15:00.000Z",
-      "order": 6,
+      "order": 10,
       "download": "patches/aim/cuello3105.NEXIUM"
     },
     {
@@ -129,7 +201,7 @@
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
       "version": "2026-12-16T17:15:00.000Z",
-      "order": 7,
+      "order": 11,
       "download": "patches/aim/cuello-drag.NEXIUM"
     },
     {
@@ -147,7 +219,7 @@
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
       "version": "2026-12-16T00:00:00.000Z",
-      "order": 8,
+      "order": 12,
       "download": "patches/aim/holo-blue.NEXIUM"
     }
   ]

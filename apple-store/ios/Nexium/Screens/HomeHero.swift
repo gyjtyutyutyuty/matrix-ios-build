@@ -49,9 +49,6 @@ struct HomeHeroStage: View {
                 pill(id: "pecho", title: "PECHO", symbol: "tshirt.fill")
                     .position(x: width * 0.80, y: height * 0.60)
 
-                magicPill
-                    .position(x: width * 0.36, y: height * 0.74)
-
                 wardrobeChips
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .padding(.horizontal, 14)
@@ -173,28 +170,6 @@ struct HomeHeroStage: View {
         Capsule(style: .continuous)
             .fill(.black.opacity(0.55))
             .overlay(Capsule(style: .continuous).stroke(.white.opacity(0.18), lineWidth: 0.8))
-    }
-
-    private var magicPill: some View {
-        HStack(spacing: 7) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .stroke(.white.opacity(0.5), lineWidth: 0.8)
-                .frame(width: 12, height: 12)
-            Text("BALAS MÁGICAS")
-                .font(Theme.mono(9, weight: .semibold))
-                .tracking(0.8)
-            Text("PRONTO")
-                .font(Theme.mono(6.5, weight: .bold))
-                .tracking(0.6)
-                .foregroundStyle(.black.opacity(0.8))
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(.white.opacity(0.55)))
-        }
-        .foregroundStyle(.white.opacity(0.5))
-        .padding(.horizontal, 11)
-        .padding(.vertical, 8)
-        .background(glass)
     }
 
     private var wardrobeChips: some View {

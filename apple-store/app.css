@@ -8234,7 +8234,6 @@ body { background: #050506; }
 .patch-pill--head { top: 27%; left: 14px; }
 .patch-pill--neck { top: 27%; right: 14px; }
 .patch-pill--chest { top: 41%; left: 14px; }
-.patch-pill--magic { bottom: 100px; left: 50%; transform: translateX(-50%); }
 
 .patch-pill__box {
   width: 11px;
@@ -8297,7 +8296,6 @@ body { background: #050506; }
   .patch-pill--head { left: 10px; }
   .patch-pill--neck { right: 10px; }
   .patch-pill--chest { left: 10px; }
-  .patch-pill--magic { bottom: 94px; }
 }
 
 @media (max-width: 340px) {
