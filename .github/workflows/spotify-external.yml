@@ -10,12 +10,20 @@ on:
 jobs:
   build:
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - name: Toolchain
         run: xcodebuild -version
+
+      - name: Rebuild Airlift FFI
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            source "$HOME/.cargo/env"
+          fi
+          REBUILD_AIRLIFT=1 bash SpotifyExternal/ThreeOneOSFive/build-airlift-ffi.sh
 
       - name: Build unsigned
         run: |
