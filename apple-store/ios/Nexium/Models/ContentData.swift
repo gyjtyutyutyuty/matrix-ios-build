@@ -216,12 +216,12 @@ enum ContentData {
             group: "holo",
             badge: "HOLO",
             file: "holo-blue.NEXIUM",
-            size: 2754955,
-            sha256: "e87a9c6781ef2dcf1f61f5af3a01b34b08f5b7d0805eeb61fc911f77ed5a3571",
+            size: 2754758,
+            sha256: "4deb3ac5002d495cf70291d7a226a993c5e49be7dbda092b25502546eb73ff3a",
             packageID: "4D6E56CB-5D86-4783-879F-90EEA7B6C9A1",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-16T00:00:00.000Z",
+            version: "2026-12-17T20:00:00.000Z",
             order: 12
         ),
     ]
