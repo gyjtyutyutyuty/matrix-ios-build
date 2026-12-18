@@ -1,0 +1,346 @@
+import Foundation
+
+// MARK: - Models
+
+/// Equipment slots the public profile exposes. The order drives the item grid.
+enum PlayerOutfitSlot: String, CaseIterable, Codable, Identifiable {
+    case hair
+    case face
+    case mask
+    case top
+    case pants
+    case shoes
+    case pin
+    case title
+    case other
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .hair: return "Cabello"
+        case .face: return "Rostro"
+        case .mask: return "Máscara"
+        case .top: return "Torso"
+        case .pants: return "Pantalón"
+        case .shoes: return "Zapatos"
+        case .pin: return "Pin"
+        case .title: return "Título"
+        case .other: return "Extra"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .hair: return "comb.fill"
+        case .face: return "face.smiling"
+        case .mask: return "theatermasks.fill"
+        case .top: return "tshirt.fill"
+        case .pants: return "figure.walk"
+        case .shoes: return "shoe.fill"
+        case .pin: return "sparkle"
+        case .title: return "textformat"
+        case .other: return "square.grid.2x2"
+        }
+    }
+
+    var sortIndex: Int {
+        Self.allCases.firstIndex(of: self) ?? Self.allCases.count
+    }
+}
+
+struct PlayerOutfitItem: Identifiable, Codable, Hashable {
+    let id: String
+    let name: String
+    let slot: PlayerOutfitSlot
+    let rarity: String
+    let likes: Int
+    let iconURL: URL?
+    let modelURL: URL?
+    let has3D: Bool
+}
+
+struct PlayerIntelProfile: Identifiable, Codable, Hashable {
+    let uid: String
+    let nickname: String
+    let region: String
+    let level: Int
+    let likes: Int
+    let rank: String?
+    let rankPoints: Int?
+    let avatarURL: URL?
+    /// The edge's assembled outfit GLB: avatar body, compatible clothing and
+    /// face paint already merged and mirrored.
+    let outfitURL: URL?
+    let updatedAt: String?
+
+    var id: String { uid }
+
+    var rankSummary: String {
+        guard let rank, !rank.isEmpty else { return "—" }
+        guard let rankPoints else { return rank }
+        return "\(rank) · \(rankPoints)"
+    }
+}
+
+struct PlayerIntelSnapshot: Codable, Equatable {
+    let profile: PlayerIntelProfile
+    let items: [PlayerOutfitItem]
+}
+
+/// Keeps the last resolved player for the selected UID so Home can paint the
+/// cached outfit before the network answers. UID and region stay owned by Prefs.
+enum PlayerIntelCache {
+    private static let key = "matrix.player.intel.snapshot.v1"
+
+    static func load(uid: String) -> PlayerIntelSnapshot? {
+        guard
+            let data = UserDefaults.standard.data(forKey: key),
+            let snapshot = try? JSONDecoder().decode(PlayerIntelSnapshot.self, from: data),
+            snapshot.profile.uid == uid
+        else {
+            return nil
+        }
+        return snapshot
+    }
+
+    static func save(_ snapshot: PlayerIntelSnapshot) {
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        UserDefaults.standard.set(data, forKey: key)
+    }
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+}
+
+// MARK: - Errors
+
+enum PlayerIntelError: LocalizedError {
+    case invalidID
+    case notFound
+    case outfitUnavailable
+    case rateLimited
+    case offline
+    case service
+    case invalidResponse
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidID:
+            return "UID inválido. Debe tener de 5 a 15 dígitos."
+        case .notFound:
+            return "No se encontró ese UID en Free Fire."
+        case .outfitUnavailable:
+            return "Ese jugador no tiene outfit disponible."
+        case .rateLimited:
+            return "El servicio está limitando consultas. Reintenta en un momento."
+        case .offline:
+            return "Sin conexión con el servicio de jugadores."
+        case .service:
+            return "El servicio de jugadores no respondió."
+        case .invalidResponse:
+            return "Respuesta ilegible del servicio de jugadores."
+        }
+    }
+}
+
+// MARK: - Lookup
+
+/// Resolves a numeric Free Fire UID against the live player-intel edge. The
+/// edge detects the region (BR -> SG -> IND), maps equipped item codes against
+/// the FFHub catalogue and builds one assembled outfit GLB. Provider and
+/// catalogue keys stay on the Worker; the client only carries public URLs.
+actor PlayerIntelService {
+    static let shared = PlayerIntelService()
+
+    private static let profileEndpoint = URL(
+        string: "https://trystore-player-intel.burgoajustin.workers.dev/api/player-intel/profile"
+    )!
+
+    private static let gate = AsyncGate(value: 4)
+    private let session: URLSession
+
+    init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 30
+        configuration.timeoutIntervalForResource = 60
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpShouldSetCookies = false
+        session = URLSession(configuration: configuration)
+    }
+
+    func lookup(uid rawUID: String) async throws -> PlayerIntelSnapshot {
+        let uid = rawUID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (5...15).contains(uid.count), uid.allSatisfy(Self.isDigit) else {
+            throw PlayerIntelError.invalidID
+        }
+
+        let gate = Self.gate
+        await gate.wait()
+        defer { Task { await gate.signal() } }
+
+        guard var components = URLComponents(
+            url: Self.profileEndpoint,
+            resolvingAgainstBaseURL: false
+        ) else {
+            throw PlayerIntelError.service
+        }
+        components.queryItems = [URLQueryItem(name: "uid", value: uid)]
+        guard let url = components.url else { throw PlayerIntelError.service }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("MATRIX-iOS/2.0", forHTTPHeaderField: "User-Agent")
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw PlayerIntelError.offline
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            throw PlayerIntelError.service
+        }
+
+        switch http.statusCode {
+        case 200:
+            break
+        case 400:
+            throw PlayerIntelError.invalidID
+        case 404:
+            throw PlayerIntelError.notFound
+        case 422:
+            throw PlayerIntelError.outfitUnavailable
+        case 429:
+            throw PlayerIntelError.rateLimited
+        default:
+            throw PlayerIntelError.service
+        }
+
+        let payload: RemoteProfile
+        do {
+            payload = try JSONDecoder().decode(RemoteProfile.self, from: data)
+        } catch {
+            throw PlayerIntelError.invalidResponse
+        }
+        return Self.snapshot(from: payload, fallbackUID: uid)
+    }
+
+    private static func isDigit(_ character: Character) -> Bool {
+        character.isASCII && character.isNumber
+    }
+
+    private static func snapshot(
+        from payload: RemoteProfile,
+        fallbackUID: String
+    ) -> PlayerIntelSnapshot {
+        let uid = (payload.uid?.isEmpty == false ? payload.uid! : fallbackUID)
+        let account = payload.account?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let providerRegion = payload.region?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let displayRegion = (account.isEmpty ? providerRegion : account).uppercased()
+        let nickname = (payload.nickname ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let profile = PlayerIntelProfile(
+            uid: uid,
+            nickname: nickname.isEmpty ? "UID \(uid)" : nickname,
+            region: displayRegion,
+            level: payload.level ?? 0,
+            likes: payload.likes ?? 0,
+            rank: payload.rank,
+            rankPoints: payload.rankPoints,
+            avatarURL: payload.avatarUrl.flatMap(URL.init(string:)),
+            outfitURL: payload.outfit.flatMap(URL.init(string:)),
+            updatedAt: payload.at
+        )
+
+        let items = (payload.items ?? [])
+            .enumerated()
+            .map { index, remote -> PlayerOutfitItem in
+                let slot = PlayerOutfitSlot(rawValue: remote.slot ?? "other") ?? .other
+                let modelURL = remote.model.flatMap(URL.init(string:))
+                let identifier = remote.id.flatMap { $0.isEmpty ? nil : $0 } ?? "\(uid)-\(index)"
+                return PlayerOutfitItem(
+                    id: identifier,
+                    name: remote.name ?? remote.id ?? identifier,
+                    slot: slot,
+                    rarity: remote.rarity ?? "",
+                    likes: remote.likes ?? 0,
+                    iconURL: remote.icon.flatMap(URL.init(string:)),
+                    modelURL: modelURL,
+                    has3D: remote.has3D ?? (modelURL != nil)
+                )
+            }
+            .sorted { lhs, rhs in
+                if lhs.slot.sortIndex != rhs.slot.sortIndex {
+                    return lhs.slot.sortIndex < rhs.slot.sortIndex
+                }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+
+        return PlayerIntelSnapshot(profile: profile, items: items)
+    }
+
+    private struct RemoteProfile: Decodable {
+        let uid: String?
+        let region: String?
+        let account: String?
+        let nickname: String?
+        let avatarUrl: String?
+        let outfit: String?
+        let level: Int?
+        let likes: Int?
+        let rank: String?
+        let rankPoints: Int?
+        let at: String?
+        let items: [RemoteItem]?
+    }
+
+    private struct RemoteItem: Decodable {
+        let id: String?
+        let name: String?
+        let slot: String?
+        let rarity: String?
+        let likes: Int?
+        let icon: String?
+        let model: String?
+        let has3D: Bool?
+    }
+}
+
+/// Small counting gate so a cold lookup or download does not open every
+/// connection at once.
+actor AsyncGate {
+    private var available: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(value: Int) {
+        available = max(1, value)
+    }
+
+    func wait() async {
+        if available > 0 {
+            available -= 1
+            return
+        }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+        }
+    }
+
+    func signal() {
+        if let waiter = waiters.first {
+            waiters.removeFirst()
+            waiter.resume()
+        } else {
+            available += 1
+        }
+    }
+}

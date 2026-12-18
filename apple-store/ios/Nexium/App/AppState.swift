@@ -5,6 +5,7 @@ import Combine
 enum Screen: String, CaseIterable, Identifiable {
     case home
     case panel
+    case intel
     case stats
     case store
     case agresivos
@@ -19,6 +20,7 @@ enum Screen: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "Inicio"
         case .panel: return "Panel"
+        case .intel: return "Jugador"
         case .stats: return "Stats"
         case .store: return "Tienda"
         case .agresivos: return "Agresivos"
@@ -33,6 +35,7 @@ enum Screen: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "house.fill"
         case .panel: return "square.grid.2x2.fill"
+        case .intel: return "person.crop.rectangle.fill"
         case .stats: return "chart.bar.fill"
         case .store: return "bag.fill"
         case .agresivos: return "flame.fill"
@@ -83,6 +86,9 @@ final class AppState: ObservableObject {
     @Published var player: PlayerService.Snapshot?
     @Published var playerLoading = false
     @Published var playerError: String?
+    @Published var playerIntel: PlayerIntelSnapshot?
+    @Published var playerIntelLoading = false
+    @Published var playerIntelError: String?
 
     // Chrome
     @Published var toast: Toast?
@@ -136,7 +142,10 @@ final class AppState: ObservableObject {
     private let licenseService = LicenseService.shared
     private let feedService = FeedService.shared
     private let playerService = PlayerService.shared
+    private let playerIntelService = PlayerIntelService.shared
     private var lastPlayerFetch: Date?
+    private var lastIntelFetch: Date?
+    private var intelToken = UUID()
     private var bootTask: Task<Void, Never>?
 
     var prefs: Prefs { Prefs.shared }
@@ -214,6 +223,9 @@ final class AppState: ObservableObject {
 
     func boot() {
         guard bootTask == nil else { return }
+        if playerIntel == nil {
+            playerIntel = PlayerIntelCache.load(uid: prefs.uid)
+        }
         // A shortcut launched the app: skip the intro and run the patch.
         if PendingPatchStore.peek() != nil {
             introPending = false
@@ -308,6 +320,7 @@ final class AppState: ObservableObject {
             }
 
             await refreshLicense(quiet: true)
+            await refreshPlayerIntel(force: true)
             await refreshPlayer(force: true)
 
             // A badge that says ACTIVO must mean the container still holds the
@@ -401,6 +414,7 @@ final class AppState: ObservableObject {
                 Haptics.success()
                 Diagnostics.log(.license, "Key activa · \(snapshot.plan) · \(snapshot.daysLeft) días")
                 show(Toast(text: "Bienvenido a MATRIX.", kind: .success))
+                await refreshPlayerIntel(force: true)
                 await refreshPlayer(force: true)
             } else {
                 keyError = snapshot.state == .deviceMismatch
@@ -465,10 +479,92 @@ final class AppState: ObservableObject {
         license = .empty
         unlocked = false
         player = nil
+        playerIntel = nil
+        playerIntelError = nil
+        playerIntelLoading = false
+        lastPlayerFetch = nil
+        lastIntelFetch = nil
+        intelToken = UUID()
         screen = .home
     }
 
     // MARK: - Player
+
+    func refreshPlayerIntel(force: Bool = false) async {
+        let uid = prefs.uid.filter(Self.isASCIIDigit)
+        guard (5...15).contains(uid.count) else {
+            playerIntel = nil
+            playerIntelError = "UID inválido. Usa entre 5 y 15 dígitos."
+            playerIntelLoading = false
+            return
+        }
+
+        if playerIntel?.profile.uid != uid {
+            playerIntel = PlayerIntelCache.load(uid: uid)
+        }
+        if !force, let last = lastIntelFetch, Date().timeIntervalSince(last) < 45 {
+            return
+        }
+
+        let token = UUID()
+        intelToken = token
+        playerIntelLoading = true
+        playerIntelError = nil
+        defer {
+            if intelToken == token {
+                playerIntelLoading = false
+            }
+        }
+
+        do {
+            let snapshot = try await playerIntelService.lookup(uid: uid)
+            guard intelToken == token, prefs.uid == uid else { return }
+            playerIntel = snapshot
+            lastIntelFetch = Date()
+            PlayerIntelCache.save(snapshot)
+            let detected = snapshot.profile.region.uppercased()
+            if detected.count == 2, detected != prefs.region {
+                prefs.region = detected
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard intelToken == token, prefs.uid == uid else { return }
+            if playerIntel?.profile.uid != uid {
+                playerIntel = PlayerIntelCache.load(uid: uid)
+            }
+            playerIntelError = (error as? LocalizedError)?.errorDescription
+                ?? "No se pudo consultar el jugador."
+        }
+    }
+
+    /// Resolves any numeric UID; the edge detects the region, so the linked
+    /// stats request reuses that region without a manual picker.
+    func lookupPlayer(uid raw: String) async {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (5...15).contains(trimmed.count), trimmed.allSatisfy(Self.isASCIIDigit) else {
+            playerIntelError = PlayerIntelError.invalidID.errorDescription
+            Haptics.error()
+            return
+        }
+
+        if prefs.uid != trimmed {
+            prefs.uid = trimmed
+            playerIntel = PlayerIntelCache.load(uid: trimmed)
+            lastIntelFetch = nil
+            lastPlayerFetch = nil
+            playerError = nil
+        }
+
+        await refreshPlayerIntel(force: true)
+        if playerIntel?.profile.uid == trimmed {
+            await refreshPlayer(force: true)
+        }
+    }
+
+    private static func isASCIIDigit(_ character: Character) -> Bool {
+        character.isASCII && character.isNumber
+    }
 
     func refreshPlayer(force: Bool = false) async {
         guard Entitlement.isUnlocked else {
@@ -506,9 +602,21 @@ final class AppState: ObservableObject {
     }
 
     func savePlayerIdentity(uid: String, region: String) {
-        prefs.uid = uid.filter { $0.isNumber }
-        prefs.region = region.uppercased().filter { $0.isLetter }
-        Task { await refreshPlayer(force: true) }
+        let cleanUID = uid.filter(Self.isASCIIDigit)
+        let cleanRegion = region.uppercased().filter { $0.isLetter }
+        let uidChanged = prefs.uid != cleanUID
+        prefs.uid = cleanUID
+        prefs.region = cleanRegion
+        if uidChanged {
+            playerIntel = PlayerIntelCache.load(uid: cleanUID)
+            lastIntelFetch = nil
+            lastPlayerFetch = nil
+            playerError = nil
+        }
+        Task {
+            await refreshPlayerIntel(force: true)
+            await refreshPlayer(force: true)
+        }
     }
 
     // MARK: - Cart

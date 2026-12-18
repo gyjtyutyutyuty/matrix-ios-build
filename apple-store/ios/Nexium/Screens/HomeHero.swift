@@ -8,6 +8,17 @@ struct HomeHeroStage: View {
     var onPatch: (String) -> Void
     var onAvatar: () -> Void
     var onKey: () -> Void
+    var outfitURL: URL? = nil
+    var avatarURL: URL? = nil
+    var outfitNickname: String? = nil
+    var reduceMotion: Bool = false
+    var isActive: Bool = true
+
+    @State private var outfit: WornOutfit?
+    @State private var outfitLoading = false
+    @State private var outfitFailed = false
+    @State private var outfitToken = UUID()
+    @State private var loadedOutfitURL: URL?
 
     var body: some View {
         GeometryReader { proxy in
@@ -17,12 +28,27 @@ struct HomeHeroStage: View {
             ZStack {
                 stageBackground
 
-                Image("BunnyPoster")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: height * 0.66)
-                    .shadow(color: .white.opacity(0.22), radius: 26)
-                    .offset(y: height * 0.02)
+                if let outfit {
+                    OutfitSceneRepresentable(
+                        outfit: outfit,
+                        reduceMotion: reduceMotion,
+                        isActive: isActive,
+                        onFailure: outfitDidFail
+                    )
+                    .frame(height: height * 0.74)
+                    .padding(.horizontal, 10)
+                    .offset(y: height * 0.01)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Modelo 3D de \(outfitNickname ?? "jugador")")
+                    .accessibilityHint("Desliza de lado a lado para girarlo.")
+                } else {
+                    Image("BunnyPoster")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: height * 0.66)
+                        .shadow(color: .white.opacity(0.22), radius: 26)
+                        .offset(y: height * 0.02)
+                }
 
                 pedestal
                     .offset(y: height * 0.30)
@@ -62,6 +88,62 @@ struct HomeHeroStage: View {
                 .stroke(Color.white.opacity(0.24), lineWidth: 0.8)
         )
         .shadow(color: .black.opacity(0.55), radius: 26, y: 14)
+        .task(id: outfitURL) {
+            await syncOutfit(force: false)
+        }
+    }
+
+    // MARK: - Outfit
+
+    /// Keeps Home on the same assembled GLB the player-intel screen exposes.
+    /// When there is no selected player or the download fails, the bundled
+    /// poster stays on stage so the hero never goes blank.
+    @MainActor
+    private func syncOutfit(force: Bool) async {
+        guard let url = outfitURL else {
+            outfitToken = UUID()
+            outfit = nil
+            loadedOutfitURL = nil
+            outfitLoading = false
+            outfitFailed = false
+            return
+        }
+        if !force, loadedOutfitURL == url, outfit != nil {
+            return
+        }
+
+        let token = UUID()
+        outfitToken = token
+        loadedOutfitURL = url
+        outfit = nil
+        outfitFailed = false
+        outfitLoading = true
+
+        do {
+            let file = try await GarmentDownloader.shared.downloadOutfit(from: url)
+            guard !Task.isCancelled, outfitToken == token, outfitURL == url else {
+                if outfitToken == token { outfitLoading = false }
+                return
+            }
+            outfit = WornOutfit(id: file.lastPathComponent, url: file)
+            outfitLoading = false
+        } catch is CancellationError {
+            guard outfitToken == token else { return }
+            outfitLoading = false
+        } catch {
+            guard outfitToken == token, outfitURL == url else { return }
+            outfitLoading = false
+            outfitFailed = true
+        }
+    }
+
+    private func outfitDidFail() {
+        if let outfitURL {
+            GarmentStore.removeCachedOutfit(for: outfitURL)
+        }
+        outfit = nil
+        loadedOutfitURL = nil
+        outfitFailed = true
     }
 
     // MARK: - Layers
@@ -146,9 +228,7 @@ struct HomeHeroStage: View {
             Spacer()
 
             Button(action: onAvatar) {
-                Image("BunnyPoster")
-                    .resizable()
-                    .scaledToFill()
+                avatarThumb
                     .frame(width: 34, height: 34)
                     .clipShape(Circle())
                     .overlay(Circle().stroke(.white.opacity(0.45), lineWidth: 1))
@@ -172,6 +252,76 @@ struct HomeHeroStage: View {
             .overlay(Capsule(style: .continuous).stroke(.white.opacity(0.18), lineWidth: 0.8))
     }
 
+    @ViewBuilder
+    private var avatarThumb: some View {
+        if let avatarURL {
+            AsyncImage(url: avatarURL) { phase in
+                switch phase {
+                case .success(let image):
+                    image.resizable().scaledToFill()
+                default:
+                    posterThumb
+                }
+            }
+        } else {
+            posterThumb
+        }
+    }
+
+    private var posterThumb: some View {
+        Image("BunnyPoster")
+            .resizable()
+            .scaledToFill()
+    }
+
+    @ViewBuilder
+    private var outfitStatus: some View {
+        if outfit != nil {
+            Text(outfitNickname ?? "JUGADOR")
+                .font(Theme.mono(6.5, weight: .medium))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.75))
+                .lineLimit(1)
+        } else if outfitLoading {
+            HStack(spacing: 4) {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(.white)
+                Text("CARGANDO OUTFIT")
+                    .font(Theme.mono(6.5, weight: .medium))
+                    .tracking(1)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+        } else if outfitFailed {
+            Button {
+                Haptics.tap()
+                Task { await syncOutfit(force: true) }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 7, weight: .bold))
+                    Text("REINTENTAR OUTFIT")
+                        .font(Theme.mono(6.5, weight: .bold))
+                        .tracking(1)
+                }
+                .foregroundStyle(.white.opacity(0.82))
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Reintentar outfit")
+        } else if outfitURL != nil {
+            Text(outfitNickname ?? "JUGADOR")
+                .font(Theme.mono(6.5, weight: .medium))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.55))
+                .lineLimit(1)
+        } else {
+            Text("None")
+                .font(Theme.mono(6.5, weight: .medium))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.4))
+        }
+    }
+
     private var wardrobeChips: some View {
         HStack(spacing: 8) {
             HStack(spacing: 5) {
@@ -186,18 +336,13 @@ struct HomeHeroStage: View {
             .padding(.vertical, 5)
             .background(glass)
 
-            Text("None")
-                .font(Theme.mono(6.5, weight: .medium))
-                .tracking(1)
-                .foregroundStyle(.white.opacity(0.4))
+            outfitStatus
 
             Spacer()
 
             Button(action: onAvatar) {
                 HStack(spacing: 5) {
-                    Image("BunnyPoster")
-                        .resizable()
-                        .scaledToFill()
+                    avatarThumb
                         .frame(width: 14, height: 14)
                         .clipShape(Circle())
                     Text("ATAJOS")

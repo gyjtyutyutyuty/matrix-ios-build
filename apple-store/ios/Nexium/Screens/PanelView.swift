@@ -219,6 +219,7 @@ struct PanelView: View {
 
     private var tiles: some View {
         VStack(spacing: 8) {
+            tile("Jugador 3D", "UID, ropa equipada y modelo 3D", "person.crop.rectangle.fill", badge: "3D", screen: .intel)
             tile("Visor 3D", "Bunny Bundle · Drop 04", "sparkles", badge: "3D", screen: .home)
             tile("Estadísticas", "Jugador, rango y clan", "chart.bar.fill", screen: .stats)
             tile("Agresivos", "Colección · próximamente", "flame.fill", badge: "PRONTO", screen: .agresivos)

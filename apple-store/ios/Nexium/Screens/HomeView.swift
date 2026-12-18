@@ -4,6 +4,8 @@ import SwiftUI
 /// note and wardrobe row. Player data lives in Panel and Stats.
 struct HomeView: View {
     @EnvironmentObject private var state: AppState
+    @EnvironmentObject private var prefs: Prefs
+    @Environment(\.scenePhase) private var scenePhase
 
     @StateObject private var voice = VoiceCommand.shared
     @State private var busyPatch: String?
@@ -35,13 +37,23 @@ struct HomeView: View {
         return activation[PatchActivationStore.slot(holoPatch)]?.isReady == true
     }
 
+    private var wardrobeLabel: String {
+        let count = state.playerIntel?.items.count ?? 0
+        return count > 0 ? "ROPA EQUIPADA · \(count) PIEZAS · 3D" : "JUGADOR · BUSCAR UID"
+    }
+
     var body: some View {
         ScreenScroll(topPadding: 6) {
             HomeHeroStage(
                 busyPatch: busyPatch,
                 onPatch: { run($0) },
                 onAvatar: { state.screen = .panel },
-                onKey: { state.screen = .settings }
+                onKey: { state.screen = .settings },
+                outfitURL: state.playerIntel?.profile.outfitURL,
+                avatarURL: state.playerIntel?.profile.avatarURL,
+                outfitNickname: state.playerIntel?.profile.nickname,
+                reduceMotion: prefs.reduceMotion,
+                isActive: scenePhase == .active
             )
 
             HoloPatchCard()
@@ -68,6 +80,9 @@ struct HomeView: View {
         .task {
             activation = PatchActivationStore.load()
             consumePendingPatch()
+        }
+        .task {
+            await state.refreshPlayerIntel()
         }
         .task(id: state.license.key) {
             consumePendingPatch()
@@ -108,12 +123,12 @@ struct HomeView: View {
     private var wardrobeRow: some View {
         Button {
             Haptics.tap()
-            state.screen = .panel
+            state.screen = .intel
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "tshirt.fill")
                     .font(.system(size: 12, weight: .semibold))
-                Text("ROPA EQUIPADA · 6·6 3D")
+                Text(wardrobeLabel)
                     .font(Theme.mono(9, weight: .semibold))
                     .tracking(1)
                 Spacer()

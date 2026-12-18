@@ -157,6 +157,7 @@ struct ShellView: View {
         switch state.screen {
         case .home: HomeView()
         case .panel: PanelView()
+        case .intel: PlayerIntelView()
         case .stats: StatsView()
         case .store: StoreView()
         case .agresivos: AgresivosView()
