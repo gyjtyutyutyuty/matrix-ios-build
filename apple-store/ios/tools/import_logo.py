@@ -1,8 +1,9 @@
-"""Import the supplied glass-apple logo and derive the icon set.
+"""Import the supplied MATRIX bag logo and derive the icon set.
 
-Source: the glossy white tile with the chrome apple mark delivered by the
-owner. The tile is cropped square, so iOS can apply its own corner mask, and
-the same crop feeds the favicon, the web entry screen and the iOS catalog.
+Source: the dark glass tile with the white Apple shopping bag and MATRIX
+wordmark delivered by the owner. The tile is cropped square, so iOS can apply
+its own corner mask, and the same crop feeds the favicon, the web entry screen
+and the in-app emblem.
 
     python apple-store/ios/tools/import_logo.py [--source PATH]
 """
@@ -10,7 +11,6 @@ the same crop feeds the favicon, the web entry screen and the iOS catalog.
 from __future__ import annotations
 
 import argparse
-import shutil
 from pathlib import Path
 
 import numpy as np
@@ -21,43 +21,30 @@ BRAND = ROOT / "apple-store" / "assets" / "brand"
 IOS = ROOT / "apple-store" / "ios" / "Nexium" / "Resources" / "Assets.xcassets"
 DEFAULT_SOURCE = BRAND / "logo-source.png"
 
+# The tile is dark glass on a pure black margin. A low luma threshold finds
+# the rounded square; the coverage floor drops isolated JPEG specks so the
+# crop stays anchored on the real tile edge.
+TILE_LUMA = 24
+TILE_COVERAGE = 0.04
 
-def crop_tile(image: Image.Image, threshold: int = 120, pad: float = -0.006) -> Image.Image:
-    """Crop to the bright tile, ignoring the black margin and outer glow."""
+
+def crop_tile(image: Image.Image, threshold: int = TILE_LUMA) -> Image.Image:
+    """Crop to the glass tile, ignoring the black margin and stray noise."""
     rgb = np.asarray(image.convert("RGB"), dtype=np.float32)
     luma = rgb.mean(axis=2)
     mask = luma > threshold
-    rows = np.where(mask.any(axis=1))[0]
-    cols = np.where(mask.any(axis=0))[0]
+    rows = np.where(mask.sum(axis=1) > mask.shape[1] * TILE_COVERAGE)[0]
+    cols = np.where(mask.sum(axis=0) > mask.shape[0] * TILE_COVERAGE)[0]
     if rows.size == 0 or cols.size == 0:
-        raise ValueError("logo source has no bright tile")
+        raise ValueError("logo source has no visible tile")
 
     top, bottom = int(rows[0]), int(rows[-1])
     left, right = int(cols[0]), int(cols[-1])
-    side = max(bottom - top, right - left)
-    margin = int(side * pad)
-    side += margin * 2
-
-    cx = (left + right) / 2.0
-    cy = (top + bottom) / 2.0
-    box = (
-        int(round(cx - side / 2)),
-        int(round(cy - side / 2)),
-        int(round(cx + side / 2)),
-        int(round(cy + side / 2)),
-    )
-
-    canvas = Image.new("RGB", (side, side), (5, 2, 3))
-    patch = image.convert("RGB").crop(
-        (
-            max(box[0], 0),
-            max(box[1], 0),
-            min(box[2], image.width),
-            min(box[3], image.height),
-        )
-    )
-    canvas.paste(patch, (max(-box[0], 0), max(-box[1], 0)))
-    return canvas
+    tile = image.convert("RGB").crop((left, top, right + 1, bottom + 1))
+    # The supplied tile is a hair taller than wide. Filling a square keeps the
+    # tile edge-to-edge under the iOS mask; the sub-2% stretch is invisible.
+    side = max(tile.width, tile.height)
+    return tile.resize((side, side), Image.LANCZOS)
 
 
 def main() -> None:
@@ -70,8 +57,9 @@ def main() -> None:
         raise SystemExit(f"missing logo source: {source}")
 
     BRAND.mkdir(parents=True, exist_ok=True)
-    image = Image.open(source)
+    image = Image.open(source).convert("RGB")
     tile = crop_tile(image)
+    print(f"tile crop: {tile.width}x{tile.height} from {image.width}x{image.height}")
 
     outputs = {
         BRAND / "nexium-icon-1024.png": 1024,
@@ -85,12 +73,28 @@ def main() -> None:
     app_icon.mkdir(parents=True, exist_ok=True)
     tile.resize((1024, 1024), Image.LANCZOS).save(app_icon / "icon-1024.png")
 
-    full = BRAND / "nexium-logo.png"
-    image.convert("RGB").save(full)
+    emblem = IOS / "NexiumIcon.imageset"
+    emblem.mkdir(parents=True, exist_ok=True)
+    for name, size in [
+        ("nexium-icon-1024.png", 1024),
+        ("nexium-icon-512.png", 512),
+        ("nexium-icon-180.png", 180),
+    ]:
+        tile.resize((size, size), Image.LANCZOS).save(emblem / name)
 
-    print("wrote brand set")
-    for path in [*outputs, app_icon / "icon-1024.png", full]:
-        print(f"  {path.relative_to(ROOT)} · {path.stat().st_size} bytes")
+    full = BRAND / "nexium-logo.png"
+    image.save(full)
+
+    print("wrote logo set")
+    for path in [
+        *outputs,
+        app_icon / "icon-1024.png",
+        emblem / "nexium-icon-1024.png",
+        emblem / "nexium-icon-512.png",
+        emblem / "nexium-icon-180.png",
+        full,
+    ]:
+        print(f"  {path.relative_to(ROOT)} - {path.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

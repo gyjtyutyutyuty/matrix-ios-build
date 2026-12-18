@@ -108,6 +108,10 @@ enum SystemContainer {
             return nil
         }
         for key in ["dataContainerURL", "containerURL"] {
+            // KVC throws NSUnknownKeyException when the key is absent, and the
+            // private LSApplicationProxy key set differs across iOS builds.
+            // Never ask for a key the proxy does not actually implement.
+            guard object.responds(to: NSSelectorFromString(key)) else { continue }
             if let url = object.value(forKey: key) as? URL, !url.path.isEmpty {
                 return url.path
             }

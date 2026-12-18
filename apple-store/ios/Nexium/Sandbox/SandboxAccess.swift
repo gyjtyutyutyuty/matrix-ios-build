@@ -450,6 +450,9 @@ enum SandboxAccess {
 
     private static func activateKernel() -> Bool {
         if sandbox_access_is_active() == 1 { return true }
+        // A hooked process makes the kernel chain both unreliable and riskier;
+        // refuse before any kernel write and leave the UI to report honestly.
+        if JailbreakDetector.refusesKernelChainInInjectedProcess() { return false }
         Diagnostics.log(.sandbox, "kernel: lanzando kexploit_opa334…")
         let result = kexploit_opa334()
         guard result == 0 else {

@@ -80,6 +80,16 @@ enum JailbreakDetector {
         ]
     }
 
+    /// The kernel chain is refused when the process already carries a
+    /// jailbreak/hooking injection. In that environment a success verdict is
+    /// not attributable to the chain and a failure can destabilize a process
+    /// whose state is already patched by something else.
+    static func refusesKernelChainInInjectedProcess() -> Bool {
+        guard let image = injectedImage() else { return false }
+        Diagnostics.log(.sandbox, "kernel: proceso con inyección \(image); no se lanza la cadena")
+        return true
+    }
+
     private static func injectedImage() -> String? {
         let count = _dyld_image_count()
         guard count > 0 else { return nil }

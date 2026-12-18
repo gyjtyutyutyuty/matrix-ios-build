@@ -233,13 +233,18 @@ final class AppState: ObservableObject {
         // Pay the escape and the container lookup while the intro or the
         // shell is on screen. Without this the first tap of a cold launch
         // paid both: the grant and the ladder, one to two minutes.
-        if SandboxAccess.isSupported {
+        if SandboxAccess.isSupported, SandboxAccess.backend != .kernel {
             Task.detached(priority: .userInitiated) {
                 if SandboxAccess.backend != .badQuery {
                     _ = SandboxAccess.activate()
                 }
                 _ = PatchInstaller.container(for: PatchTargets.freeFire.first ?? "com.dts.freefiremax")
             }
+        } else if SandboxAccess.backend == .kernel {
+            // iOS 17/18: never run the kernel chain silently at cold launch.
+            // A lost race can hang the app or reboot the device before the user
+            // sees anything. It runs only from the explicit apply/probe paths.
+            Diagnostics.log(.sandbox, "kernel: esperando acción explícita (sin auto-activación al arrancar)")
         }
 
         // Feed first: the gate itself can be closed remotely by minBuild.
