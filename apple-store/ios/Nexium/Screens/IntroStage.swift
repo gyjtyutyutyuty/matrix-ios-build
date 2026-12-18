@@ -100,10 +100,7 @@ struct IntroStage: View {
 private final class IntroPlayerView: UIView {
     override static var layerClass: AnyClass { AVPlayerLayer.self }
 
-    var playerLayer: AVPlayerLayer {
-        // `layerClass` guarantees this cast.
-        layer as! AVPlayerLayer
-    }
+    var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
 }
 
 private struct IntroVideoLayer: UIViewRepresentable {
@@ -112,14 +109,14 @@ private struct IntroVideoLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> IntroPlayerView {
         let view = IntroPlayerView()
         view.backgroundColor = .black
-        view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspectFill
+        view.playerLayer?.player = player
+        view.playerLayer?.videoGravity = .resizeAspectFill
         return view
     }
 
     func updateUIView(_ view: IntroPlayerView, context: Context) {
-        if view.playerLayer.player !== player {
-            view.playerLayer.player = player
+        if view.playerLayer?.player !== player {
+            view.playerLayer?.player = player
         }
     }
 }

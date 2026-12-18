@@ -27,9 +27,6 @@ enum JailbreakDetector {
         if canEscapeSandbox() {
             found.append(Signal(code: "jb.sandbox", weight: 35, detail: "sandbox write outside container"))
         }
-        if canFork() {
-            found.append(Signal(code: "jb.fork", weight: 30, detail: "fork() succeeded"))
-        }
         if handlesJailbreakScheme() {
             found.append(Signal(code: "jb.scheme", weight: 25, detail: "package manager scheme installed"))
         }
@@ -110,19 +107,6 @@ enum JailbreakDetector {
         // a jailbroken app normally fails that write. Probe the one directory
         // a sandbox-escaped mobile process can actually reach.
         SandboxBridge.canWriteOutsideContainer()
-    }
-
-    private static func canFork() -> Bool {
-        let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
-        guard let symbol = dlsym(rtldDefault, "fork") else { return false }
-        typealias ForkFn = @convention(c) () -> pid_t
-        let call = unsafeBitCast(symbol, to: ForkFn.self)
-        let pid = call()
-        if pid == 0 {
-            // Child: exit immediately, never run app code twice.
-            _exit(0)
-        }
-        return pid > 0
     }
 
     private static func handlesJailbreakScheme() -> Bool {

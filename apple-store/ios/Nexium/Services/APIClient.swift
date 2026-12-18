@@ -24,7 +24,7 @@ enum APIError: LocalizedError {
 final class APIClient {
     static let shared = APIClient()
 
-    private let base: URL
+    private let base: URL?
     private let session: URLSession
     private let replayLock = NSLock()
     private var seenNonces: [String] = []
@@ -32,11 +32,11 @@ final class APIClient {
     private init() {
         // The host never ships as plaintext; `S.apiHost` is decoded from its
         // salted literal in Obfs.swift.
-        base = URL(string: "https://\(S.apiHost)")!
+        base = URL(string: "https://\(S.apiHost)")
         session = PinnedSessionDelegate.makeSession()
     }
 
-    var host: String { base.host ?? S.apiHost }
+    var host: String { base?.host ?? S.apiHost }
 
     func request<T: Decodable>(
         path: String,
@@ -44,7 +44,7 @@ final class APIClient {
         body: Data? = nil,
         licenseKey: String = ""
     ) async throws -> T {
-        guard let url = URL(string: path, relativeTo: base) else {
+        guard let baseURL = base, let url = URL(string: path, relativeTo: baseURL) else {
             throw APIError.transport("URL inválida")
         }
 
@@ -123,7 +123,7 @@ final class APIClient {
     /// Raw body plus headers, for resources verified by detached signature
     /// (the feed) instead of by envelope HMAC.
     func raw(path: String) async throws -> (Data, HTTPURLResponse) {
-        guard let url = URL(string: path, relativeTo: base) else {
+        guard let baseURL = base, let url = URL(string: path, relativeTo: baseURL) else {
             throw APIError.transport("URL inválida")
         }
         var request = URLRequest(url: url)
@@ -150,7 +150,7 @@ final class APIClient {
     /// Signed GET for binary resources (banner image). Same envelope as
     /// `request`, but the server answers with the raw media bytes.
     func signedData(path: String, licenseKey: String) async throws -> Data {
-        guard let url = URL(string: path, relativeTo: base) else {
+        guard let baseURL = base, let url = URL(string: path, relativeTo: baseURL) else {
             throw APIError.transport("URL inválida")
         }
         var request = URLRequest(url: url)

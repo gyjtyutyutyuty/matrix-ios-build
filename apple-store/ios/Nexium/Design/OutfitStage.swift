@@ -11,7 +11,9 @@ import simd
 enum GarmentStore {
     static var directory: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let directory = base.appendingPathComponent("Outfits", isDirectory: true)
+        // Versioned folder so a merge cached by an older, less strict loader
+        // is never handed to SceneKit again.
+        let directory = base.appendingPathComponent("OutfitsV2", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
@@ -213,6 +215,7 @@ enum GLBSceneLoader {
 
         if let sceneIndex = gltf.scene,
            let scenes = gltf.scenes,
+           sceneIndex >= 0,
            sceneIndex < scenes.count,
            let nodes = scenes[sceneIndex].nodes {
             for index in nodes {
@@ -259,8 +262,14 @@ enum GLBSceneLoader {
 
     // MARK: Nodes
 
-    private static func makeNode(_ index: Int, gltf: GLTF, binary: Data) throws -> SCNNode {
-        guard let nodes = gltf.nodes, index < nodes.count else {
+    private static func makeNode(
+        _ index: Int,
+        gltf: GLTF,
+        binary: Data,
+        depth: Int = 0
+    ) throws -> SCNNode {
+        guard depth < 64, index >= 0,
+              let nodes = gltf.nodes, index < nodes.count else {
             throw GLBError.corrupt
         }
         let definition = nodes[index]
@@ -268,6 +277,7 @@ enum GLBSceneLoader {
         node.name = definition.name
 
         if let meshIndex = definition.mesh,
+           meshIndex >= 0,
            let meshes = gltf.meshes,
            meshIndex < meshes.count {
             for primitive in meshes[meshIndex].primitives {
@@ -276,7 +286,7 @@ enum GLBSceneLoader {
             }
         }
 
-        if let matrix = definition.matrix, matrix.count == 16 {
+        if let matrix = definition.matrix, matrix.count == 16, matrix.allSatisfy(\.isFinite) {
             node.transform = SCNMatrix4(
                 m11: matrix[0], m12: matrix[4], m13: matrix[8], m14: matrix[12],
                 m21: matrix[1], m22: matrix[5], m23: matrix[9], m24: matrix[13],
@@ -284,20 +294,23 @@ enum GLBSceneLoader {
                 m41: matrix[3], m42: matrix[7], m43: matrix[11], m44: matrix[15]
             )
         } else {
-            if let translation = definition.translation, translation.count == 3 {
+            if let translation = definition.translation, translation.count == 3,
+               translation.allSatisfy(\.isFinite) {
                 node.position = SCNVector3(translation[0], translation[1], translation[2])
             }
-            if let rotation = definition.rotation, rotation.count == 4 {
+            if let rotation = definition.rotation, rotation.count == 4,
+               rotation.allSatisfy(\.isFinite) {
                 node.orientation = SCNQuaternion(rotation[0], rotation[1], rotation[2], rotation[3])
             }
-            if let scale = definition.scale, scale.count == 3 {
+            if let scale = definition.scale, scale.count == 3,
+               scale.allSatisfy(\.isFinite) {
                 node.scale = SCNVector3(scale[0], scale[1], scale[2])
             }
         }
 
         if let children = definition.children {
             for child in children {
-                node.addChildNode(try makeNode(child, gltf: gltf, binary: binary))
+                node.addChildNode(try makeNode(child, gltf: gltf, binary: binary, depth: depth + 1))
             }
         }
 
@@ -313,6 +326,7 @@ enum GLBSceneLoader {
     ) throws -> SCNGeometry {
         guard let positionIndex = primitive.attributes["POSITION"],
               let accessors = gltf.accessors,
+              positionIndex >= 0,
               positionIndex < accessors.count else {
             throw GLBError.corrupt
         }
@@ -321,13 +335,20 @@ enum GLBSceneLoader {
         guard position.componentType == 5126, position.type == "VEC3" else {
             throw GLBError.unsupported("POSITION format")
         }
+        let positionCount = position.count
+        guard positionCount > 0, positionCount <= 5_000_000 else {
+            throw GLBError.corrupt
+        }
 
         let positionData = try data(for: positionIndex, gltf: gltf, binary: binary)
+        guard positionData.count >= positionCount * 12 else {
+            throw GLBError.corrupt
+        }
         var sources = [
             SCNGeometrySource(
                 data: positionData,
                 semantic: .vertex,
-                vectorCount: position.count,
+                vectorCount: positionCount,
                 usesFloatComponents: true,
                 componentsPerVector: 3,
                 bytesPerComponent: 4,
@@ -336,11 +357,17 @@ enum GLBSceneLoader {
             )
         ]
 
+        var hasNormals = false
         if let normalIndex = primitive.attributes["NORMAL"],
+           normalIndex >= 0,
            normalIndex < accessors.count,
            accessors[normalIndex].componentType == 5126,
-           accessors[normalIndex].type == "VEC3" {
+           accessors[normalIndex].type == "VEC3",
+           accessors[normalIndex].count >= positionCount {
             let normalData = try data(for: normalIndex, gltf: gltf, binary: binary)
+            guard normalData.count >= positionCount * 12 else {
+                throw GLBError.corrupt
+            }
             sources.append(
                 SCNGeometrySource(
                     data: normalData,
@@ -353,10 +380,12 @@ enum GLBSceneLoader {
                     dataStride: 12
                 )
             )
-        } else if let generated = generatedNormals(
+            hasNormals = true
+        }
+        if !hasNormals, let generated = generatedNormals(
             for: primitive,
             positions: positionData,
-            positionCount: position.count,
+            positionCount: positionCount,
             gltf: gltf,
             binary: binary
         ) {
@@ -364,10 +393,15 @@ enum GLBSceneLoader {
         }
 
         if let uvIndex = primitive.attributes["TEXCOORD_0"],
+           uvIndex >= 0,
            uvIndex < accessors.count,
            accessors[uvIndex].componentType == 5126,
-           accessors[uvIndex].type == "VEC2" {
+           accessors[uvIndex].type == "VEC2",
+           accessors[uvIndex].count >= positionCount {
             let uvData = try data(for: uvIndex, gltf: gltf, binary: binary)
+            guard uvData.count >= positionCount * 8 else {
+                throw GLBError.corrupt
+            }
             sources.append(
                 SCNGeometrySource(
                     data: uvData,
@@ -383,13 +417,45 @@ enum GLBSceneLoader {
         }
 
         let element: SCNGeometryElement
-        if let index = primitive.indices, index < accessors.count {
+        if let index = primitive.indices {
+            guard index >= 0, index < accessors.count else {
+                throw GLBError.corrupt
+            }
             let accessor = accessors[index]
-            let bytesPerIndex = componentSize(accessor.componentType)
-            guard bytesPerIndex == 2 || bytesPerIndex == 4 else {
+            guard accessor.type == "SCALAR",
+                  accessor.componentType == 5123 || accessor.componentType == 5125,
+                  accessor.count >= 3,
+                  accessor.count <= 15_000_000 else {
                 throw GLBError.unsupported("index format")
             }
+            let bytesPerIndex = componentSize(accessor.componentType)
             let indexData = try data(for: index, gltf: gltf, binary: binary)
+            guard indexData.count == accessor.count * bytesPerIndex else {
+                throw GLBError.corrupt
+            }
+            // SceneKit does not bounds-check index buffers: one stray value
+            // reads past the vertex sources and faults the render pipeline.
+            var maximum: UInt32 = 0
+            indexData.withUnsafeBytes { buffer in
+                var cursor = 0
+                while cursor + bytesPerIndex <= buffer.count {
+                    let value: UInt32
+                    if bytesPerIndex == 2 {
+                        value = UInt32(buffer[cursor])
+                            | UInt32(buffer[cursor + 1]) << 8
+                    } else {
+                        value = UInt32(buffer[cursor])
+                            | UInt32(buffer[cursor + 1]) << 8
+                            | UInt32(buffer[cursor + 2]) << 16
+                            | UInt32(buffer[cursor + 3]) << 24
+                    }
+                    if value > maximum { maximum = value }
+                    cursor += bytesPerIndex
+                }
+            }
+            guard Int(maximum) < positionCount else {
+                throw GLBError.corrupt
+            }
             element = SCNGeometryElement(
                 data: indexData,
                 primitiveType: .triangles,
@@ -397,7 +463,7 @@ enum GLBSceneLoader {
                 bytesPerIndex: bytesPerIndex
             )
         } else {
-            let indices = (0..<position.count).map { UInt32($0) }
+            let indices = (0..<positionCount).map { UInt32($0) }
             element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
         }
 
@@ -425,6 +491,7 @@ enum GLBSceneLoader {
         var indices: [UInt32] = []
         if let index = primitive.indices,
            let accessors = gltf.accessors,
+           index >= 0,
            index < accessors.count {
             let accessor = accessors[index]
             let bytes = componentSize(accessor.componentType)
@@ -457,12 +524,24 @@ enum GLBSceneLoader {
         var points: [SIMD3<Float>] = []
         points.reserveCapacity(positionCount)
         positions.withUnsafeBytes { buffer in
-            let values = buffer.bindMemory(to: Float.self)
+            let stride = MemoryLayout<Float>.stride
             for index in 0..<positionCount {
-                let offset = index * 3
-                points.append(SIMD3(values[offset], values[offset + 1], values[offset + 2]))
+                let offset = index * 3 * stride
+                guard offset + 3 * stride <= buffer.count else { break }
+                // Unaligned loads: a Data slice is not guaranteed to be
+                // 4-byte aligned, and bindMemory traps on strict-alignment
+                // CPUs when the base address is odd.
+                let x = buffer.loadUnaligned(fromByteOffset: offset, as: Float.self)
+                let y = buffer.loadUnaligned(fromByteOffset: offset + stride, as: Float.self)
+                let z = buffer.loadUnaligned(fromByteOffset: offset + 2 * stride, as: Float.self)
+                points.append(SIMD3(
+                    x.isFinite ? x : 0,
+                    y.isFinite ? y : 0,
+                    z.isFinite ? z : 0
+                ))
             }
         }
+        guard points.count == positionCount else { return nil }
 
         var normals = [SIMD3<Float>](repeating: .zero, count: positionCount)
         for first in stride(from: 0, to: indices.count, by: 3) {
@@ -479,7 +558,7 @@ enum GLBSceneLoader {
                 edge1.x * edge2.y - edge1.y * edge2.x
             )
             let length = (face.x * face.x + face.y * face.y + face.z * face.z).squareRoot()
-            guard length > 0 else { continue }
+            guard length.isFinite, length > 0 else { continue }
             let unit = face / length
             normals[i0] += unit
             normals[i1] += unit
@@ -488,7 +567,7 @@ enum GLBSceneLoader {
 
         let vectors = normals.map { normal -> SCNVector3 in
             let length = (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z).squareRoot()
-            guard length > 0 else { return SCNVector3(0, 1, 0) }
+            guard length.isFinite, length > 0 else { return SCNVector3(0, 1, 0) }
             let unit = normal / length
             return SCNVector3(unit.x, unit.y, unit.z)
         }
@@ -504,6 +583,7 @@ enum GLBSceneLoader {
         material.diffuse.wrapT = .repeat
 
         guard let index,
+              index >= 0,
               let materials = gltf.materials,
               index < materials.count,
               let definition = materials[index] else {
@@ -518,9 +598,11 @@ enum GLBSceneLoader {
 
         var texture: UIImage?
         if let reference = pbr.baseColorTexture,
+           reference.index >= 0,
            let textures = gltf.textures,
            reference.index < textures.count,
            let source = textures[reference.index].source,
+           source >= 0,
            let images = gltf.images,
            source < images.count {
             texture = image(images[source], gltf: gltf, binary: binary)
@@ -558,14 +640,18 @@ enum GLBSceneLoader {
         binary: Data
     ) -> UIImage? {
         if let viewIndex = definition.bufferView,
+           viewIndex >= 0,
            let views = gltf.bufferViews,
            viewIndex < views.count {
             let view = views[viewIndex]
             let start = view.byteOffset ?? 0
-            guard start >= 0, view.byteLength > 0, start + view.byteLength <= binary.count else {
+            let length = view.byteLength
+            guard start >= 0, length > 0,
+                  start <= binary.count,
+                  length <= binary.count - start else {
                 return nil
             }
-            return UIImage(data: binary.subdata(in: start..<(start + view.byteLength)))
+            return UIImage(data: binary.subdata(in: start..<(start + length)))
         }
         if let uri = definition.uri,
            uri.hasPrefix("data:"),
@@ -583,11 +669,13 @@ enum GLBSceneLoader {
 
     private static func data(for accessorIndex: Int, gltf: GLTF, binary: Data) throws -> Data {
         guard let accessors = gltf.accessors,
+              accessorIndex >= 0,
               accessorIndex < accessors.count else {
             throw GLBError.corrupt
         }
         let accessor = accessors[accessorIndex]
         guard let viewIndex = accessor.bufferView,
+              viewIndex >= 0,
               let views = gltf.bufferViews,
               viewIndex < views.count else {
             throw GLBError.unsupported("sparse accessor")
@@ -599,19 +687,27 @@ enum GLBSceneLoader {
         let tight = components * size
         let stride = view.byteStride ?? tight
         let viewStart = view.byteOffset ?? 0
-        let viewEnd = viewStart + view.byteLength
-        let start = viewStart + (accessor.byteOffset ?? 0)
-        let required = accessor.count == 0 ? 0 : (accessor.count - 1) * stride + tight
+        let accessorOffset = accessor.byteOffset ?? 0
+        let length = view.byteLength
 
         guard components > 0,
               size > 0,
               accessor.count >= 0,
               accessor.count <= 5_000_000,
+              viewStart >= 0,
+              accessorOffset >= 0,
+              length > 0,
               stride >= tight,
-              view.byteLength > 0,
-              start >= viewStart,
-              start + required <= viewEnd,
-              viewEnd <= binary.count else {
+              stride <= length,
+              viewStart <= binary.count,
+              length <= binary.count - viewStart else {
+            throw GLBError.corrupt
+        }
+
+        let viewEnd = viewStart + length
+        let start = viewStart + accessorOffset
+        let required = accessor.count == 0 ? 0 : (accessor.count - 1) * stride + tight
+        guard start <= viewEnd, required <= viewEnd - start else {
             throw GLBError.corrupt
         }
 

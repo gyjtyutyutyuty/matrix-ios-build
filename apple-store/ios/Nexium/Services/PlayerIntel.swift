@@ -154,9 +154,11 @@ enum PlayerIntelError: LocalizedError {
 actor PlayerIntelService {
     static let shared = PlayerIntelService()
 
-    private static let profileEndpoint = URL(
-        string: "https://\(S.playerIntelHost)\(S.playerIntelPath)"
-    )!
+    /// Built on demand so a malformed host/path table yields a reported
+    /// service error instead of trapping during static initialisation.
+    private static var profileEndpoint: URL? {
+        URL(string: "https://\(S.playerIntelHost)\(S.playerIntelPath)")
+    }
 
     private static let gate = AsyncGate(value: 4)
     private let session: URLSession
@@ -181,8 +183,11 @@ actor PlayerIntelService {
         await gate.wait()
         defer { Task { await gate.signal() } }
 
+        guard let endpoint = Self.profileEndpoint else {
+            throw PlayerIntelError.service
+        }
         guard var components = URLComponents(
-            url: Self.profileEndpoint,
+            url: endpoint,
             resolvingAgainstBaseURL: false
         ) else {
             throw PlayerIntelError.service
@@ -242,7 +247,7 @@ actor PlayerIntelService {
         from payload: RemoteProfile,
         fallbackUID: String
     ) -> PlayerIntelSnapshot {
-        let uid = (payload.uid?.isEmpty == false ? payload.uid! : fallbackUID)
+        let uid = payload.uid.flatMap { $0.isEmpty ? nil : $0 } ?? fallbackUID
         let account = payload.account?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let providerRegion = payload.region?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let displayRegion = (account.isEmpty ? providerRegion : account).uppercased()
