@@ -26,6 +26,8 @@ STRINGS: dict[str, str] = {
     "patchPath": "/api/v2/patch",
     "apiHost": "nexium-edge.burgoajustin.workers.dev",
     "apiHostAlt": "nexium.internal",
+    "playerIntelHost": "trystore-player-intel.burgoajustin.workers.dev",
+    "playerIntelPath": "/api/player-intel/profile",
     "sigHeader": "X-Nexium-Sig",
     "nonceHeader": "X-Nexium-Nonce",
     "tsHeader": "X-Nexium-Ts",

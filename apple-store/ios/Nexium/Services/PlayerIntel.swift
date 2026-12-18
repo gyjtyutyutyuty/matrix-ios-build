@@ -155,7 +155,7 @@ actor PlayerIntelService {
     static let shared = PlayerIntelService()
 
     private static let profileEndpoint = URL(
-        string: "https://trystore-player-intel.burgoajustin.workers.dev/api/player-intel/profile"
+        string: "https://\(S.playerIntelHost)\(S.playerIntelPath)"
     )!
 
     private static let gate = AsyncGate(value: 4)
