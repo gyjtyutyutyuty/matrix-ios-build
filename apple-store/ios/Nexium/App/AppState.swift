@@ -518,7 +518,7 @@ final class AppState: ObservableObject {
 
         do {
             let snapshot = try await playerIntelService.lookup(uid: uid)
-            guard intelToken == token, prefs.uid == uid else { return }
+            guard !Task.isCancelled, intelToken == token, prefs.uid == uid else { return }
             playerIntel = snapshot
             lastIntelFetch = Date()
             PlayerIntelCache.save(snapshot)
@@ -529,12 +529,29 @@ final class AppState: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
-            guard intelToken == token, prefs.uid == uid else { return }
+            guard !Task.isCancelled, intelToken == token, prefs.uid == uid else { return }
             if playerIntel?.profile.uid != uid {
                 playerIntel = PlayerIntelCache.load(uid: uid)
             }
             playerIntelError = (error as? LocalizedError)?.errorDescription
                 ?? "No se pudo consultar el jugador."
+        }
+    }
+
+    /// Keeps the equipped set current while Home or Jugador is on screen.
+    /// The edge rebuilds the outfit URL from the equipped item ids, so changing
+    /// clothes in Free Fire yields a new URL and the stage downloads the new
+    /// merged GLB without a manual retry.
+    func watchPlayerIntel(every nanoseconds: UInt64 = 20_000_000_000) async {
+        await refreshPlayerIntel(force: true)
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(nanoseconds: nanoseconds)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            await refreshPlayerIntel(force: true)
         }
     }
 

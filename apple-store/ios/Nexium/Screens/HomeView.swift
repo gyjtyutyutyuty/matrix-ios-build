@@ -81,8 +81,9 @@ struct HomeView: View {
             activation = PatchActivationStore.load()
             consumePendingPatch()
         }
-        .task {
-            await state.refreshPlayerIntel()
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await state.watchPlayerIntel()
         }
         .task(id: state.license.key) {
             consumePendingPatch()

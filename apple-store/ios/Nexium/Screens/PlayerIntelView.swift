@@ -34,7 +34,10 @@ struct PlayerIntelView: View {
             footer
         }
         .scrollDismissesKeyboard(.interactively)
-        .task { await state.refreshPlayerIntel() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await state.watchPlayerIntel()
+        }
     }
 
     // MARK: - Header
