@@ -9,28 +9,30 @@ package writes
 
 | id | file | group | size | sha256 (first 8) |
 | --- | --- | --- | --- | --- |
-| head | head.NEXIUM | loadout | 48218 | f09d5d3e |
-| neck | neck.NEXIUM | loadout | 48218 | a1a39f84 |
+| head | head.NEXIUM | loadout | 48218 | eca0dff0 |
+| neck | neck.NEXIUM | loadout | 48218 | 06fe324c |
 | drag | drag.NEXIUM | loadout | 48225 | af757984 |
 | pecho | pecho.NEXIUM | loadout | 48226 | 5cc14552 |
 | antena-balas | antena-balas.NEXIUM | loadout | 48215 | 3bf2a0b2 |
-| antena-cuello | antena-cuello.NEXIUM | loadout | 48216 | 78310df0 |
+| antena-cuello | antena-cuello.NEXIUM | loadout | 48216 | 9cee42c9 |
 | antena-drag | antena-drag.NEXIUM | loadout | 48214 | 72d8c214 |
 | antena-pecho | antena-pecho.NEXIUM | loadout | 48215 | 67441f6b |
 | pecho3105 | pecho3105.NEXIUM | legacy | 47655 | d8c3650f |
 | cuello3105 | cuello3105.NEXIUM | legacy | 47655 | b3bc573b |
 | cuello-drag | cuello-drag.NEXIUM | legacy | 48231 | fe94ba5c |
-| holo-blue | holo-blue.NEXIUM | holo | 2754955 | e87a9c67 |
+| holo-blue | holo-blue.NEXIUM | holo | 2754758 | 4deb3ac5 |
 
 `catalog.json` is the source of truth. The web panel links these files directly;
 the iOS app requests them from the worker (`GET /api/v2/patch/<id>`), which
 serves the copy stored in the `FEED` KV namespace under `p:<id>`.
 
 All aim packages carry the current 46,720-byte JV5o skeleton and override
-`umaBones[8]` (male) and `umaBones[6]` (female). `head` applies the BALAS
-`bone_Spine` swap; the other packages retain their own bone overrides. The
-four `antena-*` packages use the NORMAL/ANTENA JV5o dump for each target.
-`holo-blue` carries only the shader rules.
+`umaBones[8]` (male) and `umaBones[6]` (female). `head` carries the authentic
+HEAD `bone_Head` override (`-0.15662`), `neck` and `antena-cuello` the
+authentic NECK override (`-0.14370`), and `antena-balas` the BALAS
+`bone_Spine` swap. The four `antena-*` packages use the NORMAL/ANTENA JV5o
+skeleton/bind poses for each target. `holo-blue` carries only the shader
+rules.
 
 ## Re-import
 

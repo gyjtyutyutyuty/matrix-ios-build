@@ -9,10 +9,12 @@ legacy packages keep the same bone override, but only the mesh object trees
 are changed, never the wrapper/metadata of the old U6Zf or YJ bundles.
 
 Sources:
-  * head: BALAS JSON mesh trees (`NORMAL/01 - NORMAL BALAS`), whose
-    umaBones[8] / [6] replace Left_Weapon with bone_Spine.
-  * neck/drag/pecho: already valid current JV5o packages from the NORMAL dump;
-    left untouched and checked in place.
+  * head: OTROS/11 - HEAD mesh trees, whose umaBones[8] / [6] carry the
+    bone_Head override at (-0.15662, 0, 0).
+  * neck: OTROS/15 - NECK mesh trees, whose umaBones[8] / [6] carry the
+    bone_Head override at (-0.14370, -0.01020, -0.00076).
+  * drag/pecho: already valid current JV5o packages from NORMAL/03 - NORMAL DRAG
+    and NORMAL/04 - NORMAL PECHO; validated in place.
   * legacy packages: their YJ payload supplies the bone override, which is
     re-applied to the current JV5o skeleton and repointed to the JV5o path.
 """
@@ -40,7 +42,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(r"C:\Users\hesju\Downloads\Jvztxn")
 DOWNLOADS = ROOT.parent
 PKGDIR = ROOT / "apple-store" / "patches" / "aim"
-DUMP = DOWNLOADS / "trystore-all-basebone" / "NORMAL"
+DUMP = DOWNLOADS / "trystore-all-basebone"
 CATALOG = PKGDIR / "catalog.json"
 CONTENT = ROOT / "apple-store" / "ios" / "Nexium" / "Models" / "ContentData.swift"
 
@@ -58,10 +60,10 @@ ORIGINAL_JV5O_CANDIDATES = (
 )
 
 LOADOUT = {
-    "head.NEXIUM": "01 - NORMAL BALAS",
-    "neck.NEXIUM": "02 - NORMAL CUELLO",
-    "drag.NEXIUM": "03 - NORMAL DRAG",
-    "pecho.NEXIUM": "04 - NORMAL PECHO",
+    "head.NEXIUM": "OTROS/11 - HEAD",
+    "neck.NEXIUM": "OTROS/15 - NECK",
+    "drag.NEXIUM": "NORMAL/03 - NORMAL DRAG",
+    "pecho.NEXIUM": "NORMAL/04 - NORMAL PECHO",
 }
 CURRENT_ALREADY = {"neck.NEXIUM", "drag.NEXIUM", "pecho.NEXIUM"}
 LEGACY = ("pecho3105.NEXIUM", "cuello3105.NEXIUM", "cuello-drag.NEXIUM")
@@ -223,18 +225,19 @@ def main() -> None:
 
     changed: dict[str, dict] = {}
 
-    # Loadout packages: rebuild HEAD from the BALAS bone data. NECK/DRAG/PECHO
-    # are already current JV5o artifacts and are validated below, not rewritten.
-    balas_json = DUMP / LOADOUT["head.NEXIUM"] / "assetindexer.objects.json"
-    head_bones = target_bones_from_json(balas_json)
-    head_payload = build_payload(original_cab, head_bones)
-    changed["head.NEXIUM"] = mutate_package("head.NEXIUM", head_payload)
-    print(
-        f"head.NEXIUM      rebuilt  {changed['head.NEXIUM']['size']:>6} B  "
-        f"{changed['head.NEXIUM']['sha256'][:16]}  payload {changed['head.NEXIUM']['payload']}"
-    )
+    # Loadout packages: rebuild HEAD and NECK from their authentic bone data.
+    # DRAG/PECHO are already current JV5o artifacts and are validated below,
+    # not rewritten.
+    for pkg in ("head.NEXIUM", "neck.NEXIUM"):
+        source = DUMP / LOADOUT[pkg] / "assetindexer.objects.json"
+        payload = build_payload(original_cab, target_bones_from_json(source))
+        changed[pkg] = mutate_package(pkg, payload)
+        print(
+            f"{pkg:<14} rebuilt  {changed[pkg]['size']:>6} B  "
+            f"{changed[pkg]['sha256'][:16]}  payload {changed[pkg]['payload']}"
+        )
 
-    for pkg in ("neck.NEXIUM", "drag.NEXIUM", "pecho.NEXIUM"):
+    for pkg in ("drag.NEXIUM", "pecho.NEXIUM"):
         env, _, doc = decode((PKGDIR / pkg).read_bytes())
         rule = doc["project"]["rules"][0]
         data = rule["replacementData"]

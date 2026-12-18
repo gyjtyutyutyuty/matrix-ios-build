@@ -30,11 +30,11 @@ enum ContentData {
             badge: "LOADOUT",
             file: "head.NEXIUM",
             size: 48218,
-            sha256: "f09d5d3e5b98af8ca57d9bcb3459635bc045df0161a780ef36dcd7fb9a471145",
+            sha256: "eca0dff0aaeecba6f4d8ce053005b93bcc03e573b60c7cf8d8c0b3f44d125f87",
             packageID: "668D6990-D407-439F-8846-2AC6E03498BA",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-16T17:15:00.000Z",
+            version: "2026-12-18T01:26:57.000Z",
             order: 1
         ),
         AimPatch(
@@ -47,11 +47,11 @@ enum ContentData {
             badge: "LOADOUT",
             file: "neck.NEXIUM",
             size: 48218,
-            sha256: "a1a39f8409ffb01c445a96cad54c3126a11698d9c6aadf5c49f07d095ad3c6e9",
+            sha256: "06fe324c7f0d63d14463221080dd2546ddad15b3d0a1d9111eb291c409d6a7a6",
             packageID: "74028F92-DE35-43F0-8E40-423D10EE3D42",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-16T07:20:00.000Z",
+            version: "2026-12-18T01:26:57.000Z",
             order: 2
         ),
         AimPatch(
@@ -115,11 +115,11 @@ enum ContentData {
             badge: "ANTENA",
             file: "antena-cuello.NEXIUM",
             size: 48216,
-            sha256: "78310df03913a3bf77d5795580e0c71c09d6b29beb48f90b9cd38253004115d0",
+            sha256: "9cee42c9cf87ff504ba0bea204f335fd7472734c410e73c60831e13a3df9d514",
             packageID: "BE45AA8B-FA37-4568-85C9-80271F12E81D",
             target: "Free Fire MAX",
             bundle: "com.dts.freefiremax",
-            version: "2026-12-17T00:00:00.000Z",
+            version: "2026-12-18T01:26:57.000Z",
             order: 6
         ),
         AimPatch(

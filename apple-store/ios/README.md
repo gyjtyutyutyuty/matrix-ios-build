@@ -36,7 +36,7 @@ secrets/                     private keys (gitignored)
 | API | `https://nexium-edge.burgoajustin.workers.dev` |
 | Worker | `nexium-edge` (Cloudflare, account `123b886dfd42c0e25bea9cfbe19564d2`) |
 | Feed | signed, verified against the pinned key |
-| Patches | 8 `.NEXIUM` packages (7 AIM + HOLO BLUE) served at `/api/v2/patch/<id>` |
+| Patches | 12 `.NEXIUM` packages (11 AIM + HOLO BLUE) served at `/api/v2/patch/<id>` |
 
 `NEXIUM_API_BASE` in `project.yml` already points there and `Obfs.apiHost`
 carries the same host as a fallback, so a build with no flags talks to the edge.
@@ -90,8 +90,9 @@ logic.
 - **Manual:** the AIM pills on Inicio and the **ACTIVAR** button on the HOLO
   BLUE card.
 - **Deep link:** `nexium://patch/<id>` (`head`, `neck`, `drag`, `pecho`,
-  `holo-blue`) parks the id and opens Inicio; `AimPatchPanel` runs it with the
-  live license.
+  `antena-balas`, `antena-cuello`, `antena-drag`, `antena-pecho`,
+  `pecho3105`, `cuello3105`, `cuello-drag`, `holo-blue`) parks the id and
+  opens Inicio; `AimPatchPanel` runs it with the live license.
 - **Atajos:** the app exposes the `Activar parche NEXIUM` intent with a patch
   picker (`PatchIntents.swift`). It opens the app and hands over the same id.
   The web card's **ATAJOS** button calls

@@ -59,6 +59,14 @@ def main() -> None:
     for patch_id, name, subtitle, detail, folder, order in SPEC:
         source = DUMP / folder / NEW_NAME
         payload = source.read_bytes()
+        if patch_id == "antena-cuello":
+            # Ship the authentic NECK bone override (-0.14370) on the ANTENA
+            # skeleton/bind poses; the ANTENA/02 dump carries CUELLO AIM.
+            neck_json = DUMP.parent / "OTROS" / "15 - NECK" / "assetindexer.objects.json"
+            payload = R.build_payload(
+                R.parse_bundle_payload(payload, folder),
+                R.target_bones_from_json(neck_json),
+            )
         if len(payload) != R.TOTAL_SIZE:
             raise SystemExit(f"{folder}: payload size {len(payload)}")
         cab = R.parse_bundle_payload(payload, folder)
