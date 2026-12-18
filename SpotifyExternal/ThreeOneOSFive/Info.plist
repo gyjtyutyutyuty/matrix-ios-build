@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>Spotify External</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Spotify External</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>freefireth</string>
+        <string>localdevvpn</string>
+    </array>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>External iOS Patch Package</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.yangjiii.3105.patch-package</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>TRYSTORE</string>
+                    <string>3105</string>
+                </array>
+                <key>public.mime-type</key>
+                <string>application/x-3105-patch</string>
+            </dict>
+        </dict>
+    </array>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <false/>
+    <key>UIFileSharingEnabled</key>
+    <false/>
+    <key>AppReleaseDisplayVersion</key>
+    <string>1.0.0</string>
+    <key>TRYSTORE_LICENSE_API_URL</key>
+    <string>https://gregghack.invalid/api/v1/keys/validate</string>
+    <key>TRYSTORE_PROJECT_ID</key>
+    <string>trystore</string>
+    <key>TRYSTORE_PATCH_FEED_URL</key>
+    <string>https://trystore-patch-feed.burgoajustin.workers.dev</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>NSSupportsLiveActivities</key>
+    <true/>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>3105 needs access to photos for wallpaper customization.</string>
+    <key>NSMotionUsageDescription</key>
+    <string>Try Store uses gentle device tilt to add subtle 3D depth to the interface.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>3105 needs access to documents.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Support Patch uses the local network to pair this iPhone in Developer Mode.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_remotepairing-pairable-host._tcp</string>
+        <string>_aircardprobe._tcp</string>
+    </array>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+    </array>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>MinimumOSVersion</key>
+    <string>16.0</string>
+</dict>
+</plist>

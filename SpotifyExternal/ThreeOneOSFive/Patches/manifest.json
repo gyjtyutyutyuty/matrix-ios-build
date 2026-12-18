@@ -1,0 +1,322 @@
+[
+  {
+    "package": "HOLO AZUL.TRYSTORE",
+    "name": "HOLO AZUL",
+    "packageID": "8742E495-2F13-427A-9C3F-28C1FDE4E9D6",
+    "bytes": 1487242,
+    "sha256": "6adc77bdfc99c9ca69dc1b1db3354f17e171fef921605e72cab0067b2e2ea1af",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "f6ca2da5b363872ab7f71b1c5c11bac48b0e61a8a292e0ed63c94a349466d0b6"
+      }
+    ]
+  },
+  {
+    "package": "HOLO BLANCO CELESTE.TRYSTORE",
+    "name": "HOLO BLANCO CELESTE",
+    "packageID": "EAFC5D1B-C885-4977-90D5-CFEFAD40A6BC",
+    "bytes": 1487254,
+    "sha256": "826d2b81619ae17a95a80a9d240c88528841172cbd29ac55bdb68a63aa886a9a",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "a2fb6c7f9cbb284381893d37972aa5fa7cb2996ace99330d60e1025de1e10c4e"
+      }
+    ]
+  },
+  {
+    "package": "HOLO PERSONAJE AMARILLO.TRYSTORE",
+    "name": "HOLO PERSONAJE AMARILLO",
+    "packageID": "AA45FB32-DAC6-46F6-960C-BEDA5F09569A",
+    "bytes": 382190,
+    "sha256": "da5dd9eec250c4b2e05e932ec81dd096f1a1eebc821b2e91a259d9235db98473",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "file": "optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "bytes": 381140,
+        "sha256": "efc8ae8b3c94ced406c8329a86c3d25128cc4160c28e5537dbdf61f9744d00ed"
+      }
+    ]
+  },
+  {
+    "package": "HOLO PERSONAJES.TRYSTORE",
+    "name": "HOLO PERSONAJES",
+    "packageID": "06FBFBFD-D6AD-42B6-93C4-1B5692B1F0DD",
+    "bytes": 382866,
+    "sha256": "197432896c1502449dff260eecad5f4e623283d1e6fd7610064b3aa8bda9bf20",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "file": "optionalavatarres_commonab_shader.BNrjwQsbTrqz6jACY9i6FB6DyYI~3D",
+        "bytes": 381140,
+        "sha256": "71cdc24d159dec937ec14bb373dc8d2fa59cab38f79274981e62a75b68e2337c"
+      }
+    ]
+  },
+  {
+    "package": "HOLO RAIMBOW.TRYSTORE",
+    "name": "HOLO RAIMBOW",
+    "packageID": "08C4588A-328F-4E55-AB38-68F40C15EB95",
+    "bytes": 1487245,
+    "sha256": "c1eb83119236931a42d0c7f5cf035987af9cca4dabbf3d0227d94df9b675030c",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "89455bc5a914d42e96c47ed355080809577eb5a637bdea850e4b75de6318abf5"
+      }
+    ]
+  },
+  {
+    "package": "HOLO RAIMBOW V2.TRYSTORE",
+    "name": "HOLO RAIMBOW V2",
+    "packageID": "B3A5D3D3-FFBD-4F2C-9632-93614F273ED7",
+    "bytes": 1487250,
+    "sha256": "5cf1dd9822a1ecb0f44518a42a932274f920a8ecba6b6b611eafc199ef319c29",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "026f6ad3300caf70e097a53630c03816469f9888d8e194942ba8d861332e025c"
+      }
+    ]
+  },
+  {
+    "package": "HOLO VERDE.TRYSTORE",
+    "name": "HOLO VERDE",
+    "packageID": "79D24045-106A-4AF8-84D2-D7B9827CEAE5",
+    "bytes": 1487794,
+    "sha256": "30aec0acd4a942b09a3de039357c1711a0814d8f6cfee876d549cad6d40b89dd",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "file": "shaders.P0K3UG2TfecMBhWMMV~2Fu8ReudIk~3D",
+        "bytes": 1486274,
+        "sha256": "c0a17d8f41c2009f50f0fa03ee8bce4209c6bf0cfeb7a7205fb3389e24fb13c6"
+      }
+    ]
+  },
+  {
+    "package": "AVATAR TXT.TRYSTORE",
+    "name": "AVATAR TXT",
+    "packageID": "990DA34E-EE4A-4F4F-97D8-82FC83E56ADE",
+    "bytes": 2555386,
+    "sha256": "e97e02ae038316ad28a032780699b95b3927ddc11b4067a272e7693b7579bb00",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/optionalavatarres/gameassetbundles/optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "file": "optionalab_avatar_66.1GZrX1l5Sm~2FgqXYqB7dDyULWdn4~3D",
+        "bytes": 2554373,
+        "sha256": "615d9707eb47a1a8d062be38da04484f1cacbf263c31813f717aec8a22f87ec0"
+      }
+    ]
+  },
+  {
+    "package": "PECHO.TRYSTORE",
+    "name": "PECHO",
+    "packageID": "04E9F6A5-509A-4DFD-AA20-4AD0BC04A81F",
+    "bytes": 17166,
+    "sha256": "98d6ee613b24504c0a84c691c5277a0a6f2d5255bb77595452c99f0b7dcb9bd2",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16233,
+        "sha256": "596fea6154f9a707fbf2f2156e1ba5aeb2c142d207b433189f747736d8271a18"
+      }
+    ]
+  },
+  {
+    "package": "CUELLO AIM.TRYSTORE",
+    "name": "CUELLO AIM",
+    "packageID": "6D7135EA-DCFD-4CD0-9C3F-F1A1CE1DC4B2",
+    "bytes": 17170,
+    "sha256": "43467c80512a4250a10a5bab5113e8254f093b2908309cafa2bc65f5dcb3db66",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16232,
+        "sha256": "d03c9fb76925e3c2df1c538ce71c6457d5e18e2e77b6ed0ac68ba8c0f9a9b6f7"
+      }
+    ]
+  },
+  {
+    "package": "DRAG.TRYSTORE",
+    "name": "DRAG",
+    "packageID": "D99D5594-078E-4081-93F4-F865DED971B0",
+    "bytes": 17165,
+    "sha256": "e0ccb3542cea9d58a9f1f2aba12578150b77342b2b93fe504cd50d1f6e6fb655",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16233,
+        "sha256": "fc59ab3bee0adca61d382b7236de271e0a5a67ba08a2ee3a259d0974b2477d50"
+      }
+    ]
+  },
+  {
+    "package": "CUELLO BALAS MAGICAS.TRYSTORE",
+    "name": "CUELLO BALAS MAGICAS",
+    "packageID": "13466D90-C929-4B72-8453-E577EE86C3B5",
+    "bytes": 17173,
+    "sha256": "b3955456be4745a7ddebd1ca9c813238434eaeeb48548d52c94f19924ff23ea1",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16223,
+        "sha256": "d5cbecfc9a1a8588a75682ee3e1b5023aca1c106f9fa6ee83972975644c61a1e"
+      }
+    ]
+  },
+  {
+    "package": "CUELLO OB55.TRYSTORE",
+    "name": "CUELLO OB55",
+    "packageID": "C449A289-0515-454C-BD1C-964FBC0B3B1A",
+    "bytes": 17164,
+    "sha256": "b3e281a8d0ede9039fa6e58b4ce25c9841bbcbd5f7fd34b85b3d8716e26875dd",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16225,
+        "sha256": "d89886746b4f770058feb9c40cd5ed70da69557cd44e05e5cf8930c8326e1a84"
+      }
+    ]
+  },
+  {
+    "package": "PECHO ACTUALIZADO.TRYSTORE",
+    "name": "PECHO ACTUALIZADO",
+    "packageID": "18A89847-6FF6-4897-BF3B-5C240F36D433",
+    "bytes": 17168,
+    "sha256": "0987b42792327dc090d7c551f1908d416be442dccae0b8655dfcd0b8644da0d5",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16221,
+        "sha256": "d9fd2fe1769f09d853ba38b694638af5f72a5d8d8cccae0ec5f5565acb121a31"
+      }
+    ]
+  },
+  {
+    "package": "PECHO SIN CABEZA.TRYSTORE",
+    "name": "PECHO SIN CABEZA",
+    "packageID": "01FEC422-FCDD-429C-BB09-EF491AEFB9D1",
+    "bytes": 17176,
+    "sha256": "2ad388043b7acd681822e327ed1d75f7a3aa6c474fcc163dc98d086b77ca891a",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar/assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "file": "assetindexer.dPZCmLmuumo4oaLW5H6oNbHz1EI~3D",
+        "bytes": 16230,
+        "sha256": "a081a715e560ac9127eecca15b4655410d3536937d8dd2818a8c77a236880e93"
+      }
+    ]
+  },
+  {
+    "package": "By GueboXit EFECT.TRYSTORE",
+    "name": "By GueboXit EFECT",
+    "packageID": "539A77BD-9C18-4FBE-B1EC-22322554C66E",
+    "bytes": 1652013,
+    "sha256": "e330a26664ee4c2e58286fa9da6016877376cb2890236d4cb00e2b6069f7f51c",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "file": "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "bytes": 1650997,
+        "sha256": "8760d918bea9cfcf8c8bc37dfdb5cf5c71d4d9e03dd33a2d79cc2732ee3de1ba"
+      }
+    ]
+  },
+  {
+    "package": "Sangrienta By GueboXit.TRYSTORE",
+    "name": "Sangrienta By GueboXit",
+    "packageID": "F2AA0886-67C4-43EC-99DB-23757157B8DC",
+    "bytes": 1652018,
+    "sha256": "004fa3d663a2cd87e3799e098c960c56cea21b18ff5d2b0a3ecf446743f90167",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "file": "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "bytes": 1650997,
+        "sha256": "55bb6753dbbf9f5d2de71b835d55ffba2cc30448c8c300cd35d6f650cb468f45"
+      }
+    ]
+  },
+  {
+    "package": "calabaza By GueboXit2.TRYSTORE",
+    "name": "calabaza By GueboXit2",
+    "packageID": "0D447309-891F-4EC1-BC37-2C3CCCE1585E",
+    "bytes": 1652017,
+    "sha256": "f7d50c81b757d15aa7206e58f5903919a446dab81e1b07298032e00c6cfb81db",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "file": "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "bytes": 1650997,
+        "sha256": "9fdba38945b0e744592957f37adc64ed1a7a4a320d4de00f595972de3f12e982"
+      }
+    ]
+  },
+  {
+    "package": "Smoke Nebula.TRYSTORE",
+    "name": "Smoke Nebula",
+    "packageID": "468A6B1A-E6CC-48BD-A6C3-5BE17BAEEE4C",
+    "bytes": 1652006,
+    "sha256": "1c330da15eb52b4d3650feca286b999ef284e9cc33eee47eab24afba4be0d79a",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "file": "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "bytes": 1650997,
+        "sha256": "ae9c8374c320578db5fe885a6ce7d27c6e2b51e2906053c60543e9bda47dbb1b"
+      }
+    ]
+  },
+  {
+    "package": "CARABELA By GueboXit.TRYSTORE",
+    "name": "CARABELA By GueboXit",
+    "packageID": "62D7A2B3-A565-45B7-8210-03DC05ED6812",
+    "bytes": 1652016,
+    "sha256": "d68b642920c95d683fb15d0c0842e10ac6dfb2b5baa16f69a656d033bb688b2b",
+    "rules": [
+      {
+        "bundleID": "com.dts.freefireth",
+        "path": "Documents/contentcache/Optional/ios/gameassetbundles/shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "file": "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D",
+        "bytes": 1650997,
+        "sha256": "8a2eddb91731b7b73694fad0cd1c50e2f2c58f899fd74d35722b9bc380c1f3e4"
+      }
+    ]
+  }
+]
