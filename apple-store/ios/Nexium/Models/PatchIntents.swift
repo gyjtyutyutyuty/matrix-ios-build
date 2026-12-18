@@ -107,6 +107,46 @@ struct NexiumShortcuts: AppShortcutsProvider {
         )
 
         AppShortcut(
+            intent: ActivatePatchIntent(patch: .antenaBalas),
+            phrases: [
+                "Activar antena balas en \(.applicationName)",
+                "Aplicar antena balas en \(.applicationName)",
+            ],
+            shortTitle: "Antena balas",
+            systemImageName: "antenna.radiowaves.left.and.right"
+        )
+
+        AppShortcut(
+            intent: ActivatePatchIntent(patch: .antenaCuello),
+            phrases: [
+                "Activar antena cuello en \(.applicationName)",
+                "Aplicar antena cuello en \(.applicationName)",
+            ],
+            shortTitle: "Antena cuello",
+            systemImageName: "antenna.radiowaves.left.and.right"
+        )
+
+        AppShortcut(
+            intent: ActivatePatchIntent(patch: .antenaDrag),
+            phrases: [
+                "Activar antena drag en \(.applicationName)",
+                "Aplicar antena drag en \(.applicationName)",
+            ],
+            shortTitle: "Antena drag",
+            systemImageName: "antenna.radiowaves.left.and.right"
+        )
+
+        AppShortcut(
+            intent: ActivatePatchIntent(patch: .antenaPecho),
+            phrases: [
+                "Activar antena pecho en \(.applicationName)",
+                "Aplicar antena pecho en \(.applicationName)",
+            ],
+            shortTitle: "Antena pecho",
+            systemImageName: "antenna.radiowaves.left.and.right"
+        )
+
+        AppShortcut(
             intent: RestorePatchIntent(),
             phrases: [
                 "Restaurar \(\.$patch) en \(.applicationName)",

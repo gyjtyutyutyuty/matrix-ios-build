@@ -94,7 +94,9 @@ logic.
   `pecho3105`, `cuello3105`, `cuello-drag`, `holo-blue`) parks the id and
   opens Inicio; `AimPatchPanel` runs it with the live license.
 - **Atajos:** the app exposes the `Activar parche NEXIUM` intent with a patch
-  picker (`PatchIntents.swift`). It opens the app and hands over the same id.
+  picker (`PatchIntents.swift`) and four direct shortcuts for `ANTENA BALAS`,
+  `ANTENA CUELLO`, `ANTENA DRAG` and `ANTENA PECHO`. It opens the app and hands
+  over the same id.
   The web card's **ATAJOS** button calls
   `shortcuts://run-shortcut?name=NEXIUM&input=text&text=<id>`; a one-time
   Shortcut that opens `nexium://patch/[Entrada]` is enough.
