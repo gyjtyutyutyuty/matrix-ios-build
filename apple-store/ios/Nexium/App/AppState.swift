@@ -539,18 +539,93 @@ final class AppState: ObservableObject {
     }
 
     /// Keeps the equipped set current while Home or Jugador is on screen.
-    /// The edge rebuilds the outfit URL from the equipped item ids, so changing
-    /// clothes in Free Fire yields a new URL and the stage downloads the new
-    /// merged GLB without a manual retry.
-    func watchPlayerIntel(every nanoseconds: UInt64 = 20_000_000_000) async {
-        await refreshPlayerIntel(force: true)
+    /// The Cloudflare edge watches the provider and pushes a new snapshot over
+    /// Server-Sent Events when the clothes change; the same snapshot carries a
+    /// fresh outfit URL, so the stage downloads the new merged GLB without a
+    /// manual retry. Older edges without /watch fall back to the 20s lookup.
+    func watchPlayerIntel() async {
+        var since: String?
+        var watchedUID: String?
+        var failures = 0
+
         while !Task.isCancelled {
-            do {
-                try await Task.sleep(nanoseconds: nanoseconds)
-            } catch {
+            let uid = prefs.uid.filter(Self.isASCIIDigit)
+            guard (5...15).contains(uid.count) else {
+                await refreshPlayerIntel(force: true)
                 return
             }
-            guard !Task.isCancelled else { return }
+            if watchedUID != uid {
+                watchedUID = uid
+                since = nil
+                failures = 0
+            }
+
+            do {
+                let stream = await playerIntelService.watch(uid: uid, since: since)
+                var received = false
+                for try await update in stream {
+                    received = true
+                    failures = 0
+                    guard !Task.isCancelled else { return }
+                    guard prefs.uid == uid else { break }
+                    since = update.etag
+                    playerIntel = update.snapshot
+                    lastIntelFetch = Date()
+                    playerIntelError = nil
+                    PlayerIntelCache.save(update.snapshot)
+                    let detected = update.snapshot.profile.region.uppercased()
+                    if detected.count == 2, detected != prefs.region {
+                        prefs.region = detected
+                    }
+                }
+                if Task.isCancelled { return }
+                if prefs.uid != uid {
+                    since = nil
+                }
+                if received {
+                    // Stream reached the end of its edge lifetime; resume from the last etag.
+                    if !(await pauseUnlessCancelled(400_000_000)) { return }
+                } else {
+                    failures += 1
+                    if !(await pauseUnlessCancelled(Self.watchBackoff(failures))) { return }
+                }
+            } catch is CancellationError {
+                return
+            } catch PlayerIntelError.unsupported {
+                await pollPlayerIntel(every: 20_000_000_000)
+                return
+            } catch PlayerIntelError.rateLimited {
+                // The edge asked to back off; do not hammer it on reconnect.
+                if !(await pauseUnlessCancelled(10_000_000_000)) { return }
+            } catch {
+                guard !Task.isCancelled else { return }
+                failures += 1
+                if playerIntel?.profile.uid != uid {
+                    playerIntel = PlayerIntelCache.load(uid: uid)
+                }
+                if !(await pauseUnlessCancelled(Self.watchBackoff(failures))) { return }
+            }
+        }
+    }
+
+    private static func watchBackoff(_ failures: Int) -> UInt64 {
+        let seconds = min(15, 1 << min(max(failures, 0), 4))
+        return UInt64(seconds) * 1_000_000_000
+    }
+
+    private func pauseUnlessCancelled(_ nanoseconds: UInt64) async -> Bool {
+        do {
+            try await Task.sleep(nanoseconds: nanoseconds)
+            return !Task.isCancelled
+        } catch {
+            return false
+        }
+    }
+
+    private func pollPlayerIntel(every nanoseconds: UInt64) async {
+        await refreshPlayerIntel(force: true)
+        while !Task.isCancelled {
+            if !(await pauseUnlessCancelled(nanoseconds)) { return }
             await refreshPlayerIntel(force: true)
         }
     }

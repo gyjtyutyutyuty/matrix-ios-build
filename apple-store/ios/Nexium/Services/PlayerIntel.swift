@@ -49,7 +49,7 @@ enum PlayerOutfitSlot: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-struct PlayerOutfitItem: Identifiable, Codable, Hashable {
+struct PlayerOutfitItem: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let name: String
     let slot: PlayerOutfitSlot
@@ -60,7 +60,7 @@ struct PlayerOutfitItem: Identifiable, Codable, Hashable {
     let has3D: Bool
 }
 
-struct PlayerIntelProfile: Identifiable, Codable, Hashable {
+struct PlayerIntelProfile: Identifiable, Codable, Hashable, Sendable {
     let uid: String
     let nickname: String
     let region: String
@@ -83,9 +83,16 @@ struct PlayerIntelProfile: Identifiable, Codable, Hashable {
     }
 }
 
-struct PlayerIntelSnapshot: Codable, Equatable {
+struct PlayerIntelSnapshot: Codable, Equatable, Sendable {
     let profile: PlayerIntelProfile
     let items: [PlayerOutfitItem]
+}
+
+/// One pushed snapshot from the edge watch stream plus the etag to resume
+/// from on reconnect.
+struct PlayerIntelUpdate: Sendable {
+    let snapshot: PlayerIntelSnapshot
+    let etag: String
 }
 
 /// Keeps the last resolved player for the selected UID so Home can paint the
@@ -123,6 +130,7 @@ enum PlayerIntelError: LocalizedError {
     case rateLimited
     case offline
     case service
+    case unsupported
     case invalidResponse
 
     var errorDescription: String? {
@@ -139,6 +147,8 @@ enum PlayerIntelError: LocalizedError {
             return "Sin conexión con el servicio de jugadores."
         case .service:
             return "El servicio de jugadores no respondió."
+        case .unsupported:
+            return "El servicio no soporta el seguimiento en vivo."
         case .invalidResponse:
             return "Respuesta ilegible del servicio de jugadores."
         }
@@ -160,8 +170,15 @@ actor PlayerIntelService {
         URL(string: "https://\(S.playerIntelHost)\(S.playerIntelPath)")
     }
 
+    private static var watchEndpoint: URL? {
+        profileEndpoint?
+            .deletingLastPathComponent()
+            .appendingPathComponent("watch")
+    }
+
     private static let gate = AsyncGate(value: 4)
     private let session: URLSession
+    private let watchSession: URLSession
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
@@ -171,6 +188,16 @@ actor PlayerIntelService {
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
         session = URLSession(configuration: configuration)
+
+        let streaming = URLSessionConfiguration.ephemeral
+        // The edge keeps the stream open for 45s with keepalives every 8s,
+        // so the idle timeout must outlast one poll cycle.
+        streaming.timeoutIntervalForRequest = 70
+        streaming.timeoutIntervalForResource = 90
+        streaming.requestCachePolicy = .reloadIgnoringLocalCacheData
+        streaming.httpCookieAcceptPolicy = .never
+        streaming.httpShouldSetCookies = false
+        watchSession = URLSession(configuration: streaming)
     }
 
     func lookup(uid rawUID: String) async throws -> PlayerIntelSnapshot {
@@ -239,6 +266,174 @@ actor PlayerIntelService {
         return Self.snapshot(from: payload, fallbackUID: uid)
     }
 
+    /// Subscribes to the edge Server-Sent Events watcher. The Worker polls the
+    /// provider while the connection is open and pushes a snapshot only when
+    /// the equipped clothes (or profile) change. The stream closes after the
+    /// Worker's ~45s lifetime; callers reconnect with the last etag.
+    func watch(uid rawUID: String, since: String?) -> AsyncThrowingStream<PlayerIntelUpdate, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task { [weak self] in
+                guard let self else {
+                    continuation.finish()
+                    return
+                }
+                do {
+                    try await self.streamWatch(uid: rawUID, since: since) { update in
+                        continuation.yield(update)
+                    }
+                    continuation.finish()
+                } catch is CancellationError {
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func streamWatch(
+        uid rawUID: String,
+        since: String?,
+        onUpdate: @escaping @Sendable (PlayerIntelUpdate) -> Void
+    ) async throws {
+        let uid = rawUID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (5...15).contains(uid.count), uid.allSatisfy(Self.isDigit) else {
+            throw PlayerIntelError.invalidID
+        }
+        guard let endpoint = Self.watchEndpoint else {
+            throw PlayerIntelError.service
+        }
+        guard var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {
+            throw PlayerIntelError.service
+        }
+        var query = [URLQueryItem(name: "uid", value: uid)]
+        let resumeETag = since?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !resumeETag.isEmpty {
+            query.append(URLQueryItem(name: "since", value: resumeETag))
+        }
+        components.queryItems = query
+        guard let url = components.url else { throw PlayerIntelError.service }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 70
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        request.setValue("MATRIX-iOS/2.0", forHTTPHeaderField: "User-Agent")
+        if !resumeETag.isEmpty {
+            request.setValue("\"\(resumeETag)\"", forHTTPHeaderField: "If-None-Match")
+        }
+
+        let bytes: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (bytes, response) = try await watchSession.bytes(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw PlayerIntelError.offline
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            throw PlayerIntelError.service
+        }
+        switch http.statusCode {
+        case 200:
+            break
+        case 400:
+            throw PlayerIntelError.invalidID
+        case 404, 405:
+            // An older edge without /watch: let the caller fall back to polling.
+            throw PlayerIntelError.unsupported
+        case 429:
+            throw PlayerIntelError.rateLimited
+        default:
+            throw PlayerIntelError.service
+        }
+
+        let decoder = JSONDecoder()
+        var event = ""
+        var dataLines: [String] = []
+        var lastEventID = ""
+
+        func dispatch() throws {
+            guard !dataLines.isEmpty else {
+                event = ""
+                return
+            }
+            let data = Data(dataLines.joined(separator: "\n").utf8)
+            let currentEvent = event.isEmpty ? "message" : event
+            let currentID = lastEventID
+            event = ""
+            dataLines = []
+
+            switch currentEvent {
+            case "profile":
+                let payload = try decoder.decode(RemoteProfile.self, from: data)
+                let snapshot = Self.snapshot(from: payload, fallbackUID: uid)
+                let etag = payload.etag ?? currentID
+                onUpdate(PlayerIntelUpdate(snapshot: snapshot, etag: etag))
+            case "error":
+                let payload = try? decoder.decode(WatchError.self, from: data)
+                if payload?.status == 429 || payload?.error == "provider_rate_limited" {
+                    throw PlayerIntelError.rateLimited
+                }
+                throw PlayerIntelError.service
+            default:
+                break
+            }
+        }
+
+        do {
+            for try await line in bytes.lines {
+                if Task.isCancelled { throw CancellationError() }
+                if line.isEmpty {
+                    try dispatch()
+                    continue
+                }
+                if line.hasPrefix(":") {
+                    continue
+                }
+                let field: String
+                let value: String
+                if let colon = line.firstIndex(of: ":") {
+                    field = String(line[..<colon])
+                    var rest = String(line[line.index(after: colon)...])
+                    if rest.hasPrefix(" ") { rest.removeFirst() }
+                    value = rest
+                } else {
+                    field = line
+                    value = ""
+                }
+                switch field {
+                case "event":
+                    event = value
+                case "data":
+                    dataLines.append(value)
+                case "id":
+                    lastEventID = value
+                default:
+                    break
+                }
+            }
+            try dispatch()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw error
+        }
+    }
+
+    private struct WatchError: Decodable {
+        let error: String?
+        let status: Int?
+    }
+
     private static func isDigit(_ character: Character) -> Bool {
         character.isASCII && character.isNumber
     }
@@ -305,6 +500,7 @@ actor PlayerIntelService {
         let rank: String?
         let rankPoints: Int?
         let at: String?
+        let etag: String?
         let items: [RemoteItem]?
     }
 
