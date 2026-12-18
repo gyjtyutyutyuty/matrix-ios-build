@@ -46,17 +46,17 @@ enum Entitlement {
     // MARK: - Decision
 
     static func evaluate(fresh: Bool = false) -> Grant {
-        // 1. The binary has to be the one that was sealed.
-        guard integrity(fresh: fresh).valid else {
-            return .denied("No se pudo verificar la build.")
-        }
+        // The binary seal is reported by `SecurityCore`, not enforced here.
+        // Every sideload path re-signs or decrypts the Mach-O, so a strict
+        // text digest would lock out honest installs; the signed token and the
+        // edge remain the gate.
 
-        // 2. A clock that moved backwards invalidates offline grace.
+        // 1. A clock that moved backwards invalidates offline grace.
         guard !ClockGuard.isRolledBack else {
             return .denied("La fecha del equipo no es válida.")
         }
 
-        // 3. A token that does not verify is not a license.
+        // 2. A token that does not verify is not a license.
         guard
             let raw = SecureStore.loadString(account: S.keychainLicense),
             !raw.isEmpty

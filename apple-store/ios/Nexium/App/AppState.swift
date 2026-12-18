@@ -287,8 +287,9 @@ final class AppState: ObservableObject {
             license = cached
         }
 
-        // The panel opens only when the token, the seal and the clock all
-        // agree, not because a cached snapshot said `active`.
+        // The panel opens only when the token and the clock agree, not
+        // because a cached snapshot said `active`. The binary seal is reported
+        // in Ajustes but no longer gates a re-signed or decrypted install.
         unlocked = Entitlement.isUnlocked
 
         ready = true

@@ -90,10 +90,11 @@ enum SecurityCore {
 
         let integrity = Entitlement.integrity()
         if !integrity.valid {
-            // Binary drift blocks on its own: 80 is above the hostile line, so
-            // a repack cannot become "suspicious but usable".
-            tamper.append(ThreatSignal(code: "integrity", weight: 80,
-                                       detail: integrity.failures.joined(separator: "; ")))
+            // Reported, never scored. Sideload and decrypt tools rewrite the
+            // Mach-O, so a text-digest mismatch is normal on an honest install;
+            // the signed token and the edge are the real gate.
+            environmentSignals.append(ThreatSignal(code: "integrity", weight: 0,
+                                                   detail: integrity.failures.joined(separator: "; ")))
         }
 
         // FairPlay state is reported, never scored: an unsigned build carries

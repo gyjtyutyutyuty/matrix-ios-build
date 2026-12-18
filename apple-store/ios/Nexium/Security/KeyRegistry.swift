@@ -44,11 +44,14 @@ enum KeyRegistry {
         defer { lock.unlock() }
         if let cached { return cached }
 
+        // The manifest can rotate the key only when its signature verifies.
+        // A sideloaded or decrypted build rewrites the Mach-O and often drops
+        // the manifest, so the same public key is also compiled in. It is a
+        // verification key, not a secret: the token still needs the edge's
+        // private half.
         let resolved: Data
         if let sealed = IntegrityGuard.manifestKeys()?.license, sealed.count == 32 {
             resolved = sealed
-        } else if requiresSeal {
-            resolved = Data()
         } else {
             resolved = unsealedLicense
         }
