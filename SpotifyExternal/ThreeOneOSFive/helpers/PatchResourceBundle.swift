@@ -177,6 +177,21 @@ enum PatchResourceBundle {
         return request
     }
 
+    /// Licence-gated helper retained for the character vault feed. Patch
+    /// packages use `publicRequest` and never call this.
+    static func authenticatedRequest(
+        url: URL,
+        credentials: PatchFeedCredentials
+    ) -> URLRequest {
+        var request = publicRequest(url: url)
+        request.setValue("Bearer \(credentials.licenseKey)", forHTTPHeaderField: "Authorization")
+        request.setValue(credentials.deviceID, forHTTPHeaderField: "X-TryStore-Device-ID")
+        if let token = credentials.feedToken, !token.isEmpty {
+            request.setValue(token, forHTTPHeaderField: "X-TryStore-Feed-Token")
+        }
+        return request
+    }
+
     private static func isTrustedPackageURL(_ url: URL, filename: String, digest: String) -> Bool {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               components.scheme?.lowercased() == "https",

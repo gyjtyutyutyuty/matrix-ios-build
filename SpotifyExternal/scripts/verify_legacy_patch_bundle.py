@@ -240,10 +240,17 @@ def check_source() -> None:
             "resource client host is not the public feed host")
     require("RrxJgZTY9C41WTQyO6+XNHmXp4jI7p6H2ppKwj2qC2o=" in resource,
             "resource client pinned manifest key is missing")
-    for forbidden in ("Authorization", "X-TryStore-Device-ID", "X-TryStore-Feed-Token",
-                      "authenticatedRequest"):
-        require(forbidden not in resource,
-                f"resource client still sends legacy auth field: {forbidden}")
+    require("static func authenticatedRequest(" in resource,
+            "character vault auth request helper is missing")
+    patch_load = resource.split("static func load(expected:", 1)[-1].split(
+        "static func verifyManifest", 1
+    )[0]
+    require("publicRequest(url:" in patch_load
+            and "authenticatedRequest" not in patch_load
+            and "Authorization" not in patch_load
+            and "X-TryStore-Device-ID" not in patch_load
+            and "X-TryStore-Feed-Token" not in patch_load,
+            "public patch feed sync still uses legacy authenticated requests")
     for required in ("x-trystore-signature", "verifyManifest", "SHA256.hash(data: data)",
                      "isTrustedPackageURL", "data.count == entry.size",
                      "data.count <= maximumPackageSize"):
