@@ -48,7 +48,7 @@ SHADER_PATH = (
 SHADER_FILE = "shaders.BMhRmCsrcU9ZiRDgeggTMr1deoc~3D"
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "ThreeOneOSFive" / "Patches"
+OUT = ROOT / "feed-source" / "Patches"
 RAW = ROOT.parent / "out" / "patches" / "raw"
 ANTENA = Path(
     os.environ.get(

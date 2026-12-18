@@ -93,7 +93,6 @@
 		A7D100000000000000000006 /* CharacterCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D100000000000000000005; };
 		A7D100000000000000000008 /* CompatibilityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D100000000000000000007; };
 		A7D10000000000000000000A /* externalios.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = A7D100000000000000000009; };
-		A7D10000000000000000000C /* Patches in Resources */ = {isa = PBXBuildFile; fileRef = A7D10000000000000000000B; };
 		A7D10000000000000000000E /* ExternalScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D10000000000000000000D; };
 		C72100000000000000000002 /* PlayerIntel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72100000000000000000001; };
 		C72100000000000000000004 /* GarmentModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72100000000000000000003; };
@@ -210,7 +209,6 @@
 		A7D100000000000000000005 /* CharacterCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterCarousel.swift; sourceTree = "<group>"; };
 		A7D100000000000000000007 /* CompatibilityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityView.swift; sourceTree = "<group>"; };
 		A7D100000000000000000009 /* externalios.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = externalios.mp4; sourceTree = "<group>"; };
-		A7D10000000000000000000B /* Patches */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Patches; sourceTree = "<group>"; };
 		A7D10000000000000000000D /* ExternalScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalScreens.swift; sourceTree = "<group>"; };
 		C72100000000000000000001 /* PlayerIntel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerIntel.swift; sourceTree = "<group>"; };
 		C72100000000000000000003 /* GarmentModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentModel.swift; sourceTree = "<group>"; };
@@ -252,7 +250,6 @@
 				3105A120 /* Localizable.strings */,
 					3105A031 /* Assets.xcassets */,
 				A7D100000000000000000009 /* externalios.mp4 */,
-				A7D10000000000000000000B /* Patches */,
 								3105K203 /* AirliftFFI.xcframework */,
 			);
 			path = ThreeOneOSFive;
@@ -470,7 +467,6 @@
 					3105A211,
 					3105A228,
 					A7D10000000000000000000A,
-					A7D10000000000000000000C,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

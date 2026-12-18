@@ -1,0 +1,10 @@
+name = "spotify-external-feed"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+# Public signed patch feed for the Spotify External IPA. Values are uploaded
+# by publish_patches.py under `spotify-external/`.
+[[kv_namespaces]]
+binding = "PATCHES"
+id = "6223175333f14f9c8bea7eb41e7c1e4e"

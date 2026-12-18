@@ -169,10 +169,7 @@ struct HomeView: View {
             }
         }
         .task {
-            patchStore.installLocalPatchesIfNeeded()
-            if !ExternalConfig.localMode {
-                patchStore.installBundledResources(credentials: licenseManager.patchFeedCredentials())
-            }
+            patchStore.installFeedResourcesIfNeeded()
             patchStore.reload()
         }
         .task {
@@ -1211,10 +1208,7 @@ private struct DashboardView: View {
         .tint(AppTheme.accent)
         .preferredColorScheme(.dark)
         .task {
-            patchStore.installLocalPatchesIfNeeded()
-            if !ExternalConfig.localMode {
-                patchStore.installBundledResources(credentials: licenseManager.patchFeedCredentials())
-            }
+            patchStore.installFeedResourcesIfNeeded()
         }
         .task(id: ambientPulseID) {
             guard ambientPulseID > 0 else { return }
@@ -2560,10 +2554,7 @@ private struct FreeFirePatchView: View {
     private func loadPatchLibrary() async {
         isLoading = true
         loadError = nil
-        store.installLocalPatchesIfNeeded()
-        if !ExternalConfig.localMode {
-            store.installBundledResources(credentials: licenseManager.patchFeedCredentials())
-        }
+        store.installFeedResourcesIfNeeded()
         store.reload()
         isLoading = false
     }
@@ -2768,16 +2759,8 @@ private struct PatchesView: View {
             .tint(AppTheme.accent)
         }
         .task {
-            patchStore.installLocalPatchesIfNeeded()
-            if !ExternalConfig.localMode {
-                patchStore.installBundledResources(credentials: licenseManager.patchFeedCredentials())
-            }
+            patchStore.installFeedResourcesIfNeeded()
             patchStore.reload()
-        }
-        .onChange(of: licenseManager.isActive) { isActive in
-            patchStore.installLocalPatchesIfNeeded()
-            guard isActive, !ExternalConfig.localMode else { return }
-            patchStore.installBundledResources(credentials: licenseManager.patchFeedCredentials())
         }
         .alert(item: $patchStore.alert) { alert in
             let title = Text(language.text(alert.titleKey))

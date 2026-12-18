@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
 
+/// Credentials for the legacy licence-gated character vault feed. Patch
+/// packages come from the public signed feed and do not use these.
 struct PatchFeedCredentials: Sendable {
     let licenseKey: String
     let deviceID: String
@@ -16,7 +18,7 @@ enum PatchFeedError: Error {
 }
 
 enum PatchResourceBundle {
-    private static let expectedHost = "trystore-patch-feed.burgoajustin.workers.dev"
+    private static let expectedHost = "spotify-external-feed.burgoajustin.workers.dev"
     private static let maximumPackageSize = 8 * 1024 * 1024
     private static let signatureHeader = "x-trystore-signature"
     private static let manifestPublicKeyBase64 = "RrxJgZTY9C41WTQyO6+XNHmXp4jI7p6H2ppKwj2qC2o="
@@ -46,10 +48,7 @@ enum PatchResourceBundle {
         return baseURL
     }
 
-    static func load(
-        credentials: PatchFeedCredentials,
-        expected: [BundledPatch]
-    ) async throws -> [String: Data] {
+    static func load(expected: [BundledPatch]) async throws -> [String: Data] {
         guard let baseURL = configuredBaseURL() else {
             throw PatchFeedError.configuration
         }
@@ -68,7 +67,7 @@ enum PatchResourceBundle {
         for attempt in 0..<3 {
             do {
                 let (data, manifestResponse) = try await session.data(
-                    for: authenticatedRequest(url: manifestURL, credentials: credentials)
+                    for: publicRequest(url: manifestURL)
                 )
                 guard let manifestHTTP = manifestResponse as? HTTPURLResponse,
                       manifestHTTP.statusCode == 200,
@@ -120,7 +119,7 @@ enum PatchResourceBundle {
             for attempt in 0..<3 {
                 do {
                     let (data, response) = try await session.data(
-                        for: authenticatedRequest(url: entry.url, credentials: credentials)
+                        for: publicRequest(url: entry.url)
                     )
                     guard let http = response as? HTTPURLResponse,
                           http.statusCode == 200,
@@ -168,19 +167,11 @@ enum PatchResourceBundle {
         return Data(base64Encoded: normalized)
     }
 
-    static func authenticatedRequest(
-        url: URL,
-        credentials: PatchFeedCredentials
-    ) -> URLRequest {
+    static func publicRequest(url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 25
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue("Bearer \(credentials.licenseKey)", forHTTPHeaderField: "Authorization")
-        request.setValue(credentials.deviceID, forHTTPHeaderField: "X-TryStore-Device-ID")
-        if let token = credentials.feedToken, !token.isEmpty {
-            request.setValue(token, forHTTPHeaderField: "X-TryStore-Feed-Token")
-        }
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
         request.setValue("application/octet-stream, application/json", forHTTPHeaderField: "Accept")
         return request

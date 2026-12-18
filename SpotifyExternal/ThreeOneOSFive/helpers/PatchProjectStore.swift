@@ -103,76 +103,22 @@ final class PatchProjectStore: ObservableObject {
     private var pendingUnlock: PendingUnlock?
     private let game: FreeFireGame
     private var didInstallRemoteResources = false
-    private var didInstallLocalPatches = false
 
     init(game: FreeFireGame = .th) {
         self.game = game
         reload()
     }
 
-    /// Installs the plaintext-key packages that ship in the app bundle. This is
-    /// the offline path: no licence, no feed, no network. Packages are copied
-    /// into the protected package root once, then the normal library load and
-    /// apply pipeline takes over.
-    func installLocalPatchesIfNeeded() {
-        guard !didInstallLocalPatches else { return }
-        didInstallLocalPatches = true
-        Task.detached(priority: .utility) { [weak self] in
-            let fileManager = FileManager.default
-            guard let folder = Bundle.main.url(forResource: "Patches", withExtension: nil) else {
-                await MainActor.run { self?.reload() }
-                return
-            }
-            let urls = (try? fileManager.contentsOfDirectory(
-                at: folder,
-                includingPropertiesForKeys: nil,
-                options: [.skipsHiddenFiles]
-            )) ?? []
-            for url in urls where ["trystore", "3105"].contains(url.pathExtension.lowercased()) {
-                guard let data = try? Data(contentsOf: url) else { continue }
-                let name = url.deletingPathExtension().lastPathComponent
-                _ = PatchProjectLibrary.installBundledPackageDataIfNeeded(
-                    data,
-                    projectName: name,
-                    fileManager: fileManager
-                )
-            }
-            await MainActor.run { self?.reload() }
-        }
-    }
-
-    func installBundledResources(credentials: PatchFeedCredentials?) {
-        guard !didInstallRemoteResources, !isBusy, let credentials else { return }
+    /// Fetches the public signed manifest and installs any missing packages.
+    /// Cached packages in Application Support remain the fallback when the
+    /// feed is unreachable, so a cold launch still renders an existing library.
+    func installFeedResourcesIfNeeded() {
+        guard !didInstallRemoteResources, !isBusy else { return }
         isBusy = true
         Task { [weak self] in
             guard let self else { return }
             do {
-                // Packages are wrapped under a key the feed releases only to an
-                // authenticated device. Fetch it before decoding, otherwise a
-                // cached licence would still leave every package unreadable.
-                // Ask on every sync. The feed owns the served key version, so a
-                // rotation is otherwise invisible to an install that already
-                // holds a key. A transport failure still falls back to the
-                // cached key; a rejected licence does not.
-                do {
-                    try await PatchBundleKeyStore.refresh(
-                        licenseKey: credentials.licenseKey,
-                        deviceID: credentials.deviceID
-                    )
-                } catch {
-                    // A rejected refresh is only fatal when there is no cached
-                    // key to read the packages with. The licence itself was
-                    // already settled before this sync ran.
-                    guard PatchBundleKeyStore.cachedKey() != nil else { throw error }
-                    log("patch: bundle key refresh unavailable, using the cached key")
-                }
-                let refreshed = PatchFeedCredentials(
-                    licenseKey: credentials.licenseKey,
-                    deviceID: credentials.deviceID,
-                    feedToken: PatchBundleKeyStore.cachedFeedToken()
-                )
                 let resources = try await PatchResourceBundle.load(
-                    credentials: refreshed,
                     expected: self.game.bundledPatches
                 )
                 for obsolete in [
@@ -204,20 +150,23 @@ final class PatchProjectStore: ObservableObject {
                 self.reload()
                 self.isBusy = false
                 if failures.isEmpty {
-                    log("patch: authenticated remote sync complete")
+                    log("patch: public feed sync complete")
                 } else {
                     // One package the feed cannot hand over must not fail the
                     // whole library, and "check the link" is the wrong story
                     // when the bytes arrived and only the envelope was wrong.
-                    log("patch: authenticated remote sync incomplete: \(failures.joined(separator: ", "))")
-                    if failures.count == self.game.bundledPatches.count {
+                    log("patch: public feed sync incomplete: \(failures.joined(separator: ", "))")
+                    if failures.count == self.game.bundledPatches.count, self.items.isEmpty {
                         self.present(.remoteImportFailed)
                     }
                 }
             } catch {
                 self.isBusy = false
-                self.present(.remoteImportFailed)
-                log("patch: authenticated remote patch sync failed: \(error)")
+                self.reload()
+                log("patch: public feed sync failed: \(error)")
+                if self.items.isEmpty {
+                    self.present(.remoteImportFailed)
+                }
             }
         }
     }
@@ -469,15 +418,12 @@ final class PatchProjectStore: ObservableObject {
     private static func group(for item: PatchLibraryItem) -> PatchToggleGroup? {
         let name = item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent
         switch name {
-        case "HEAD", "NECK", "HS PESSCOSO", "HS SLA PECHO", "BALAS",
-             "PECHO", "CUELLO AIM", "DRAG",
-             "PECHO ACTUALIZADO", "CUELLO OB55", "PECHO SIN CABEZA", "AVATAR TXT":
+        case "PECHO", "CUELLO AIM", "DRAG", "PECHO ACTUALIZADO",
+             "CUELLO OB55", "PECHO SIN CABEZA", "AVATAR TXT":
             return .aim
-        case "TryStore", "Balas Magicas", "Drag con Cuello", "Aimbot Pecho", "Pecho3105", "CUELLO3105",
-             "CUELLO BALAS MAGICAS":
+        case "CUELLO BALAS MAGICAS":
             return .antena
-        case "HOLOGRAMA EXCLUSIVO", "HOLOGRAMA EXCLUSIVO VERDE", "HOLOGRAMA EXCLUSIVO ROSADO", "ARMAS", "EXCLUSIVO AZUL",
-             "HOLO AZUL", "HOLO BLANCO CELESTE", "HOLO PERSONAJE AMARILLO", "HOLO PERSONAJES",
+        case "HOLO AZUL", "HOLO BLANCO CELESTE", "HOLO PERSONAJE AMARILLO", "HOLO PERSONAJES",
              "HOLO RAIMBOW", "HOLO RAIMBOW V2", "HOLO VERDE",
              "By GueboXit EFECT", "Sangrienta By GueboXit", "calabaza By GueboXit2",
              "Smoke Nebula", "CARABELA By GueboXit":

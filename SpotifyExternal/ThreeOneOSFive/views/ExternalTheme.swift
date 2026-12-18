@@ -7,8 +7,8 @@ import UIKit
 /// all carry the GREGG HACK namespace; the patch container format and the feed
 /// host keep their historical names so existing packages still decode.
 enum ExternalConfig {
-    /// Local build: bundled patches open without a licence round-trip. The
-    /// licence machinery is still compiled and still gates remote packages.
+    /// Local build: bypasses the licence gate. Patch delivery comes from the
+    /// public signed feed and needs no licence round-trip.
     static let localMode = true
 
     static let brandName = "Spotify External"

@@ -323,7 +323,7 @@ struct ExternalHomeView: View {
             .tint(AppTheme.accent)
         }
         .task {
-            patchStore.installLocalPatchesIfNeeded()
+            patchStore.installFeedResourcesIfNeeded()
             patchStore.reload()
         }
         .onAppear {
@@ -821,7 +821,7 @@ struct ExternalPatchesView: View {
             .tint(AppTheme.accent)
         }
         .task {
-            patchStore.installLocalPatchesIfNeeded()
+            patchStore.installFeedResourcesIfNeeded()
             patchStore.reload()
         }
         .onChange(of: tab) { newTab in

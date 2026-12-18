@@ -94,7 +94,7 @@ struct PatchProjectsView: View {
                 )
             }
             .task {
-                store.installBundledResources(credentials: licenseManager.patchFeedCredentials())
+                store.installFeedResourcesIfNeeded()
             }
         }
     }
@@ -134,7 +134,8 @@ struct PatchProjectsView: View {
     }
 
     private static func displayName(of item: PatchLibraryItem) -> String {
-        item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent
+        let rawName = item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent
+        return PatchProjectLibrary.displayTitle(for: rawName)
     }
 
     /// The stage, the character switch and the one action that matters. A
@@ -462,7 +463,8 @@ private struct PatchProjectTile: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.project?.name ?? language.text("patch.locked_project"))
+                Text(item.project.map { PatchProjectLibrary.displayTitle(for: $0.name) }
+                    ?? language.text("patch.locked_project"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(2)
@@ -646,7 +648,7 @@ struct PatchProjectDetailView: View {
                             NavigationLink {
                                 FileBrowserView(
                                     containerPath: workspaceURL.path,
-                                    title: project.name,
+                                    title: PatchProjectLibrary.displayTitle(for: project.name),
                                     bundleID: nil
                                 )
                             } label: {
@@ -753,7 +755,8 @@ struct PatchProjectDetailView: View {
                 }
             }
         }
-        .navigationTitle(item?.project?.name ?? language.text("patch.title"))
+        .navigationTitle(item?.project.map { PatchProjectLibrary.displayTitle(for: $0.name) }
+            ?? language.text("patch.title"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
             if let transaction {

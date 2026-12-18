@@ -21,18 +21,33 @@ struct PatchPasswordRequest: Identifiable {
 
 enum PatchProjectLibrary {
     private static let bundledProjectIDs: [String: UUID] = [
-        "HOLOGRAMA EXCLUSIVO VERDE": UUID(uuidString: "B1672AC3-AE42-4A0A-9A11-02A54C2C8F10")!,
-        "HOLOGRAMA EXCLUSIVO ROSADO": UUID(uuidString: "2E5D8A71-3C4B-4F92-8D6A-7715C8E34B20")!
+        "HOLO AZUL": UUID(uuidString: "8742E495-2F13-427A-9C3F-28C1FDE4E9D6")!,
+        "HOLO BLANCO CELESTE": UUID(uuidString: "EAFC5D1B-C885-4977-90D5-CFEFAD40A6BC")!,
+        "HOLO PERSONAJE AMARILLO": UUID(uuidString: "AA45FB32-DAC6-46F6-960C-BEDA5F09569A")!,
+        "HOLO PERSONAJES": UUID(uuidString: "06FBFBFD-D6AD-42B6-93C4-1B5692B1F0DD")!,
+        "HOLO RAIMBOW": UUID(uuidString: "08C4588A-328F-4E55-AB38-68F40C15EB95")!,
+        "HOLO RAIMBOW V2": UUID(uuidString: "B3A5D3D3-FFBD-4F2C-9632-93614F273ED7")!,
+        "HOLO VERDE": UUID(uuidString: "79D24045-106A-4AF8-84D2-D7B9827CEAE5")!,
+        "AVATAR TXT": UUID(uuidString: "990DA34E-EE4A-4F4F-97D8-82FC83E56ADE")!,
+        "PECHO": UUID(uuidString: "04E9F6A5-509A-4DFD-AA20-4AD0BC04A81F")!,
+        "CUELLO AIM": UUID(uuidString: "6D7135EA-DCFD-4CD0-9C3F-F1A1CE1DC4B2")!,
+        "DRAG": UUID(uuidString: "D99D5594-078E-4081-93F4-F865DED971B0")!,
+        "CUELLO BALAS MAGICAS": UUID(uuidString: "13466D90-C929-4B72-8453-E577EE86C3B5")!,
+        "CUELLO OB55": UUID(uuidString: "C449A289-0515-454C-BD1C-964FBC0B3B1A")!,
+        "PECHO ACTUALIZADO": UUID(uuidString: "18A89847-6FF6-4897-BF3B-5C240F36D433")!,
+        "PECHO SIN CABEZA": UUID(uuidString: "01FEC422-FCDD-429C-BB09-EF491AEFB9D1")!,
+        "By GueboXit EFECT": UUID(uuidString: "539A77BD-9C18-4FBE-B1EC-22322554C66E")!,
+        "Sangrienta By GueboXit": UUID(uuidString: "F2AA0886-67C4-43EC-99DB-23757157B8DC")!,
+        "calabaza By GueboXit2": UUID(uuidString: "0D447309-891F-4EC1-BC37-2C3CCCE1585E")!,
+        "Smoke Nebula": UUID(uuidString: "468A6B1A-E6CC-48BD-A6C3-5BE17BAEEE4C")!,
+        "CARABELA By GueboXit": UUID(uuidString: "62D7A2B3-A565-45B7-8210-03DC05ED6812")!
     ]
     private static let supportedPackageExtensions: Set<String> = ["trystore", "3105"]
     private static let bundledProjectNames: Set<String> = [
-        "HEAD", "NECK", "HS PESSCOSO", "HS SLA PECHO", "EXCLUSIVO AZUL", "TryStore", "Balas Magicas",
-        "HOLOGRAMA EXCLUSIVO", "HOLOGRAMA EXCLUSIVO VERDE", "HOLOGRAMA EXCLUSIVO ROSADO",
-        "Drag con Cuello", "Pecho3105", "CUELLO3105",
-        "PECHO", "CUELLO AIM", "DRAG", "CUELLO BALAS MAGICAS",
-        "PECHO ACTUALIZADO", "CUELLO OB55", "PECHO SIN CABEZA", "AVATAR TXT",
         "HOLO AZUL", "HOLO BLANCO CELESTE", "HOLO PERSONAJE AMARILLO", "HOLO PERSONAJES",
-        "HOLO RAIMBOW", "HOLO RAIMBOW V2", "HOLO VERDE",
+        "HOLO RAIMBOW", "HOLO RAIMBOW V2", "HOLO VERDE", "AVATAR TXT",
+        "PECHO", "CUELLO AIM", "DRAG", "CUELLO BALAS MAGICAS",
+        "CUELLO OB55", "PECHO ACTUALIZADO", "PECHO SIN CABEZA",
         "By GueboXit EFECT", "Sangrienta By GueboXit", "calabaza By GueboXit2",
         "Smoke Nebula", "CARABELA By GueboXit"
     ]
@@ -41,50 +56,62 @@ enum PatchProjectLibrary {
     /// edited, even before the signed feed has a chance to repair it. A feed
     /// install overwrites the stored fingerprint with the payload it delivered.
     private static let bundledPayloadFingerprints: [UUID: String] = [
-        UUID(uuidString: "668D6990-D407-439F-8846-2AC6E03498BA")!: "ad023df96e09a81fe4b5a776a2396b449f300a8ee4c6037874f00ef2d726ede4",
-        UUID(uuidString: "74028F92-DE35-43F0-8E40-423D10EE3D42")!: "82afb625c0a319127a607934e509bd7448efa82246cab13ef274fe27555f0504",
-        UUID(uuidString: "6E3DE2CA-1F8D-435F-A366-7692994D0094")!: "a55fb498b7bfc0e785c556a22f56637d5471ab225f09e88ed461057707a14eed",
-        UUID(uuidString: "6A510E8A-A467-48D3-B81D-7B6E482FEFCB")!: "89fb8543ed57a68e3ef3985d0fb7769de572e7b2fb8066e0d8391732683a4ef4",
-        UUID(uuidString: "1B7B4E1F-027B-4747-A933-2F545DC19DE2")!: "3639ef703b2a87685ebb5283eb41c4464d7c018b2534748383ecd13cca398563",
-        UUID(uuidString: "42CE925C-05DF-4D95-8DE0-E229BE02E599")!: "8e7468115ee151bda82c24f4985ccfe85252da923e43ff1945703392c59cea21",
-        UUID(uuidString: "238F5D33-18AB-448C-9687-9C43D52EB047")!: "50f1331ad5f4bf24d7668437ef9cef276582f9febac64c80cbdde3d28c0b928a",
-        UUID(uuidString: "B1672AC3-AE42-4A0A-9A11-02A54C2C8F10")!: "98e854db4cbb76daba25dbf868de35c2ae30151ae64a49f3ef7ab5b2856ab362",
-        UUID(uuidString: "2E5D8A71-3C4B-4F92-8D6A-7715C8E34B20")!: "9a3692209ec509547dff9f642416fd329ad46478ed47f54f2b9d91b484c0dead",
-        UUID(uuidString: "730F4929-EAF2-47D8-8EC1-39210322E46F")!: "326b4f3c99fdcb8968aef964db942ef557a3ac070c26fe91111416c524754291",
-        UUID(uuidString: "68F2ACB2-2464-4CC3-ABFA-30D29077A81B")!: "e8fa800ae6ed75ceb8b3c13aa234775017c30a28d7ed025910d0a9423f0cba47",
-        UUID(uuidString: "0F13736C-D7A2-4E02-AC21-40DFC8463F89")!: "d6545ed17594911430e378a28d6c81c07057517c6a2f5f682355e2e62aeb11e2"
+        UUID(uuidString: "8742E495-2F13-427A-9C3F-28C1FDE4E9D6")!: "ea9611a9bc04daec105392d21d490677cc863cb2e16a5c99df08b1362fdd7f16",
+        UUID(uuidString: "EAFC5D1B-C885-4977-90D5-CFEFAD40A6BC")!: "68191188eb4560fb90794c21bb26f979429bc002c9ffbd87e2e58631b6768ec2",
+        UUID(uuidString: "AA45FB32-DAC6-46F6-960C-BEDA5F09569A")!: "98755e8425ce070f7a8e80c2bde001c5fb5f3d6906ac1ab4dd18826ce64dd213",
+        UUID(uuidString: "06FBFBFD-D6AD-42B6-93C4-1B5692B1F0DD")!: "024ce2fa1f8266f80c1e0b3e9edec89ee1c83a0c339311c7b8f2c143bb961b76",
+        UUID(uuidString: "08C4588A-328F-4E55-AB38-68F40C15EB95")!: "099749fb5350419065025149e1741b2c28f7d28e177dc0b5e28a5d4158ab012f",
+        UUID(uuidString: "B3A5D3D3-FFBD-4F2C-9632-93614F273ED7")!: "f711c70f5886cc6b6bb46e03c1751ff82cc50a4dbea42399780d72fde66a3dca",
+        UUID(uuidString: "79D24045-106A-4AF8-84D2-D7B9827CEAE5")!: "fb99bce9c34b03a05f0f762c9c7dd1de47d6dd1b665a82362fe82026a314ee73",
+        UUID(uuidString: "990DA34E-EE4A-4F4F-97D8-82FC83E56ADE")!: "5fc46f4c1f00d69be647c9e11ad75747268ae49fab41c618e85b63c4623e0fcd",
+        UUID(uuidString: "04E9F6A5-509A-4DFD-AA20-4AD0BC04A81F")!: "a3d736bacbf0aaef26b79e86eb3d133df3819428d4c5b9674a8c9dd18849a3ec",
+        UUID(uuidString: "6D7135EA-DCFD-4CD0-9C3F-F1A1CE1DC4B2")!: "bdeeb82d5e52922c6aba09b12edc9fa8142080225459a505fe99d0276d722902",
+        UUID(uuidString: "D99D5594-078E-4081-93F4-F865DED971B0")!: "5f0d2210a680a3f18adc046d7fb25760c2f01b1b39b01fc0c214d8f1086ef75b",
+        UUID(uuidString: "13466D90-C929-4B72-8453-E577EE86C3B5")!: "d4b9140b4bc9d6bd4399d991145551edd1a17c114b79bb2a6db62f6758ee08f0",
+        UUID(uuidString: "C449A289-0515-454C-BD1C-964FBC0B3B1A")!: "f11e3ffe12aab8e8b80ced7458f097f2119fec736c4599835c28c56ac6a5b495",
+        UUID(uuidString: "18A89847-6FF6-4897-BF3B-5C240F36D433")!: "ec34abe08acd6cf3c67e8fef7fbbb5cd8e03509a06484eea33298ede582094e4",
+        UUID(uuidString: "01FEC422-FCDD-429C-BB09-EF491AEFB9D1")!: "c925404a0e2fa684e78ef3d255cdca0a44c8c0bf8170e6bb44524ee9e4fe822b",
+        UUID(uuidString: "539A77BD-9C18-4FBE-B1EC-22322554C66E")!: "edafa035ff3462eb92eab071ce6ed00fcbb2313aa950c780ad63345398a71a82",
+        UUID(uuidString: "F2AA0886-67C4-43EC-99DB-23757157B8DC")!: "bef86af1ac0a8c2c4e5cb753474d6c28df74ed5f26f20a01efdfd1fe83ea333b",
+        UUID(uuidString: "0D447309-891F-4EC1-BC37-2C3CCCE1585E")!: "16542e350491d72546a64a79f91a26d0d87662cf857d3de6e704dc6f2e524a57",
+        UUID(uuidString: "468A6B1A-E6CC-48BD-A6C3-5BE17BAEEE4C")!: "23a78152f769aaad7d2fdddc628f62d736c702e4048473b4ad1bd267d93ace2a",
+        UUID(uuidString: "62D7A2B3-A565-45B7-8210-03DC05ED6812")!: "823458eb2377caedbb337cfce0562c14b1abbfcb6cba43eba0986d8a1de5206b"
     ]
 
     private static let canonicalBundledPackageFilenames: [UUID: String] = [
-        UUID(uuidString: "668D6990-D407-439F-8846-2AC6E03498BA")!: "HEAD.TRYSTORE",
-        UUID(uuidString: "74028F92-DE35-43F0-8E40-423D10EE3D42")!: "NECK.TRYSTORE",
-        UUID(uuidString: "6E3DE2CA-1F8D-435F-A366-7692994D0094")!: "HS PESSCOSO.TRYSTORE",
-        UUID(uuidString: "6A510E8A-A467-48D3-B81D-7B6E482FEFCB")!: "HS SLA PECHO.TRYSTORE",
-        UUID(uuidString: "1B7B4E1F-027B-4747-A933-2F545DC19DE2")!: "EXCLUSIVO AZUL.TRYSTORE",
-        UUID(uuidString: "42CE925C-05DF-4D95-8DE0-E229BE02E599")!: "TryStore.TRYSTORE",
-        UUID(uuidString: "238F5D33-18AB-448C-9687-9C43D52EB047")!: "HOLOGRAMAEXCLUSIVO.3105",
-        UUID(uuidString: "B1672AC3-AE42-4A0A-9A11-02A54C2C8F10")!: "HOLOGRAMA EXCLUSIVO VERDE.TRYSTORE",
-        UUID(uuidString: "2E5D8A71-3C4B-4F92-8D6A-7715C8E34B20")!: "HOLOGRAMA EXCLUSIVO ROSADO.TRYSTORE",
-        UUID(uuidString: "730F4929-EAF2-47D8-8EC1-39210322E46F")!: "Drag con Cuello.TRYSTORE",
-        UUID(uuidString: "68F2ACB2-2464-4CC3-ABFA-30D29077A81B")!: "Pecho3105.TRYSTORE",
-        UUID(uuidString: "0F13736C-D7A2-4E02-AC21-40DFC8463F89")!: "CUELLO3105.TRYSTORE"
+        UUID(uuidString: "8742E495-2F13-427A-9C3F-28C1FDE4E9D6")!: "HOLO AZUL.TRYSTORE",
+        UUID(uuidString: "EAFC5D1B-C885-4977-90D5-CFEFAD40A6BC")!: "HOLO BLANCO CELESTE.TRYSTORE",
+        UUID(uuidString: "AA45FB32-DAC6-46F6-960C-BEDA5F09569A")!: "HOLO PERSONAJE AMARILLO.TRYSTORE",
+        UUID(uuidString: "06FBFBFD-D6AD-42B6-93C4-1B5692B1F0DD")!: "HOLO PERSONAJES.TRYSTORE",
+        UUID(uuidString: "08C4588A-328F-4E55-AB38-68F40C15EB95")!: "HOLO RAIMBOW.TRYSTORE",
+        UUID(uuidString: "B3A5D3D3-FFBD-4F2C-9632-93614F273ED7")!: "HOLO RAIMBOW V2.TRYSTORE",
+        UUID(uuidString: "79D24045-106A-4AF8-84D2-D7B9827CEAE5")!: "HOLO VERDE.TRYSTORE",
+        UUID(uuidString: "990DA34E-EE4A-4F4F-97D8-82FC83E56ADE")!: "AVATAR TXT.TRYSTORE",
+        UUID(uuidString: "04E9F6A5-509A-4DFD-AA20-4AD0BC04A81F")!: "PECHO.TRYSTORE",
+        UUID(uuidString: "6D7135EA-DCFD-4CD0-9C3F-F1A1CE1DC4B2")!: "CUELLO AIM.TRYSTORE",
+        UUID(uuidString: "D99D5594-078E-4081-93F4-F865DED971B0")!: "DRAG.TRYSTORE",
+        UUID(uuidString: "13466D90-C929-4B72-8453-E577EE86C3B5")!: "CUELLO BALAS MAGICAS.TRYSTORE",
+        UUID(uuidString: "C449A289-0515-454C-BD1C-964FBC0B3B1A")!: "CUELLO OB55.TRYSTORE",
+        UUID(uuidString: "18A89847-6FF6-4897-BF3B-5C240F36D433")!: "PECHO ACTUALIZADO.TRYSTORE",
+        UUID(uuidString: "01FEC422-FCDD-429C-BB09-EF491AEFB9D1")!: "PECHO SIN CABEZA.TRYSTORE",
+        UUID(uuidString: "539A77BD-9C18-4FBE-B1EC-22322554C66E")!: "By GueboXit EFECT.TRYSTORE",
+        UUID(uuidString: "F2AA0886-67C4-43EC-99DB-23757157B8DC")!: "Sangrienta By GueboXit.TRYSTORE",
+        UUID(uuidString: "0D447309-891F-4EC1-BC37-2C3CCCE1585E")!: "calabaza By GueboXit2.TRYSTORE",
+        UUID(uuidString: "468A6B1A-E6CC-48BD-A6C3-5BE17BAEEE4C")!: "Smoke Nebula.TRYSTORE",
+        UUID(uuidString: "62D7A2B3-A565-45B7-8210-03DC05ED6812")!: "CARABELA By GueboXit.TRYSTORE"
     ]
 
-    private static let legacyRemoteProjectNames: [String: String] = [
-        "HOLOGRAMAEXCLUSIVO(4).TRYSTORE": "HOLOGRAMA EXCLUSIVO VERDE",
-        "HOLOGRAMAEXCLUSIVO(5).TRYSTORE": "HOLOGRAMA EXCLUSIVO ROSADO"
+    /// Shader packages keep their signed package identity, but the authored
+    /// names carry a redundant credit that should not appear in the UI.
+    private static let shaderDisplayTitles: [String: String] = [
+        "By GueboXit EFECT": "EFECT",
+        "Sangrienta By GueboXit": "Sangrienta",
+        "calabaza By GueboXit2": "calabaza",
+        "CARABELA By GueboXit": "CARABELA"
     ]
 
-    private static let remoteFeedProjectNames: [String: String] = [
-        "HSPESSCOSO.TRYSTORE": "HS PESSCOSO",
-        "HOLOGRAMAEXCLUSIVO.3105": "HOLOGRAMA EXCLUSIVO",
-        "Cuello y Drag.TRYSTORE": "Drag con Cuello",
-        "Pecho3105.TRYSTORE": "Aimbot Pecho",
-        "CUELLO3105.TRYSTORE": "Aimbot Pecho"
-    ]
-
-    static func legacyRemoteProjectName(for fileName: String) -> String? {
-        legacyRemoteProjectNames[fileName]
+    static func displayTitle(for projectName: String) -> String {
+        shaderDisplayTitles[projectName] ?? projectName
     }
 
     static func remoteFeedIdentityMatches(
@@ -95,80 +122,22 @@ enum PatchProjectLibrary {
         if projectNameMatches(expected: expectedManifestName, actual: actualProjectName) {
             return true
         }
-
         let fileStem = URL(fileURLWithPath: fileName).deletingPathExtension().lastPathComponent
-        guard projectNameMatches(expected: expectedManifestName, actual: fileStem) else {
-            return false
-        }
-
-        if let legacyProjectName = legacyRemoteProjectNames[fileName] {
-            return projectNameMatches(expected: legacyProjectName, actual: actualProjectName)
-                || projectNameMatches(expected: "HOLOGRAMA EXCLUSIVO", actual: actualProjectName)
-        }
-        guard let expectedProjectName = remoteFeedProjectNames[fileName] else {
-            return false
-        }
-        return projectNameMatches(expected: expectedProjectName, actual: actualProjectName)
+        return projectNameMatches(expected: expectedManifestName, actual: fileStem)
     }
 
-    /// Only the two known historical visual packages may use the schema-9
-    /// bundled migration path. Re-encode them as current schema-2 packages
-    /// before passing them through the normal remote import pipeline.
-    static func normalizeRemoteFeedPackage(_ data: Data, fileName: String) throws -> Data {
-        do {
-            _ = try PatchPackageCodec.inspect(data)
-            return data
-        } catch PatchPackageError.unsupportedVersion {
-            guard let projectName = legacyRemoteProjectNames[fileName],
-                  let projectID = bundledProjectIDs[projectName] else {
-                throw PatchPackageError.unsupportedVersion
-            }
-
-            let source = try PatchPackageCodec.decodeBundledResource(data)
-            guard source.summary.schemaVersion == 9 else {
-                throw PatchPackageError.unsupportedVersion
-            }
-
-            var project = source.decoded.project
-            project.name = projectName
-            project.id = projectID
-            return try PatchPackageCodec.encodeNew(project: project, password: nil).data
-        }
-    }
-
-    /// Decodes a feed package in any format the feed has shipped: the current
-    /// envelope, a bundle-wrapped one that only the fetched feed key can open,
-    /// and the legacy schema-9 envelopes. Identity is verified before the
-    /// project is renamed, so accepting more envelopes cannot accept a
-    /// different patch than the one the manifest announced.
+    /// The public feed ships canonical schema-2 packages with inline content
+    /// keys. No licence, bundle key, or schema-9 migration path is involved.
     private static func decodeRemoteFeedPackage(
-        _ sourceData: Data,
-        resourceName: String
+        _ sourceData: Data
     ) throws -> (data: Data, decoded: DecodedPatchPackage) {
-        if let normalized = try? normalizeRemoteFeedPackage(sourceData, fileName: resourceName),
-           let summary = try? PatchPackageCodec.inspect(normalized),
-           !summary.isPasswordProtected,
-           let decoded = try? PatchPackageCodec.decode(normalized, password: nil) {
-            return (normalized, decoded)
-        }
-
-        // The feed wraps a few visual patches with the bundle key. inspect()
-        // accepts the envelope but decode(password: nil) cannot open it, which
-        // used to drop the whole sync with invalidPasswordOrCorruptedPackage.
-        // The payload keeps its own name here; the caller checks it against the
-        // manifest and only then renames the project.
-        guard let bundled = try? PatchPackageCodec.decodeBundledResource(sourceData) else {
+        let summary = try PatchPackageCodec.inspect(sourceData)
+        guard summary.schemaVersion == PatchPackageCodec.latestSchemaVersion,
+              !summary.isPasswordProtected else {
             throw PatchPackageError.invalidPasswordOrCorruptedPackage
         }
-
-        let encoded = try PatchPackageCodec.encodeNew(project: bundled.decoded.project, password: nil)
-        guard let summary = try? PatchPackageCodec.inspect(encoded.data),
-              !summary.isPasswordProtected,
-              let decoded = try? PatchPackageCodec.decode(encoded.data, password: nil) else {
-            throw PatchPackageError.invalidPasswordOrCorruptedPackage
-        }
-        log("patch: recovered bundle-wrapped feed package: \(resourceName)")
-        return (encoded.data, decoded)
+        let decoded = try PatchPackageCodec.decode(sourceData, password: nil)
+        return (sourceData, decoded)
     }
 
     static func isBundledProject(_ project: PatchProject) -> Bool {
@@ -380,10 +349,7 @@ enum PatchProjectLibrary {
             }?.key
             guard let expectedID else { return false }
 
-            let feedPackage = try decodeRemoteFeedPackage(
-                sourceData,
-                resourceName: resourceName
-            ).decoded
+            let feedPackage = try decodeRemoteFeedPackage(sourceData).decoded
             guard remoteFeedIdentityMatches(
                 expectedManifestName: manifestName,
                 fileName: resourceName,
@@ -444,7 +410,7 @@ enum PatchProjectLibrary {
                 in: root,
                 fileManager: fileManager
             )
-            log("patch: installed authenticated remote package: \(projectName)")
+            log("patch: installed public feed package: \(projectName)")
             return true
         } catch {
             log("patch: remote package install failed: \(resourceName) — \(error)")

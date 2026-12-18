@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Verify the bundled patch library against its source payloads.
+"""Verify the external patch sources against their manifest and payloads.
 
 Every package must open with its own public content key, decrypt to a schema-2
-project that targets com.dts.freefireth, and match the manifest entry. The
-seven avatar indexer packages must carry the rebuilt dPZC-stock payloads from
-`antena/`.
+project that targets com.dts.freefireth, and match the manifest entry. The old
+External body packages must still match the supplied `antena/` payloads; old
+External shader packages and new HOLO shaders must match their expected paths
+and payload digests.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ROOT = Path(__file__).resolve().parent.parent
-PATCHES = ROOT / "ThreeOneOSFive" / "Patches"
+PATCHES = ROOT / "feed-source" / "Patches"
 ANTENA = ROOT / "antena"
 MAGIC = b"3105PATCH\0"
 BUNDLE_ID = "com.dts.freefireth"
