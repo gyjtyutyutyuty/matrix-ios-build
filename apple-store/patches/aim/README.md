@@ -20,7 +20,7 @@ package writes
 | pecho3105 | pecho3105.NEXIUM | legacy | 47655 | d8c3650f |
 | cuello3105 | cuello3105.NEXIUM | legacy | 47655 | b3bc573b |
 | cuello-drag | cuello-drag.NEXIUM | legacy | 48231 | fe94ba5c |
-| holo-blue | holo-blue.NEXIUM | holo | 1638599 | 594e7d16 |
+| holo-blue | holo-blue.NEXIUM | holo | 1638581 | f958b913 |
 
 `catalog.json` is the source of truth. The web panel links these files directly;
 the iOS app requests them from the worker (`GET /api/v2/patch/<id>`), which
@@ -33,7 +33,7 @@ authentic NECK override (`-0.14370`), and `antena-balas` the BALAS
 `bone_Spine` swap. The four `antena-*` packages use the NORMAL/ANTENA JV5o
 skeleton/bind poses for each target. `holo-blue` carries only the shader
 rules; both shader rules carry MATRIX's own Holo-Blue-Max dump
-(`Custom/Nether_Portal_Aura_Fresnel`, `594e7d16`, 1,638,599 bytes).
+(`Custom/Nether_Portal_Aura_Fresnel`, `f958b913`, 1,638,581 bytes).
 
 ## Re-import
 

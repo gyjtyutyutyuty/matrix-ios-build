@@ -4,7 +4,7 @@
   "source": "trystore",
   "target": "Free Fire MAX",
   "bundle": "com.dts.freefiremax",
-  "updatedAt": "2026-12-19T03:25:40.000Z",
+  "updatedAt": "2026-12-19T03:41:30.000Z",
   "patches": [
     {
       "id": "head",
@@ -213,12 +213,12 @@
       "group": "holo",
       "badge": "HOLO",
       "file": "holo-blue.NEXIUM",
-      "size": 1638599,
-      "sha256": "594e7d16fbd22f16bb01fb557c0b8cc7e6ad25b1cb2e39c9e6fb872b7093e6e5",
+      "size": 1638581,
+      "sha256": "f958b913734be73e3a348bdf7b1329b8c8a46646915caec1ff9905d60d104a18",
       "packageID": "4D6E56CB-5D86-4783-879F-90EEA7B6C9A1",
       "target": "Free Fire MAX",
       "bundle": "com.dts.freefiremax",
-      "version": "2026-12-19T03:25:40.000Z",
+      "version": "2026-12-19T03:41:30.000Z",
       "order": 12,
       "download": "patches/aim/holo-blue.NEXIUM"
     }
